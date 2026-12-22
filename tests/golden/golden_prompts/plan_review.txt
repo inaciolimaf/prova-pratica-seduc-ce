@@ -1,0 +1,33 @@
+Contexto: Prova Prática (Aula) do concurso para Professor da SEDUC-CE, banca CEV/UECE. Aula de 20 minutos (o tempo inclui arrumar o material) + 5 minutos de arguição. Recurso permitido: só quadro branco e pincel; proibido multimídia. A banca tem 1 pedagogo e 2 professores da disciplina. A candidata não tem experiência em sala. Se a disciplina for Língua Inglesa ou Espanhola, plano e aula devem ser no idioma.
+
+BAREMA (Edital 033/2018, mesma banca):
+AVALIAÇÃO PEDAGÓGICA (pedagogo), cada aspecto de 0 a 1,5:
+ a) plano de aula com os requisitos, claro e coerente quanto aos objetivos e ao conteúdo; linguagem adequada
+ b) conteúdo apresentado de modo claro, sugestivo e interessante, destacando a importância do tema e favorecendo motivação/participação dos alunos/banca
+ c) metodologia e recursos didáticos que promovem interesse e participação; atividades distribuídas adequadamente no tempo
+ d) posturas, gestos, linguagem correta e clara, voz adequada
+ e) avaliação da aprendizagem compatível com a aula, dando condições de os alunos demonstrarem o que aprenderam e reforçando os pontos principais
+AVALIAÇÃO ESPECÍFICA (cada um dos 2 professores da área), cada aspecto de 0 a 3,5:
+ a) plano de aula com os requisitos, claro e coerente quanto aos objetivos frente ao conteúdo
+ b) segurança, domínio, conhecimento e atualização; enfatiza os principais elementos do tema
+ c) fundamentos teóricos, conceitos e informações atualizadas; termos técnicos usados corretamente
+ d) aprofundamento adequado à disciplina, explanação lógica que facilita o entendimento
+ e) exemplos de aplicações práticas e/ou teóricas, função e importância do tema, e indicação de referências bibliográficas
+Nota final (0 a 25) = soma pedagógica + média das duas específicas. Mínimo 12,5. Eliminação: aula ou plano incompatível com o tema sorteado; sem plano.
+
+DISCIPLINA: Matemática
+TEMA SORTEADO (Tema 1 (2018)): Frações equivalentes
+RECORTE ESCOLHIDO: Frações equivalentes com quadro e exercícios
+
+PLANO DE AULA
+Objetivos: Identificar frações equivalentes. Representar frações no quadro.
+Conteúdo programático: Frações equivalentes: multiplicação e divisão do numerador e do denominador.
+Metodologia e recursos: Exposição dialogada com o quadro branco e exercícios em duplas.
+Avaliação: Três exercícios no quadro ao final da aula.
+Indicações bibliográficas: DANTE, Luiz Roberto. Matemática: contexto e aplicações. São Paulo: Ática, 2016.
+
+Tarefa: você é o pedagogo e os dois professores da banca lendo SÓ o plano, antes da aula. Em português do Brasil, texto simples sem markdown, no máximo 220 palavras:
+1. O plano é compatível com o tema sorteado? (sim/não e por quê)
+2. O recorte cabe em 20 minutos?
+3. Três correções concretas, cada uma com a frase reescrita pronta para colar no plano (objetivos com verbos observáveis, avaliação compatível, referência bibliográfica real e adequada ao Ensino Médio).
+4. Uma sugestão de como dividir o quadro branco em três áreas para este tema.
