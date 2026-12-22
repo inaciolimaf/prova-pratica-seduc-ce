@@ -1,0 +1,663 @@
+<title>Ensaio da Prova Prática SEDUC-CE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: quadro branco (claro) / lousa verde (escuro); faixa de abas no topo, coluna de leitura de ~760px, simulador em etapas empilhadas */
+:root{
+  --bg:#f6f7f4; --board:#ffffff; --ink:#1c2430; --muted:#5b6573; --line:#dfe3df;
+  --marker:#1f4fd1; --marker-soft:#e6ecfb; --red:#c62f2f; --red-soft:#fbe9e7; --green:#1d7a46; --green-soft:#e4f3ea; --amber:#a86400; --amber-soft:#fbf0dc;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Atkinson Hyperlegible",system-ui,sans-serif; --f-hand:"Kalam","Comic Sans MS",cursive; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121815; --board:#1b2420; --ink:#e8efe9; --muted:#9fb0a6; --line:#2d3a34;
+  --marker:#8fb3ff; --marker-soft:#1f2c45; --red:#ff8a80; --red-soft:#3a2221; --green:#7fd6a2; --green-soft:#183324; --amber:#f1b65c; --amber-soft:#3a2d18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121815; --board:#1b2420; --ink:#e8efe9; --muted:#9fb0a6; --line:#2d3a34;
+  --marker:#8fb3ff; --marker-soft:#1f2c45; --red:#ff8a80; --red-soft:#3a2221; --green:#7fd6a2; --green-soft:#183324; --amber:#f1b65c; --amber-soft:#3a2d18; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--board)}
+.wrap{max-width:820px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--board);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:12px}
+.brand{font-family:var(--f-display);font-weight:800;font-size:1.15rem;letter-spacing:-.01em}
+.brand small{display:block;font-family:var(--f-body);font-weight:400;font-size:.78rem;color:var(--muted);letter-spacing:0}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.tabs a{font-weight:700;font-size:.92rem;color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:999px}
+nav.tabs a[aria-current="page"]{background:var(--marker-soft);color:var(--marker)}
+nav.tabs a:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--marker);outline-offset:2px}
+main{padding-block:28px 80px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.4rem;font-weight:800;margin-top:36px}
+h3{font-size:1.08rem;font-weight:600}
+p{margin:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.lead{font-size:1.08rem;color:var(--muted);max-width:65ch}
+.eyebrow{font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.fact{background:var(--board);border:1px solid var(--line);border-radius:10px;padding:14px}
+.fact b{display:block;font-family:var(--f-mono);font-size:1.5rem;color:var(--marker);line-height:1.1}
+.fact span{font-size:.88rem;color:var(--muted)}
+.note{border-left:4px solid var(--amber);background:var(--amber-soft);padding:12px 14px;border-radius:0 8px 8px 0;font-size:.95rem}
+.note.red{border-color:var(--red);background:var(--red-soft)}
+.note.green{border-color:var(--green);background:var(--green-soft)}
+ul.clean{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--board)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td.num,th.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--marker);min-width:2px}
+.bartrack{background:var(--line);border-radius:4px;width:100%;min-width:60px}
+/* quadro desenhado */
+.board{background:var(--board);border:2px solid var(--line);border-radius:6px;padding:16px;display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:14px;font-family:var(--f-hand);font-size:1.02rem;line-height:1.35}
+.board > div{border-right:1px dashed var(--line);padding-right:12px;min-width:0}
+.board > div:last-child{border-right:0}
+.board .h{color:var(--marker);font-weight:700}
+.board .r{color:var(--red)}
+@media (max-width:620px){.board{grid-template-columns:1fr}.board > div{border-right:0;border-bottom:1px dashed var(--line);padding:0 0 10px}}
+/* formulários e etapas */
+.step{background:var(--board);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.step-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.step-n{font-family:var(--f-mono);font-weight:700;color:var(--marker);font-size:.9rem}
+label{font-weight:700;font-size:.9rem;display:flex;flex-direction:column;gap:5px}
+label .hint{font-weight:400;color:var(--muted);font-size:.84rem}
+select,textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:70px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.grid2{grid-template-columns:1fr}}
+button{font:inherit;font-weight:700;font-size:.93rem;border-radius:8px;padding:9px 15px;border:1px solid var(--line);background:var(--board);color:var(--ink);cursor:pointer}
+button.primary{background:var(--marker);border-color:var(--marker);color:var(--board)}
+button.danger{background:var(--red);border-color:var(--red);color:var(--board)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.tema-card{border:2px solid var(--marker);border-radius:10px;padding:14px;background:var(--marker-soft)}
+.tema-card .num{font-family:var(--f-mono);font-size:.82rem;color:var(--marker);font-weight:700}
+.tema-card p{font-family:var(--f-display);font-weight:600;font-size:1.12rem;margin-top:4px}
+.clock{font-family:var(--f-mono);font-size:clamp(2.6rem,10vw,4.2rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.clock.hidden-time{font-size:1.2rem;font-family:var(--f-body);color:var(--muted)}
+.live{font-style:italic;color:var(--muted);min-height:1.5em}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.pill.on{background:var(--red-soft);color:var(--red)}
+.pill.on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pill.on::before{animation:none}}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.metric{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg)}
+.metric b{display:block;font-family:var(--f-mono);font-size:1.25rem}
+.metric span{font-size:.8rem;color:var(--muted)}
+.score-big{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.score-big .n{font-family:var(--f-mono);font-size:3rem;font-weight:700;line-height:1}
+.score-big .of{color:var(--muted);font-size:.95rem}
+.asp{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.asp:last-child{border-bottom:0}
+.asp .k{font-family:var(--f-mono);font-weight:700;color:var(--marker)}
+.asp .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.asp .c{grid-column:2 / 4;color:var(--muted);font-size:.92rem}
+.q{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.q .who{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:.95rem;min-height:2em}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+details{border:1px solid var(--line);border-radius:10px;background:var(--board);padding:10px 14px}
+details summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:10px}
+ol.temas{margin:0;padding-left:1.6em;display:flex;flex-direction:column;gap:8px}
+ol.temas li{padding-left:4px}
+ol.temas button{margin-left:8px;padding:2px 10px;font-size:.8rem}
+.hist-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+a{color:var(--marker)}
+[data-view]{display:none}
+[data-view].show{display:block}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="brand">Ensaio da Prova Prática<small>Professor SEDUC-CE · CEV/UECE</small></div>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#guia" data-tab="guia">Como funciona</a>
+    <a href="#temas" data-tab="temas">Temas</a>
+    <a href="#simulado" data-tab="simulado">Simulado</a>
+    <a href="#historico" data-tab="historico">Histórico</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============ GUIA ============ -->
+<section data-view="guia" class="stack">
+  <div class="stack">
+    <span class="eyebrow">2ª etapa · Edital nº 014/2026-SEDUC/SEPLAG</span>
+    <h1>20 minutos de aula, um quadro branco e três examinadores</h1>
+    <p class="lead">Tudo o que o edital de 2026 já garante, o que a mesma banca (CEV/UECE) fez em 2018 e como treinar para isso. No fim, use o Simulado para dar a aula falando e receber uma nota no mesmo barema.</p>
+  </div>
+
+  <div class="facts">
+    <div class="fact"><b>20 + 5 min</b><span>20 de aula, 5 de perguntas da banca</span></div>
+    <div class="fact"><b>48 h</b><span>antes da aula o tema é sorteado</span></div>
+    <div class="fact"><b>40 pts</b><span>valor da prova; abaixo de 20 elimina</span></div>
+    <div class="fact"><b>1/3</b><span>da nota (objetivas valem 80)</span></div>
+  </div>
+
+  <h2>O que o edital de 2026 já diz</h2>
+  <ul class="clean">
+    <li>Aula sobre tema sorteado 48 horas antes do horário de cada candidato, tirado do programa de <b>Conhecimentos Específicos</b> da disciplina. AEE apresenta um estudo de caso.</li>
+    <li>Total de 25 minutos: 20 para a aula e 5 para questionamentos da banca.</li>
+    <li><b>Só quadro branco.</b> Proibido multimídia. A candidata leva <b>pincel e apagador próprios</b>.</li>
+    <li>A aula é <b>gravada</b>, mas a gravação não é entregue ao candidato.</li>
+    <li>Chamam para a aula até 1,7 vez o número de vagas por disciplina, pela soma das objetivas.</li>
+    <li>Temas, critérios, modelo do plano e bancas saem num <b>comunicado específico</b> da CEV/UECE antes da convocação. Acompanhe em <a href="https://www.cev.uece.br/concursoseduc2026/" target="_blank" rel="noopener">cev.uece.br/concursoseduc2026</a>. Resultado da objetiva previsto para 22/12/2026.</li>
+  </ul>
+
+  <h2>Como a mesma banca avaliou em 2018</h2>
+  <p>Banca de três: <b>um pedagogo</b> (Avaliação Pedagógica, 30%) e <b>dois professores da disciplina</b> (Avaliação Específica, 70%). Nota = pedagógica + média das duas específicas. Em 2018 valia 25 pontos; em 2026 vale 40, e a proporção deve se manter.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Aspecto</th><th>O que o examinador marca</th><th class="num">2018</th><th class="num">2026*</th></tr></thead>
+    <tbody>
+      <tr><td colspan="4" class="eyebrow">Pedagógica · pedagogo</td></tr>
+      <tr><td>a</td><td>Plano de aula com os requisitos, claro e coerente com os objetivos; linguagem correta</td><td class="num">1,5</td><td class="num">2,4</td></tr>
+      <tr><td>b</td><td>Conteúdo claro e interessante, mostra a importância do tema, motiva a participação dos “alunos/banca”</td><td class="num">1,5</td><td class="num">2,4</td></tr>
+      <tr><td>c</td><td>Metodologia e recursos que geram interesse; atividades bem distribuídas no tempo</td><td class="num">1,5</td><td class="num">2,4</td></tr>
+      <tr><td>d</td><td>Postura, gestos, linguagem correta e clara, voz audível</td><td class="num">1,5</td><td class="num">2,4</td></tr>
+      <tr><td>e</td><td>Avaliação da aprendizagem compatível com a aula, retomando os pontos principais</td><td class="num">1,5</td><td class="num">2,4</td></tr>
+      <tr><td colspan="4" class="eyebrow">Específica · dois professores da área</td></tr>
+      <tr><td>a</td><td>Plano coerente com o conteúdo proposto</td><td class="num">3,5</td><td class="num">5,6</td></tr>
+      <tr><td>b</td><td>Segurança, domínio e atualização; destaca os elementos principais do tema</td><td class="num">3,5</td><td class="num">5,6</td></tr>
+      <tr><td>c</td><td>Fundamentos teóricos, conceitos atualizados, termos técnicos corretos</td><td class="num">3,5</td><td class="num">5,6</td></tr>
+      <tr><td>d</td><td>Aprofundamento adequado e sequência lógica</td><td class="num">3,5</td><td class="num">5,6</td></tr>
+      <tr><td>e</td><td>Exemplos de aplicação e <b>indicação de referências bibliográficas</b></td><td class="num">3,5</td><td class="num">5,6</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">* Estimativa de 2026: mesmos critérios de 2018 escalados de 25 para 40 pontos. Os pesos por aspecto de 2018 são a divisão igual dos 7,5 e 17,5 pontos entre os 5 aspectos de cada planilha.</p>
+
+  <h2>O que os números de 2018 mostram</h2>
+  <p>Analisamos o resultado preliminar dos <b>3.966 candidatos</b> que deram aula em 2018 (Comunicado nº 161/2018).</p>
+  <div class="facts">
+    <div class="fact"><b>5,2%</b><span>eliminados por nota abaixo de 12,5</span></div>
+    <div class="fact"><b>21,3 / 25</b><span>nota mediana (85%)</span></div>
+    <div class="fact"><b>6,2 / 7,5</b><span>média pedagógica</span></div>
+    <div class="fact"><b>14,0 / 17,5</b><span>média específica</span></div>
+  </div>
+  <div class="note"><b>Leitura:</b> quase todo mundo passa, mas quase todo mundo tira nota alta. A aula não serve só para não ser eliminada: ela decide a posição na lista. Perder 3 pontos para a mediana derruba muitas posições.</div>
+  <div class="tbl"><table id="stats-table">
+    <thead><tr><th>Disciplina</th><th class="num">Candidatos</th><th class="num">Eliminados</th><th class="num">Mediana /25</th><th style="width:30%">Mediana</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+
+  <h2>Motivos reais de eliminação em 2018</h2>
+  <ul class="clean">
+    <li>Não entregou as <b>três vias do plano de aula</b> à banca.</li>
+    <li>O assunto da aula <b>não estava dentro do tema sorteado</b>.</li>
+    <li>Inglês e Espanhol: plano não redigido no idioma (e a aula também precisa ser no idioma).</li>
+    <li>Nota abaixo do mínimo.</li>
+  </ul>
+
+  <h2>Regras de 2018 que devem se repetir</h2>
+  <ul class="clean">
+    <li>Pode <b>recortar o tema</b>: escolher uma parte que caiba em 20 minutos. Mas a aula precisa ser completa, com introdução, desenvolvimento e conclusão, de acordo com o plano.</li>
+    <li>Os <b>20 minutos começam quando ela entra na sala</b>, incluindo arrumar o material.</li>
+    <li><b>Proibido entrar com relógio</b>, nem analógico, e celular fica guardado. Ela precisa sentir o tempo sem olhar.</li>
+    <li>Plano no modelo da CEV, digitado em <b>Verdana 9</b>, impresso só de um lado, três vias num envelope aberto com o rótulo padrão.</li>
+    <li>Não pode levar “alunos”. A banca faz o papel da turma, e o critério fala em participação dos “alunos/banca”.</li>
+    <li>Em 2018 cartazes e banners eram permitidos. O edital de 2026 fala só em quadro branco: não conte com cartaz até o comunicado sair.</li>
+  </ul>
+
+  <h2>Roteiro dos 20 minutos</h2>
+  <div class="tbl"><table>
+    <thead><tr><th class="num">Minuto</th><th>O que fazer</th></tr></thead>
+    <tbody>
+      <tr><td class="num">0–2</td><td>Entregar as três vias, cumprimentar, escrever no quadro o título, o ano/série e o objetivo.</td></tr>
+      <tr><td class="num">2–5</td><td>Introdução: pergunta problematizadora ligada ao cotidiano do aluno ou ao Ceará. Dizer por que o tema importa.</td></tr>
+      <tr><td class="num">5–14</td><td>Desenvolvimento: dois ou três conceitos centrais, um esquema no quadro e um exemplo concreto.</td></tr>
+      <tr><td class="num">14–17</td><td>Atividade rápida: uma ou duas perguntas para a “turma”, conferidas na hora. É o aspecto “avaliação compatível”.</td></tr>
+      <tr><td class="num">17–20</td><td>Síntese apontando o quadro, referência bibliográfica, ligação com a BNCC/DCRC e encerramento.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin-top:8px">Quadro em três áreas</h3>
+  <div class="board" aria-label="Exemplo de organização do quadro">
+    <div><div class="h">Tema</div>Ciclo da água<br><div class="h">Objetivo</div>Explicar as etapas e relacionar com a seca no CE<br><div class="h">Roteiro</div>1. O que é<br>2. Etapas<br>3. Exercício</div>
+    <div><div class="h">Esquema central</div>evaporação → condensação → precipitação → infiltração<br>(desenho com setas)<br><span class="r">conceito-chave em vermelho</span></div>
+    <div><div class="h">Exemplo</div>Açude do Castanhão<br><div class="h">Atividade</div>1) Qual etapa…?<br>2) Por que…?<br><div class="h">Ref.</div>Autor, ano</div>
+  </div>
+
+  <h2>Dicas que mais pesam na nota</h2>
+  <ul class="clean">
+    <li><b>Plano e aula iguais.</b> O primeiro aspecto das duas planilhas é o plano. Tudo que estiver no plano precisa aparecer na aula, e vice-versa.</li>
+    <li><b>Objetivos com verbo observável</b>: identificar, explicar, comparar, resolver. Evite “conhecer” e “entender”.</li>
+    <li><b>Fale com a banca como turma</b>: perguntas dirigidas (“Pensem comigo: …”), sem esperar que respondam de fato.</li>
+    <li><b>Não fique de costas</b>: escreva pouco, em letra grande, e vire para falar.</li>
+    <li><b>Cite pelo menos uma referência</b> em voz alta e no plano. Vale ponto na específica (e).</li>
+    <li><b>Contextualize com o Ceará</b> e com a BNCC/DCRC do Ensino Médio. A SEDUC cobra o DCRC no programa.</li>
+    <li><b>Feche a aula antes dos 20 minutos.</b> Se o tempo acabar no meio, perde a conclusão e a avaliação de uma vez.</li>
+    <li><b>Arguição:</b> ouça a pergunta inteira, responda curto e com base teórica. Se não souber, admita e ligue a resposta ao que domina.</li>
+  </ul>
+
+  <h2>Plano das 48 horas</h2>
+  <div class="tbl"><table>
+    <tbody>
+      <tr><td><b>Dia 1</b></td><td>Recortar o tema → escrever o plano → desenhar o quadro no papel → primeiro ensaio gravado no simulado.</td></tr>
+      <tr><td><b>Dia 2</b></td><td>Três ensaios com o cronômetro escondido → ajustar o que a banca IA apontou → imprimir as três vias, montar o envelope → separar pincéis (duas cores e um reserva), apagador e documento.</td></tr>
+      <tr><td><b>Dia da prova</b></td><td>Chegar 60 minutos antes. Sem relógio no pulso.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note green"><b>Agora:</b> sem saber o tema, a melhor preparação é ter um roteiro curto para cada tema provável da disciplina. Na aba Temas estão os 10 temas de 2018 e os tópicos do programa de 2026.</div>
+
+  <details>
+    <summary>Fontes</summary>
+    <ul class="clean small">
+      <li><a href="https://www.cev.uece.br/wp-content/uploads/2026/08/do20260814p01.pdf" target="_blank" rel="noopener">Edital nº 014/2026-SEDUC/SEPLAG (DOE 14/08/2026)</a></li>
+      <li><a href="https://www.cev.uece.br/wp-content/uploads/2026/08/cronogramaseduc2026.pdf" target="_blank" rel="noopener">Cronograma 2026, parte 1</a></li>
+      <li><a href="https://www.cev.uece.br/wp-content/uploads/2022/02/do20181109p02.pdf" target="_blank" rel="noopener">Edital nº 033/2018: regras e critérios da Prova Prática</a></li>
+      <li><a href="https://www.cev.uece.br/wp-content/uploads/2022/02/comunicado144.2018.pdf" target="_blank" rel="noopener">Comunicado nº 144/2018: temas e instruções do plano</a></li>
+      <li><a href="https://www.cev.uece.br/wp-content/uploads/2022/02/comunicado161.2018.pdf" target="_blank" rel="noopener">Comunicado nº 161/2018: resultado e motivos de eliminação</a></li>
+      <li><a href="https://www.cev.uece.br/wp-content/uploads/2023/07/Plano-de-Aula-Prova-Didatica-Aula-SME-2023.pdf" target="_blank" rel="noopener">Modelo de plano de aula da CEV (Sobral 2023)</a></li>
+    </ul>
+  </details>
+</section>
+
+<!-- ============ TEMAS ============ -->
+<section data-view="temas" class="stack">
+  <span class="eyebrow">Banco de temas</span>
+  <h1>Temas por disciplina</h1>
+  <p class="lead">Em 2018 cada disciplina teve 10 temas, sorteados por número de 1 a 10. Os temas de 2026 vão sair do programa abaixo.</p>
+  <label>Disciplina<select id="temas-disc"></select></label>
+  <h2>Os 10 temas de 2018</h2>
+  <ol class="temas" id="list-2018"></ol>
+  <p class="muted small" id="none-2018" hidden>Em 2018 não houve AEE. Use os tópicos do programa de 2026.</p>
+  <h2>Programa de Conhecimentos Específicos 2026</h2>
+  <p class="small muted">Os temas sorteados em 2026 serão baseados nestes tópicos (subitem 13.2 do edital).</p>
+  <ol class="temas" id="list-2026"></ol>
+</section>
+
+<!-- ============ SIMULADO ============ -->
+<section data-view="simulado" class="stack">
+  <span class="eyebrow">Simulado</span>
+  <h1>Dê a aula. A banca IA avalia.</h1>
+  <p class="lead">Fale como se estivesse na sala. A página transcreve sua fala, controla os 20 minutos, faz a arguição e dá a nota no barema da CEV/UECE.</p>
+  <div class="note" id="cap-note" hidden></div>
+
+  <div class="step" id="step1">
+    <div class="step-h"><span class="step-n">1</span><h3>Sorteio do tema</h3></div>
+    <label>Disciplina<select id="sim-disc"></select></label>
+    <div class="row">
+      <button id="btn-sortear18" class="primary">Sortear tema de 2018</button>
+      <button id="btn-sortear26">Sortear tópico do programa 2026</button>
+    </div>
+    <label>Tema sorteado <span class="hint">Pode digitar outro tema, se quiser.</span><textarea id="sim-tema" rows="2"></textarea></label>
+    <label>Seu recorte <span class="hint">Qual parte do tema cabe em 20 minutos. Ex.: “Só a 1ª lei de Mendel, com cruzamento de ervilhas”.</span><input type="text" id="sim-recorte"></label>
+  </div>
+
+  <div class="step" id="step2">
+    <div class="step-h"><span class="step-n">2</span><h3>Plano de aula</h3><span class="muted small">modelo da CEV/UECE</span></div>
+    <label>Objetivos <span class="hint">Verbos observáveis: identificar, explicar, comparar, resolver.</span><textarea id="p-obj" rows="3"></textarea></label>
+    <label>Conteúdo programático<textarea id="p-cont" rows="3"></textarea></label>
+    <label>Metodologia e recursos pedagógicos<textarea id="p-met" rows="3"></textarea></label>
+    <label>Avaliação<textarea id="p-aval" rows="2"></textarea></label>
+    <label>Indicações bibliográficas<textarea id="p-ref" rows="2"></textarea></label>
+    <div class="row">
+      <button id="btn-revisar">Revisar o plano com a banca</button>
+      <button id="btn-baixar" hidden>Baixar plano (.doc, Verdana 9)</button>
+    </div>
+    <div class="out" id="out-plano" hidden></div>
+  </div>
+
+  <div class="step" id="step3">
+    <div class="step-h"><span class="step-n">3</span><h3>A aula · 20 minutos</h3><span class="pill" id="mic-pill">microfone desligado</span></div>
+    <div class="row">
+      <label style="flex-direction:row;align-items:center;font-weight:400"><input type="checkbox" id="opt-show"> Mostrar o cronômetro <span class="hint">(na prova não pode relógio)</span></label>
+      <label style="flex-direction:row;align-items:center;font-weight:400"><input type="checkbox" id="opt-beep15"> Bipe aos 15 minutos</label>
+    </div>
+    <div class="clock" id="clock">20:00</div>
+    <div class="row">
+      <button id="btn-aula" class="primary">Entrar na sala e começar</button>
+      <button id="btn-fim" class="danger" disabled>Encerrar aula</button>
+    </div>
+    <p class="live" id="live"></p>
+    <label>Transcrição da aula <span class="hint">Aparece sozinha enquanto você fala. Sem microfone, digite ou cole aqui o que falou.</span><textarea id="transcript" rows="10"></textarea></label>
+    <label>Foto do quadro ao final (opcional) <span class="hint">A banca IA olha a organização do quadro.</span><input type="file" id="foto" accept="image/*" multiple></label>
+  </div>
+
+  <div class="step" id="step4">
+    <div class="step-h"><span class="step-n">4</span><h3>Arguição da banca · 5 minutos</h3></div>
+    <p class="small muted">A banca faz três perguntas sobre a sua aula. Ouça e responda falando.</p>
+    <div class="row"><button id="btn-perguntas" class="primary">Receber as perguntas</button><span class="clock hidden-time" id="clock-arg"></span></div>
+    <div class="stack" id="qs"></div>
+  </div>
+
+  <div class="step" id="step5">
+    <div class="step-h"><span class="step-n">5</span><h3>Resultado</h3></div>
+    <div class="row">
+      <button id="btn-avaliar" class="primary">Avaliar minha aula</button>
+      <button id="btn-copiar">Copiar pedido para outra IA</button>
+    </div>
+    <p class="small muted" id="aval-status"></p>
+    <div id="result" class="stack" hidden></div>
+  </div>
+</section>
+
+<!-- ============ HISTÓRICO ============ -->
+<section data-view="historico" class="stack">
+  <span class="eyebrow">Evolução</span>
+  <h1>Seus ensaios</h1>
+  <p class="lead">Fica salvo só neste navegador. A meta é passar da mediana de 2018, 21,3 de 25.</p>
+  <div id="hist"></div>
+  <p class="muted" id="hist-empty">Nenhum ensaio avaliado ainda. Faça o primeiro no Simulado.</p>
+</section>
+
+</main>
+
+<script>
+const DATA = __DATA__;
+const STATS = __STATS__;
+</script>
+<script>
+(function(){
+"use strict";
+const $ = s => document.querySelector(s);
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) for (const k in props) { if (k === "class") e.className = props[k]; else if (k === "text") e.textContent = props[k]; else e.setAttribute(k, props[k]); } for (const c of kids) e.append(c); return e; };
+const DISCS = Object.keys(DATA);
+const KEY = "ensaio-seduc-ce-v1";
+let S = {};
+try { S = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { S = {}; }
+S.history = S.history || [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- abas ---------- */
+const VIEWS = ["guia","temas","simulado","historico"];
+function route(){ const h = location.hash.slice(1); const v = VIEWS.includes(h) ? h : "guia";
+  document.querySelectorAll("[data-view]").forEach(s => s.classList.toggle("show", s.dataset.view === v));
+  document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  if (v === "historico") renderHist();
+}
+addEventListener("hashchange", route);
+
+/* ---------- estatísticas 2018 ---------- */
+(function(){ const tb = $("#stats-table tbody");
+  for (const r of STATS) { const pct = Math.max(0, (r.mediana - 15) / 10 * 100);
+    const tr = el("tr", null, el("td",{text:r.d}), el("td",{class:"num",text:String(r.n)}), el("td",{class:"num",text:r.elim.toFixed(1).replace(".",",")+"%"}), el("td",{class:"num",text:r.mediana.toFixed(1).replace(".",",")}));
+    const track = el("div",{class:"bartrack"}); const bar = el("div",{class:"bar"}); bar.style.width = pct.toFixed(0)+"%"; track.append(bar); tr.append(el("td",null,track)); tb.append(tr); }
+  const cap = el("tr",null); const td = el("td",{class:"small muted",text:"Barras: mediana numa escala de 15 a 25 pontos."}); td.colSpan = 5; cap.append(td); tb.append(cap);
+})();
+
+/* ---------- selects de disciplina ---------- */
+function fillDisc(sel){ for (const d of DISCS) sel.append(el("option",{value:d,text:d})); }
+fillDisc($("#temas-disc")); fillDisc($("#sim-disc"));
+const defDisc = S.disc && DISCS.includes(S.disc) ? S.disc : "Língua Portuguesa";
+$("#temas-disc").value = defDisc; $("#sim-disc").value = defDisc;
+
+function renderTemas(){ const d = $("#temas-disc").value; const l18 = $("#list-2018"), l26 = $("#list-2026"); l18.replaceChildren(); l26.replaceChildren();
+  const t18 = DATA[d].t2018; $("#none-2018").hidden = t18.length > 0;
+  t18.forEach((t,i) => { const b = el("button",{text:"Ensaiar"}); b.onclick = () => useTema(d, "Tema "+(i+1)+" (2018)", t); l18.append(el("li",null, t, " ", b)); });
+  DATA[d].p2026.forEach((t,i) => { const b = el("button",{text:"Ensaiar"}); b.onclick = () => useTema(d, "Tópico "+(i+1)+" do programa 2026", t); l26.append(el("li",null, t, " ", b)); });
+}
+$("#temas-disc").onchange = () => { S.disc = $("#temas-disc").value; $("#sim-disc").value = S.disc; save(); renderTemas(); };
+$("#sim-disc").onchange = () => { S.disc = $("#sim-disc").value; $("#temas-disc").value = S.disc; save(); renderTemas(); };
+renderTemas();
+
+function useTema(d, label, t){ S.disc = d; $("#sim-disc").value = d; $("#temas-disc").value = d; setTema(label, t); location.hash = "#simulado"; }
+function setTema(label, t){ S.temaLabel = label; $("#sim-tema").value = t; S.tema = t; save(); }
+$("#btn-sortear18").onclick = () => { const d = $("#sim-disc").value; const L = DATA[d].t2018; if (!L.length) { $("#btn-sortear26").click(); return; } const i = Math.floor(Math.random()*L.length); setTema("Tema "+(i+1)+" (2018)", L[i]); };
+$("#btn-sortear26").onclick = () => { const d = $("#sim-disc").value; const L = DATA[d].p2026; const i = Math.floor(Math.random()*L.length); setTema("Tópico "+(i+1)+" do programa 2026", L[i]); };
+
+/* ---------- campos persistidos ---------- */
+const FIELDS = ["sim-tema","sim-recorte","p-obj","p-cont","p-met","p-aval","p-ref","transcript"];
+S.f = S.f || {};
+for (const id of FIELDS) { const e = document.getElementById(id); if (S.f[id] != null) e.value = S.f[id]; e.addEventListener("input", () => { S.f[id] = e.value; save(); }); e.addEventListener("change", () => { S.f[id] = e.value; save(); }); }
+const optShow = $("#opt-show"), optBeep = $("#opt-beep15");
+optShow.checked = !!S.showTimer; optBeep.checked = !!S.beep15;
+optShow.onchange = () => { S.showTimer = optShow.checked; save(); drawClock(); };
+optBeep.onchange = () => { S.beep15 = optBeep.checked; save(); };
+const setField = (id, v) => { const e = document.getElementById(id); e.value = v; S.f[id] = v; save(); };
+const V = id => document.getElementById(id).value.trim();
+
+/* ---------- capacidades ---------- */
+let dict = null, sample = null, tts = null, dl = null, imgOK = false;
+const capNote = $("#cap-note");
+const LANG = { "Língua Inglesa":"en", "Língua Espanhola":"es" };
+(async () => {
+  if (!window.claude || !window.claude.use) { showCapNote(); return; }
+  const [a,b,c,d] = await Promise.all(["dictation","sample","tts","downloads"].map(n => window.claude.use(n).catch(() => null)));
+  dict = a; sample = b; tts = c; dl = d;
+  if (dl) $("#btn-baixar").hidden = false;
+  if (sample) { try { const lim = await sample.limits(); imgOK = !!lim.images; } catch (e) {} }
+  if (dict) wireDict();
+  showCapNote();
+})();
+function showCapNote(){
+  const miss = [];
+  if (!dict) miss.push("o microfone (transcrição) não está disponível aqui: digite a aula ou cole a transcrição de um gravador do celular");
+  if (!sample) miss.push("a banca IA não está disponível aqui: use “Copiar pedido para outra IA” e cole no ChatGPT, Gemini ou claude.ai");
+  if (miss.length) { capNote.hidden = false; capNote.textContent = "Neste navegador " + miss.join("; ") + ". O microfone funciona no Chrome ou Edge e no app do Claude no computador."; }
+}
+
+/* ---------- ditado ---------- */
+let target = "aula"; // "aula" ou um textarea
+let lastStamp = -999;
+function wireDict(){
+  dict.onPartial(({text}) => { $("#live").textContent = text; });
+  dict.onFinal(({text}) => {
+    $("#live").textContent = "";
+    if (target === "aula") {
+      const ta = $("#transcript"); const sec = running ? elapsed() : null;
+      let add = text;
+      if (sec != null && sec - lastStamp >= 25) { add = (ta.value ? "\n" : "") + "[" + fmt(sec) + "] " + text.replace(/^\s+/,""); lastStamp = sec; }
+      else if (!ta.value) add = text.replace(/^\s+/,"");
+      ta.value += add; S.f.transcript = ta.value; save(); ta.scrollTop = ta.scrollHeight;
+    } else if (target && target.tagName) {
+      target.value += target.value ? text : text.replace(/^\s+/,""); target.dispatchEvent(new Event("input"));
+    }
+  });
+  dict.onState(({state, reason}) => {
+    const p = $("#mic-pill"); const on = state === "listening" || state === "starting";
+    p.classList.toggle("on", on); p.textContent = on ? "ouvindo" : "microfone desligado";
+    if (state === "idle" && reason === "hidden" && running) $("#live").textContent = "A aba ficou escondida e o microfone parou. Clique em Encerrar ou continue digitando.";
+    document.querySelectorAll("[data-mic]").forEach(b => { const mine = b._ta === target && on; b.textContent = mine ? "Parar" : "Responder falando"; });
+  });
+}
+function micStart(){ if (!dict) return; const lang = LANG[$("#sim-disc").value];
+  dict.start(lang ? {language: lang} : undefined).catch(e => {
+    if (e && e.code === "unavailable" && lang) { dict.start().catch(() => {}); return; }
+    if (e && e.code === "not_granted") $("#live").textContent = "Microfone recusado. Você pode digitar a transcrição.";
+  });
+}
+
+/* ---------- cronômetro ---------- */
+const LIMIT = 20*60;
+let running = false, t0 = 0, tick = null, beeped15 = false, endSec = 0;
+const elapsed = () => Math.floor((Date.now() - t0)/1000);
+const fmt = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+function drawClock(){ const c = $("#clock");
+  const sec = running ? elapsed() : endSec;
+  if (running && !optShow.checked) { c.classList.add("hidden-time"); c.textContent = "Aula em andamento. Cronômetro escondido, como na prova."; return; }
+  c.classList.remove("hidden-time");
+  c.textContent = running ? fmt(Math.max(0, LIMIT - sec)) : (endSec ? "Duração: " + fmt(endSec) : "20:00");
+  if (!running && endSec) c.classList.add("hidden-time");
+}
+let actx = null;
+function beep(freq, ms){ try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = freq; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.18, actx.currentTime); o.start(); o.stop(actx.currentTime + ms/1000); } catch (e) {} }
+$("#btn-aula").onclick = () => {
+  if (target !== "aula" && dict && dict.active()) dict.stop();
+  target = "aula"; micStart();
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  if ($("#transcript").value.trim()) { setField("transcript", $("#transcript").value + "\n\n--- novo ensaio ---\n"); }
+  running = true; t0 = Date.now(); beeped15 = false; lastStamp = -999; endSec = 0;
+  $("#btn-aula").disabled = true; $("#btn-fim").disabled = false;
+  tick = setInterval(() => { const s = elapsed();
+    if (S.beep15 && !beeped15 && s >= 15*60) { beeped15 = true; beep(660, 250); }
+    if (s >= LIMIT) { finishAula(true); return; } drawClock(); }, 500);
+  drawClock();
+};
+$("#btn-fim").onclick = () => finishAula(false);
+async function finishAula(timeout){
+  if (!running) return; endSec = Math.min(elapsed(), LIMIT); running = false; clearInterval(tick);
+  S.dur = endSec; save();
+  $("#btn-aula").disabled = false; $("#btn-fim").disabled = true; $("#btn-aula").textContent = "Começar de novo";
+  if (timeout) { beep(440, 600); $("#live").textContent = "Tempo esgotado. Na prova, a banca interromperia aqui."; }
+  if (dict && dict.active()) { try { await dict.stop(); } catch (e) {} }
+  drawClock();
+}
+drawClock();
+
+/* ---------- textos de contexto ---------- */
+function ctx(){
+  const d = $("#sim-disc").value;
+  return "DISCIPLINA: " + d + "\nTEMA SORTEADO (" + (S.temaLabel || "tema") + "): " + V("sim-tema") + "\nRECORTE ESCOLHIDO: " + (V("sim-recorte") || "(não informado)") +
+    "\n\nPLANO DE AULA\nObjetivos: " + (V("p-obj") || "(vazio)") + "\nConteúdo programático: " + (V("p-cont") || "(vazio)") + "\nMetodologia e recursos: " + (V("p-met") || "(vazio)") + "\nAvaliação: " + (V("p-aval") || "(vazio)") + "\nIndicações bibliográficas: " + (V("p-ref") || "(vazio)");
+}
+const RULES = "Contexto: Prova Prática (Aula) do concurso para Professor da SEDUC-CE, banca CEV/UECE. Aula de 20 minutos (o tempo inclui arrumar o material) + 5 minutos de arguição. Recurso permitido: só quadro branco e pincel; proibido multimídia. A banca tem 1 pedagogo e 2 professores da disciplina. A candidata não tem experiência em sala. Se a disciplina for Língua Inglesa ou Espanhola, plano e aula devem ser no idioma.";
+const BAREMA = "BAREMA (Edital 033/2018, mesma banca):\nAVALIAÇÃO PEDAGÓGICA (pedagogo), cada aspecto de 0 a 1,5:\n a) plano de aula com os requisitos, claro e coerente quanto aos objetivos e ao conteúdo; linguagem adequada\n b) conteúdo apresentado de modo claro, sugestivo e interessante, destacando a importância do tema e favorecendo motivação/participação dos alunos/banca\n c) metodologia e recursos didáticos que promovem interesse e participação; atividades distribuídas adequadamente no tempo\n d) posturas, gestos, linguagem correta e clara, voz adequada\n e) avaliação da aprendizagem compatível com a aula, dando condições de os alunos demonstrarem o que aprenderam e reforçando os pontos principais\nAVALIAÇÃO ESPECÍFICA (cada um dos 2 professores da área), cada aspecto de 0 a 3,5:\n a) plano de aula com os requisitos, claro e coerente quanto aos objetivos frente ao conteúdo\n b) segurança, domínio, conhecimento e atualização; enfatiza os principais elementos do tema\n c) fundamentos teóricos, conceitos e informações atualizadas; termos técnicos usados corretamente\n d) aprofundamento adequado à disciplina, explanação lógica que facilita o entendimento\n e) exemplos de aplicações práticas e/ou teóricas, função e importância do tema, e indicação de referências bibliográficas\nNota final (0 a 25) = soma pedagógica + média das duas específicas. Mínimo 12,5. Eliminação: aula ou plano incompatível com o tema sorteado; sem plano.";
+
+/* ---------- revisar plano ---------- */
+$("#btn-revisar").onclick = async () => {
+  const out = $("#out-plano"); out.hidden = false;
+  if (!sample) { out.textContent = "A banca IA não está disponível neste navegador."; return; }
+  if (!V("sim-tema")) { out.textContent = "Sorteie ou digite um tema primeiro."; return; }
+  const b = $("#btn-revisar"); b.disabled = true; out.textContent = "A banca está lendo o plano…";
+  const prompt = RULES + "\n\n" + BAREMA + "\n\n" + ctx() + "\n\nTarefa: você é o pedagogo e os dois professores da banca lendo SÓ o plano, antes da aula. Em português do Brasil, texto simples sem markdown, no máximo 220 palavras:\n1. O plano é compatível com o tema sorteado? (sim/não e por quê)\n2. O recorte cabe em 20 minutos?\n3. Três correções concretas, cada uma com a frase reescrita pronta para colar no plano (objetivos com verbos observáveis, avaliação compatível, referência bibliográfica real e adequada ao Ensino Médio).\n4. Uma sugestão de como dividir o quadro branco em três áreas para este tema.";
+  try { await sample(prompt, { modelTier: "default", onText: ({text}) => { out.textContent = text; } }); }
+  catch (e) { out.textContent = (e && e.text) || errMsg(e); }
+  finally { b.disabled = false; }
+};
+function errMsg(e){ const c = e && e.code; if (c === "not_granted") return "Você não permitiu o uso do Claude nesta página. Use “Copiar pedido para outra IA”."; if (c === "rate_limited") return "Muitos pedidos seguidos. Espere um minuto e tente de novo."; if (c === "invalid_json") return "A resposta veio num formato inesperado. Clique de novo."; return "Não foi possível falar com a banca IA agora (" + (c || "erro") + "). Tente de novo em instantes."; }
+
+/* ---------- baixar plano ---------- */
+$("#btn-baixar").onclick = async () => {
+  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>");
+  const sec = (t, v) => "<h3>" + t + "</h3><p>" + esc(v || "") + "</p>";
+  const html = "<html><head><meta charset='utf-8'><style>body{font-family:Verdana;font-size:9pt}h2{font-size:11pt;text-align:center}h3{font-size:9pt;margin:10pt 0 2pt}</style></head><body>" +
+    "<h2>PROVA PRÁTICA (AULA) – PLANO DE AULA</h2><p>Concurso Público para Professor da SEDUC/CE</p>" +
+    sec("1. Identificação", "Disciplina: " + $("#sim-disc").value + "\nTema sorteado: " + (S.temaLabel || "") + "\nTema: " + V("sim-tema") + "\nData da aula: ____/____/______   Horário: ______   Nº de inscrição: __________\nNome do candidato: ______________________________") +
+    sec("2. Objetivos", V("p-obj")) + sec("Conteúdo Programático", V("p-cont")) + sec("Metodologia e Recursos Pedagógicos", V("p-met")) + sec("3. Avaliação", V("p-aval")) + sec("4. Indicações Bibliográficas", V("p-ref")) +
+    "<p><br>____________________________________<br>Assinatura do(a) candidato(a)</p></body></html>";
+  try { await dl.save({ filename: "plano-de-aula.doc", data: new Blob([html], {type: "application/msword"}) }); } catch (e) {}
+};
+
+/* ---------- arguição ---------- */
+let argTick = null;
+$("#btn-perguntas").onclick = async () => {
+  const box = $("#qs"); box.replaceChildren();
+  const tr = V("transcript");
+  if (!sample) { box.append(el("p",{class:"muted",text:"A banca IA não está disponível neste navegador."})); return; }
+  if (tr.length < 200) { box.append(el("p",{class:"muted",text:"Dê a aula primeiro (ou cole a transcrição). As perguntas são sobre o que você falou."})); return; }
+  const b = $("#btn-perguntas"); b.disabled = true; box.append(el("p",{class:"muted",text:"A banca está preparando as perguntas…"}));
+  const prompt = RULES + "\n\n" + ctx() + "\n\nTRANSCRIÇÃO DA AULA:\n" + tr.slice(-30000) + "\n\nTarefa: você é a banca no momento da arguição (5 minutos). Faça exatamente 3 perguntas curtas (até 30 palavras cada), como uma banca real faria: uma do pedagogo sobre escolha metodológica, avaliação ou adaptação para alunos com dificuldade; duas dos professores da área sobre um ponto do conteúdo que ficou vago, impreciso ou que pede aprofundamento. Pergunte no idioma da aula. Responda só com JSON: [{\"quem\":\"Pedagogo\",\"pergunta\":\"...\"},{\"quem\":\"Professor da área 1\",\"pergunta\":\"...\"},{\"quem\":\"Professor da área 2\",\"pergunta\":\"...\"}]";
+  try {
+    const qs = await sample.json(prompt, { modelTier: "default" });
+    if (!Array.isArray(qs) || !qs.length) throw { code: "invalid_json" };
+    box.replaceChildren(); S.arg = qs.slice(0,3).map(q => ({ quem: String(q.quem || "Banca"), pergunta: String(q.pergunta || ""), resposta: "" })); save();
+    renderQs(); startArgClock();
+    if (tts) speakQ(0);
+  } catch (e) { box.replaceChildren(el("p",{class:"muted",text:errMsg(e)})); }
+  finally { b.disabled = false; }
+};
+function renderQs(){ const box = $("#qs"); box.replaceChildren(); if (!S.arg) return;
+  S.arg.forEach((q, i) => {
+    const ta = el("textarea",{rows:"3","aria-label":"Sua resposta à pergunta "+(i+1)}); ta.value = q.resposta || ""; ta.addEventListener("input", () => { S.arg[i].resposta = ta.value; save(); });
+    const row = el("div",{class:"row"});
+    if (tts) { const sb = el("button",{text:"Ouvir pergunta"}); sb.onclick = () => speakQ(i); row.append(sb); }
+    if (dict) { const mb = el("button",{text:"Responder falando","data-mic":"1"}); mb._ta = ta;
+      mb.onclick = () => { if (dict.active() && target === ta) { dict.stop(); return; } if (running) return; if (dict.active()) dict.stop(); target = ta; micStart(); };
+      row.append(mb); }
+    box.append(el("div",{class:"q"}, el("span",{class:"who",text:q.quem}), el("p",{text:q.pergunta}), row, ta));
+  });
+}
+renderQs();
+function speakQ(i){ if (!tts || !S.arg || !S.arg[i]) return; const lang = LANG[$("#sim-disc").value];
+  tts.speak(S.arg[i].quem + ": " + S.arg[i].pergunta, lang ? {language: lang} : {language: "pt-BR"}).catch(() => {}); }
+function startArgClock(){ clearInterval(argTick); const start = Date.now(); const c = $("#clock-arg");
+  argTick = setInterval(() => { const left = 300 - Math.floor((Date.now()-start)/1000); if (left <= 0) { c.textContent = "Tempo da arguição encerrado."; clearInterval(argTick); beep(440, 400); return; } c.textContent = "Arguição: " + fmt(left); }, 500); }
+
+/* ---------- métricas locais ---------- */
+function metrics(){
+  const raw = V("transcript"); const parts = raw.split("--- novo ensaio ---"); const tr = parts[parts.length-1].replace(/\[\d\d:\d\d\]/g, " ");
+  const words = (tr.match(/[\p{L}\p{N}']+/gu) || []); const n = words.length;
+  const dur = S.dur || 0; const wpm = dur > 30 ? Math.round(n / (dur/60)) : null;
+  const low = " " + tr.toLowerCase().replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ") + " ";
+  const FILL = ["né","tipo","então","aí","assim","tá","ok","beleza","entendeu","sabe","hum","éé","ahn"];
+  const fills = FILL.map(w => [w, (low.match(new RegExp(" " + w + " ", "g")) || []).length]).filter(x => x[1] > 0).sort((a,b) => b[1]-a[1]);
+  return { tr: tr.trim(), n, dur, wpm, fills, fillTotal: fills.reduce((s,x) => s + x[1], 0) };
+}
+
+/* ---------- avaliação ---------- */
+function evalPrompt(m){
+  const argTxt = (S.arg || []).map((q,i) => (i+1) + ". " + q.quem + ": " + q.pergunta + "\n   Resposta: " + (q.resposta || "(sem resposta)")).join("\n");
+  return RULES + "\n\n" + BAREMA + "\n\nCALIBRAÇÃO: em 2018, 3.966 candidatos tiveram mediana 21,3/25 (média pedagógica 6,2/7,5; específica 14,0/17,5) e só 5% ficaram abaixo de 12,5. Uma aula boa e completa fica perto de 21. Seja exigente e justo como a banca real: não infle a nota, e penalize de verdade o que faltar (sem introdução, sem conclusão, sem avaliação, sem referência, erro conceitual, aula que estourou o tempo).\n" +
+  "LIMITES DO QUE VOCÊ RECEBE: só a transcrição automática da fala (pode ter erros de reconhecimento; não penalize palavras claramente trocadas pelo reconhecedor) e, se houver, foto do quadro. Postura, gestos e voz (pedagógica d) você não vê: avalie pela clareza e correção da linguagem e diga no comentário que é estimativa.\n\n" +
+  ctx() + "\n\nDURAÇÃO DA AULA: " + (m.dur ? fmt(m.dur) + " (limite 20:00" + (m.dur >= LIMIT ? "; ESTOUROU e foi interrompida" : "") + ")" : "não cronometrada") +
+  "\nPALAVRAS: " + m.n + (m.wpm ? "; ritmo " + m.wpm + " palavras/min" : "") + "\nVÍCIOS DE LINGUAGEM CONTADOS: " + (m.fills.map(x => x[0] + "×" + x[1]).join(", ") || "nenhum") +
+  "\n\nTRANSCRIÇÃO (marcas [mm:ss] = tempo decorrido):\n" + m.tr.slice(-60000) + "\n\nARGUIÇÃO:\n" + (argTxt || "(não feita)") +
+  "\n\nResponda só com JSON neste formato (comentários em português, curtos e específicos, citando trechos da aula):\n" +
+  '{"fora_do_tema":false,"alerta_eliminacao":"","pedagogica":[{"aspecto":"a","nota":1.2,"comentario":"..."},{"aspecto":"b",...},{"aspecto":"c",...},{"aspecto":"d",...},{"aspecto":"e",...}],"especifica1":[5 itens a-e, nota 0-3.5],"especifica2":[5 itens a-e, nota 0-3.5, um examinador um pouco mais rigoroso],"estrutura":{"introducao":"presente/fraca/ausente","desenvolvimento":"...","conclusao":"..."},"tempo":"comentário sobre o uso dos 20 minutos","quadro":"comentário sobre o quadro (ou o que deveria ter escrito)","arguicao":"como foi nas respostas","pontos_fortes":["..."],"melhorias":[{"problema":"...","como_corrigir":"o que dizer ou fazer, com uma frase pronta"}],"proximo_ensaio":"uma única coisa para focar no próximo ensaio","resumo":"2 frases"}';
+}
+$("#btn-copiar").onclick = async () => { const p = evalPrompt(metrics()); const st = $("#aval-status");
+  try { await navigator.clipboard.writeText(p); st.textContent = "Pedido copiado. Cole numa IA (ChatGPT, Gemini, claude.ai); a foto do quadro você anexa lá."; }
+  catch (e) { const ta = el("textarea",{rows:"6"}); ta.value = p; st.replaceChildren(el("span",{text:"Não deu para copiar sozinho. Selecione o texto abaixo e copie:"}), ta); ta.select(); }
+};
+const clamp = (x, max) => { x = Number(x); return isFinite(x) ? Math.max(0, Math.min(max, Math.round(x*100)/100)) : 0; };
+const br = (x, d) => x.toFixed(d == null ? 2 : d).replace(".", ",");
+$("#btn-avaliar").onclick = async () => {
+  const st = $("#aval-status"), res = $("#result");
+  const m = metrics();
+  if (m.n < 120) { st.textContent = "A transcrição está curta demais para avaliar. Dê a aula ou cole o texto dela."; return; }
+  if (!sample) { st.textContent = "A banca IA não está disponível neste navegador. Use “Copiar pedido para outra IA”."; return; }
+  const b = $("#btn-avaliar"); b.disabled = true; st.textContent = "A banca está avaliando. Leva de 30 segundos a 2 minutos…";
+  const opts = { modelTier: "complex" };
+  const files = $("#foto").files; if (imgOK && files && files.length) opts.images = Array.from(files).slice(0, 3);
+  try {
+    const r = await sample.json(evalPrompt(m), opts);
+    if (!r || !Array.isArray(r.pedagogica) || !Array.isArray(r.especifica1)) throw { code: "invalid_json" };
+    renderResult(r, m); st.textContent = "";
+  } catch (e) { st.textContent = errMsg(e); }
+  finally { b.disabled = false; }
+};
+function aspList(title, arr, max){
+  const box = el("div",{class:"stack"}); box.append(el("h3",{text:title}));
+  const list = el("div"); (arr || []).slice(0,5).forEach(a => list.append(el("div",{class:"asp"}, el("span",{class:"k",text:String(a.aspecto || "")}), el("span",{text:""}), el("span",{class:"v",text:br(clamp(a.nota,max)) + " / " + br(max,1)}), el("span",{class:"c",text:String(a.comentario || "")}))));
+  box.append(list); return box;
+}
+function renderResult(r, m){
+  const res = $("#result"); res.hidden = false; res.replaceChildren();
+  const sum = (arr, max) => (arr || []).slice(0,5).reduce((s,a) => s + clamp(a.nota, max), 0);
+  const ped = sum(r.pedagogica, 1.5), e1 = sum(r.especifica1, 3.5), e2 = Array.isArray(r.especifica2) && r.especifica2.length ? sum(r.especifica2, 3.5) : e1;
+  const esp = (e1 + e2)/2; let n25 = ped + esp; const elim = !!r.fora_do_tema || n25 < 12.5;
+  const n40 = n25 * 1.6;
+  const head = el("div",{class:"score-big"},
+    el("div",null, el("div",{class:"n",text:br(n25)}), el("div",{class:"of",text:"de 25 (escala 2018)"})),
+    el("div",null, el("div",{class:"n",text:br(n40,1)}), el("div",{class:"of",text:"de 40 (estimativa 2026)"})),
+    el("div",null, el("div",{class:"of",text:"Pedagógica " + br(ped) + "/7,5 · Específica " + br(esp) + "/17,5"}), el("div",{class:"of",text: n25 >= 21.3 ? "Acima da mediana de 2018 (21,3)" : "Abaixo da mediana de 2018 (21,3): faltam " + br(21.3 - n25) + " pts"})));
+  res.append(head);
+  if (elim) res.append(el("div",{class:"note red",text:"Risco de eliminação: " + (r.alerta_eliminacao || (r.fora_do_tema ? "a aula saiu do tema sorteado." : "nota abaixo de 12,5."))}));
+  else if (r.alerta_eliminacao) res.append(el("div",{class:"note",text:String(r.alerta_eliminacao)}));
+  if (r.resumo) res.append(el("p",{class:"lead",text:String(r.resumo)}));
+  const mt = el("div",{class:"metrics"});
+  const addM = (v, l) => mt.append(el("div",{class:"metric"}, el("b",{text:v}), el("span",{text:l})));
+  addM(m.dur ? fmt(m.dur) : "—", "duração (limite 20:00)"); addM(String(m.n), "palavras faladas"); addM(m.wpm ? String(m.wpm) : "—", "palavras/min (ideal 110–150)"); addM(String(m.fillTotal), "vícios: " + (m.fills.slice(0,3).map(x => x[0] + " " + x[1]).join(", ") || "nenhum"));
+  res.append(mt);
+  if (r.estrutura) { const s = r.estrutura; res.append(el("p",{class:"small",text:"Estrutura — introdução: " + (s.introducao || "?") + " · desenvolvimento: " + (s.desenvolvimento || "?") + " · conclusão: " + (s.conclusao || "?")})); }
+  if (r.proximo_ensaio) res.append(el("div",{class:"note green"}, el("b",{text:"Foco do próximo ensaio: "}), String(r.proximo_ensaio)));
+  if (Array.isArray(r.melhorias) && r.melhorias.length) { const box = el("div",{class:"stack"}, el("h3",{text:"O que corrigir"})); const ul = el("ul",{class:"clean"}); r.melhorias.slice(0,6).forEach(x => ul.append(el("li",null, el("b",{text:String(x.problema || "") + " "}), String(x.como_corrigir || "")))); box.append(ul); res.append(box); }
+  if (Array.isArray(r.pontos_fortes) && r.pontos_fortes.length) { const box = el("div",{class:"stack"}, el("h3",{text:"Pontos fortes"})); const ul = el("ul",{class:"clean"}); r.pontos_fortes.slice(0,5).forEach(x => ul.append(el("li",{text:String(x)}))); box.append(ul); res.append(box); }
+  res.append(aspList("Avaliação Pedagógica (pedagogo)", r.pedagogica, 1.5));
+  res.append(aspList("Avaliação Específica · examinador 1", r.especifica1, 3.5));
+  if (Array.isArray(r.especifica2) && r.especifica2.length) res.append(aspList("Avaliação Específica · examinador 2", r.especifica2, 3.5));
+  [["Uso do tempo", r.tempo], ["Quadro", r.quadro], ["Arguição", r.arguicao]].forEach(([t, v]) => { if (v) res.append(el("div",{class:"stack"}, el("h3",{text:t}), el("p",{text:String(v)}))); });
+  S.history.unshift({ when: new Date().toISOString(), disc: $("#sim-disc").value, tema: V("sim-tema").slice(0,140), n25: Math.round(n25*100)/100, ped: Math.round(ped*100)/100, esp: Math.round(esp*100)/100, foco: String(r.proximo_ensaio || "").slice(0,240) });
+  S.history = S.history.slice(0, 50); save();
+}
+
+/* ---------- histórico ---------- */
+function renderHist(){ const box = $("#hist"); box.replaceChildren(); $("#hist-empty").hidden = S.history.length > 0;
+  for (const h of S.history) { const d = new Date(h.when);
+    box.append(el("div",{class:"hist-item"},
+      el("span",{class:"small muted",text:d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}),
+      el("div",{style:"min-width:0"}, el("div",{text:h.disc + " · " + h.tema}), el("div",{class:"small muted",text:"Pedagógica " + br(h.ped) + " · Específica " + br(h.esp) + (h.foco ? " · Foco: " + h.foco : "")})),
+      el("b",{class:"v",style:"font-family:var(--f-mono);color:" + (h.n25 >= 21.3 ? "var(--green)" : h.n25 >= 12.5 ? "var(--amber)" : "var(--red)"),text:br(h.n25)})));
+  }
+}
+route();
+})();
+</script>
