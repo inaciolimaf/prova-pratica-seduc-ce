@@ -1,0 +1,93 @@
+# Everything `make check` runs, split into jobs that run side by side; `gate` fails the run past 180 s.
+# Every step is a Makefile target, nothing CI-only.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          prune-cache: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make install
+      - run: make lint
+      - run: make types
+      - run: make types-check
+      - run: make docs
+      - run: make build
+
+  back:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          prune-cache: false
+      - run: make install-back
+      - run: make test-back
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make install-web
+      - run: make test-web
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          prune-cache: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make install
+      - run: make e2e-browsers
+      # Starts the API and waits for /health in a loop (Makefile target `e2e`), then runs Playwright.
+      - run: make e2e
+
+  gate:
+    runs-on: ubuntu-latest
+    needs: [check, back, web, e2e]
+    if: always()
+    permissions:
+      actions: read
+    steps:
+      - name: every job green
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - name: at most 180 s from the start of the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          start=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" --jq .run_started_at)
+          total=$(( $(date +%s) - $(date -d "$start" +%s) ))
+          echo "run took ${total}s"
+          if [ "$total" -gt 180 ]; then echo "::error::CI took ${total}s; the limit is 180s"; exit 1; fi

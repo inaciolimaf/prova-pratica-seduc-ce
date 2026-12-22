@@ -1,0 +1,26 @@
+# API (FastAPI). The dependency layer is invalidated only when the lock changes.
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/usr/local \
+    DATA_PATH=/app/data/themes-and-syllabus.json
+
+COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
+
+WORKDIR /app
+
+# Dependency layer, invalidated only when the lock changes.
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY api/ ./api/
+COPY data/ ./data/
+RUN uv sync --frozen --no-dev
+
+EXPOSE 8000
+# Behind two proxies in production (Coolify's Traefik -> the web Caddy): X-Forwarded-* from the private
+# network is trusted, so the app sees the real scheme and client address.
+CMD ["uvicorn", "api.core.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"]

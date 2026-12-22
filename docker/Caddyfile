@@ -1,0 +1,22 @@
+{
+	servers {
+		# A proxy in front of the stack (on the Docker network) keeps its X-Forwarded-For; a client from
+		# outside (public IP) is not trusted, and its header is replaced.
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	root * /srv
+	encode gzip
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /health {
+		reverse_proxy api:8000
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

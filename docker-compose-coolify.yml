@@ -1,0 +1,51 @@
+# Production on Coolify. Differences from docker-compose.yml, one by one:
+#  1. expose instead of ports: only Coolify's proxy reaches the services; nothing is published on the host.
+#  2. Only `web` gets a domain (Coolify tab Domains). Its Caddy proxies /api and /health to api:8000,
+#     so the app is served from one origin (no CORS, no cross-site cookies).
+#  3. OPENROUTER_API_KEY has no default: a deploy without it fails instead of starting without the panel.
+#  4. ENVIRONMENT is fixed to production: the api refuses to start with a missing, short or example key.
+#  5. restart: unless-stopped on every service.
+#  6. start_period on the healthchecks: the first start is slow and must not be marked as failed.
+#  7. web starts only when api is healthy.
+# The list of variables to configure on the server is in docs/deploy-coolify.md.
+name: prova-pratica-seduc-ce
+
+services:
+  api:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    environment:
+      ENVIRONMENT: production
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY (key from openrouter.ai)}
+      LLM_MODEL: ${LLM_MODEL:-deepseek/deepseek-v4-flash}
+      LLM_PROVIDER: ${LLM_PROVIDER:-deepinfra}
+      TZ: ${TZ:-America/Fortaleza}
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  web:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    environment:
+      SERVICE_FQDN_WEB_80: ${SERVICE_FQDN_WEB_80:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s

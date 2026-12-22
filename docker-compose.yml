@@ -1,0 +1,49 @@
+# Local environment: api and web. Ports go to the host: 8771 (api) and 8772 (web), chosen so they do not
+# clash with other projects on this machine. Override with API_PORT / WEB_PORT in .env.
+name: prova-pratica-seduc-ce
+
+x-api-env: &api-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  LLM_MODEL: ${LLM_MODEL:-deepseek/deepseek-v4-flash}
+  LLM_PROVIDER: ${LLM_PROVIDER:-deepinfra}
+  TZ: ${TZ:-America/Fortaleza}
+
+services:
+  api:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    environment:
+      <<: *api-env
+    ports:
+      - "${API_PORT:-8771}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  web:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8772}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# Explicit subnet: this machine's docker default pools are already used by other projects' networks.
+networks:
+  default:
+    ipam:
+      config: [{subnet: 10.89.40.0/24}]
