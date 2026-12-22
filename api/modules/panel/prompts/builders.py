@@ -14,7 +14,7 @@ from api.modules.panel.prompts.texts import (
     QUESTIONS_TASK,
     RULES,
 )
-from api.modules.panel.schemas import EvaluationRequest, LessonContext, QuestionAnswer
+from api.modules.panel.schemas import EvaluationRequest, LessonContext, QuestionAnswer, QuestionsRequest
 
 #: The legacy page sent the last 30 000 characters of the lesson to the questions...
 QUESTIONS_TRANSCRIPT_CHARS = 30_000
@@ -31,13 +31,13 @@ def plan_review_prompt(lesson: LessonContext) -> str:
     return RULES + "\n\n" + BAREMA + "\n\n" + lesson_context(lesson) + PLAN_REVIEW_TASK
 
 
-def questions_prompt(lesson: LessonContext, transcript: str) -> str:
+def questions_prompt(body: QuestionsRequest) -> str:
     return (
         RULES
         + "\n\n"
-        + lesson_context(lesson)
+        + lesson_context(body)
         + QUESTIONS_CONTEXT_HEADER
-        + transcript[-QUESTIONS_TRANSCRIPT_CHARS:]
+        + body.transcript[-QUESTIONS_TRANSCRIPT_CHARS:]
         + QUESTIONS_TASK
     )
 

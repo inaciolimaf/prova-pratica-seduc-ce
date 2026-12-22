@@ -128,6 +128,31 @@ def test_content_reads_non_text_as_empty() -> None:
     assert _content(httpx.Response(200, json={"choices": [{"message": {"content": 3}}]})) == ""
 
 
+@pytest.mark.parametrize(
+    "data",
+    [
+        '{"choices": {"a": 1}}',
+        '{"choices": "texto"}',
+        '{"choices": [1]}',
+        '{"choices": [{"delta": "texto"}]}',
+    ],
+)
+def test_malformed_choices_are_an_llm_error(data: str) -> None:
+    with pytest.raises(LLMError, match="malformed choices"):
+        _text_of(data)
+
+
+def test_a_chunk_without_choices_is_skipped() -> None:
+    assert _text_of('{"id": "keep-alive"}') is None
+    assert _text_of('{"choices": [], "id": "x"}') is None
+
+
+async def test_a_malformed_chunk_from_the_stream_is_an_llm_error(upstream: Callable[[Handler], None]) -> None:
+    upstream(lambda _: httpx.Response(200, content=_sse('{"choices": [1]}')))
+    with pytest.raises(LLMError, match="malformed choices"):
+        _ = [chunk async for chunk in _client().stream("oi")]
+
+
 def test_event_helpers() -> None:
     assert _event_data(": comment") is None
     assert _event_data("data:   [DONE]  ") == "[DONE]"

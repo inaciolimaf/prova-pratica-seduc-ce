@@ -1,7 +1,7 @@
 """OpenRouter over its OpenAI-compatible chat completions API. Every request has a timeout."""
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from typing import Any
 
 import httpx
@@ -40,7 +40,7 @@ class OpenRouterClient:
             "X-Title": APP_TITLE,
         }
 
-    async def stream(self, prompt: str) -> AsyncIterator[str]:
+    async def stream(self, prompt: str) -> AsyncGenerator[str, None]:
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
             try:
                 async with client.stream(
@@ -112,8 +112,22 @@ def _error_message(error: object) -> str:
 
 
 def _delta(event: dict[str, Any]) -> str | None:
-    choices = event.get("choices") or [{}]
-    delta = choices[0].get("delta") or {}
+    """The text of the first choice. A chunk without choices is a keep-alive; a malformed one is an error."""
+    if "choices" not in event:
+        return None
+    choices = event["choices"]
+    if not isinstance(choices, list):
+        raise LLMError("malformed choices")
+    if not choices:
+        return None
+    first = choices[0]
+    if not isinstance(first, dict):
+        raise LLMError("malformed choices")
+    delta = first.get("delta")
+    if delta is None:
+        return None
+    if not isinstance(delta, dict):
+        raise LLMError("malformed choices")
     content = delta.get("content")
     return content if isinstance(content, str) and content else None
 

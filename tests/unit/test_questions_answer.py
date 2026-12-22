@@ -31,4 +31,4 @@ def test_invalid_answers_return_none() -> None:
     assert parse_questions('{"quem": "x"}') is None
     assert parse_questions('["texto solto"]') is None
     assert parse_questions('[{"quem": "x", "pergunta": "   "}]') is None
-    assert parse_questions('[{"quem": ["lista"], "pergunta": "x"}]') is None
+    assert parse_questions('[{"quem": {"nome": "x"}, "pergunta": "x"}]') is None

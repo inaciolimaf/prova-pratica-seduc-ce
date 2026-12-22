@@ -9,7 +9,7 @@ API_URL ?= http://localhost:$(API_PORT)
 .DEFAULT_GOAL := help
 .PHONY: help install install-back install-web e2e-browsers dev-api dev-web \
 	lint lint-back lint-web types types-back types-web openapi web-types types-check \
-	test test-back test-web e2e docs build check up down logs
+	test test-back test-unit test-web e2e golden-update mutation mutation-all docs build check up down logs
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -31,7 +31,7 @@ e2e-browsers: ## Install the Chromium that Playwright uses (once per machine)
 # --- Development ------------------------------------------------------------
 
 dev-api: ## API with reload on port 8771 (API_PORT); docs at /api/docs
-	uv run uvicorn api.core.main:app --reload --port $(API_PORT)
+	uv run uvicorn api.core.asgi:app --reload --port $(API_PORT)
 
 dev-web: ## Vite dev server on port 8772 (WEB_PORT), proxying /api and /health to API_URL
 	cd web && API_URL=$(API_URL) npm run dev -- --port $(WEB_PORT) --strictPort
@@ -81,13 +81,30 @@ test: test-back test-web ## Backend and frontend test suites with coverage floor
 test-back: ## pytest with coverage (floor: fail_under in pyproject.toml)
 	timeout 180 uv run pytest -q --cov
 
+test-unit: ## Backend unit tests only, no in-process app (about a second): fast feedback while coding
+	timeout 180 uv run pytest -q -m "not integration"
+
+golden-update: ## Rewrite the golden prompt snapshots from the builders: read the diff before committing
+	uv run python -m tests.golden.update
+
+# --- Mutation testing (skill mutation-testing) ------------------------------------------------
+
+#: What `make mutation` diffs against. This repository has no remote yet: `make mutation MUTATION_BASE=HEAD`.
+MUTATION_BASE ?= origin/main
+
+mutation: ## Mutation testing on the functions changed since MUTATION_BASE; fails below a tier minimum or past 5 s of tests
+	timeout 600 uv run python -m tools.mutation --base $(MUTATION_BASE)
+
+mutation-all: ## Mutation testing on every file of [tool.mutation].paths; survivors in mutants-survivors.md (40 min max)
+	timeout 2400 uv run python -m tools.mutation --all --survivors mutants-survivors.md
+
 test-web: ## Vitest with coverage (floors: web/vite.config.ts)
 	cd web && timeout 180 npm test -- --coverage
 
 e2e: install-back ## Playwright against the build; starts the API on port 8773 and waits for /health
 	mkdir -p web/test-results
 	@set -e; \
-	.venv/bin/uvicorn api.core.main:app --port $(E2E_PORT) > web/test-results/api.log 2>&1 & \
+	.venv/bin/uvicorn api.core.asgi:app --port $(E2E_PORT) > web/test-results/api.log 2>&1 & \
 	pid=$$!; \
 	trap 'kill $$pid 2>/dev/null || true' EXIT; \
 	ok=""; \

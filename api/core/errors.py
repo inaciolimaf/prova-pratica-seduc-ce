@@ -9,6 +9,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 MEDIA_TYPE = "application/problem+json"
 
+#: The framework's own errors (a route that does not exist, a method it does not take) in pt-BR, like ours.
+FRAMEWORK_TEXT: dict[int, tuple[str, str]] = {
+    404: ("Não encontrado", "Rota não encontrada."),
+    405: ("Método não permitido", "Método não permitido para esta rota."),
+}
+GENERIC_TEXT = ("Erro na requisição", "Erro na requisição.")
+
 
 class AppError(Exception):
     """An error the API turns into a problem+json. `title` and `detail` are product text."""
@@ -49,8 +56,8 @@ def register_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        detail = str(exc.detail) or "Erro na requisição."
-        return _problem(request, exc.status_code, detail, detail)
+        title, detail = FRAMEWORK_TEXT.get(exc.status_code, GENERIC_TEXT)
+        return _problem(request, exc.status_code, title, detail)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:

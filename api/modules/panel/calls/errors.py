@@ -3,6 +3,9 @@
 from api.core.errors import AppError
 from api.infra.llm import LLMError, LLMRateLimitedError
 
+#: A lesson shorter than this cannot be questioned or graded (the same minimum as the frontend).
+MIN_TRANSCRIPT_WORDS = 120
+
 
 def no_key_error() -> AppError:
     return AppError(
@@ -37,6 +40,15 @@ def invalid_answer_error() -> AppError:
         title="Resposta inesperada",
         detail="A resposta veio num formato inesperado. Clique de novo.",
         kind="invalid-answer",
+    )
+
+
+def transcript_too_short_error() -> AppError:
+    return AppError(
+        status_code=422,
+        title="Aula curta demais",
+        detail=f"A transcrição precisa ter pelo menos {MIN_TRANSCRIPT_WORDS} palavras.",
+        kind="transcript-too-short",
     )
 
 

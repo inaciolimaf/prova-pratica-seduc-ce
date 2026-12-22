@@ -8,4 +8,4 @@ from api.modules.panel.schemas import QuestionDto, QuestionsRequest
 
 
 async def generate_questions(llm: LLMClient, body: QuestionsRequest) -> list[QuestionDto]:
-    return await ask_json(llm, questions_prompt(body, body.transcript), parse_questions)
+    return await ask_json(llm, questions_prompt(body), parse_questions)

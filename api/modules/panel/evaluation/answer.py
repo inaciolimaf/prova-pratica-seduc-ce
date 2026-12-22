@@ -1,8 +1,9 @@
 """The grading answer, in the legacy Portuguese keys. Only what the score and the page need is read."""
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from api.modules.panel.calls.json_answer import ModelText, find_json
+from api.modules.panel.calls.json_answer import ModelFlag, ModelText, find_json
+from api.modules.panel.evaluation.score import ASPECTS
 
 
 class ModelGrade(BaseModel):
@@ -32,10 +33,11 @@ class ModelImprovement(BaseModel):
 class ModelEvaluation(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    fora_do_tema: bool = False
+    fora_do_tema: ModelFlag = False
     alerta_eliminacao: ModelText = ""
-    pedagogica: list[ModelGrade]
-    especifica1: list[ModelGrade]
+    #: The rubric has five aspects per examiner; an answer with fewer is invalid, not a zero grade.
+    pedagogica: list[ModelGrade] = Field(min_length=ASPECTS)
+    especifica1: list[ModelGrade] = Field(min_length=ASPECTS)
     especifica2: list[ModelGrade] = Field(default_factory=list)
     estrutura: ModelStructure = Field(default_factory=ModelStructure)
     tempo: ModelText = ""
@@ -45,6 +47,13 @@ class ModelEvaluation(BaseModel):
     melhorias: list[ModelImprovement] = Field(default_factory=list)
     proximo_ensaio: ModelText = ""
     resumo: ModelText = ""
+
+    @model_validator(mode="after")
+    def _second_examiner_is_whole(self) -> "ModelEvaluation":
+        # Without a second examiner the first one stands in (`build.py`); a partial one is invalid.
+        if self.especifica2 and len(self.especifica2) < ASPECTS:
+            raise ValueError(f"especifica2 needs {ASPECTS} aspects, got {len(self.especifica2)}")
+        return self
 
 
 def parse_evaluation(text: str) -> ModelEvaluation | None:

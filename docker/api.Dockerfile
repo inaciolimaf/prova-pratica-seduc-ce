@@ -20,7 +20,12 @@ COPY api/ ./api/
 COPY data/ ./data/
 RUN uv sync --frozen --no-dev
 
+# The process runs without privileges: nothing it needs is written to the image's filesystem.
+RUN groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+USER app
+
 EXPOSE 8000
 # Behind two proxies in production (Coolify's Traefik -> the web Caddy): X-Forwarded-* from the private
 # network is trusted, so the app sees the real scheme and client address.
-CMD ["uvicorn", "api.core.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"]
+CMD ["uvicorn", "api.core.asgi:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"]

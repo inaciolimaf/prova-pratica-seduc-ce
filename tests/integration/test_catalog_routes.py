@@ -1,8 +1,13 @@
 import json
 from typing import Any
 
+import pytest
+
 from api.core.config import REPO_ROOT
 from tests.integration.support import client_for
+
+# Drives the application in-process through its routes: left out of `make test-unit`.
+pytestmark = pytest.mark.integration
 
 
 async def test_health() -> None:
@@ -44,12 +49,20 @@ async def test_stats_2018_has_thirteen_rows_with_camel_case() -> None:
     assert {row["subject"] for row in rows} >= {"Matemática", "Língua Inglesa"}
 
 
-async def test_unknown_route_answers_problem_json() -> None:
+async def test_unknown_route_answers_problem_json_in_portuguese() -> None:
     async with client_for(None) as client:
         response = await client.get("/api/nao-existe")
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/problem+json"
-    assert response.json()["detail"]
+    assert response.json()["detail"] == "Rota não encontrada."
+    assert response.json()["title"] == "Não encontrado"
+
+
+async def test_wrong_method_answers_problem_json_in_portuguese() -> None:
+    async with client_for(None) as client:
+        response = await client.post("/health")
+    assert response.status_code == 405
+    assert response.json()["detail"] == "Método não permitido para esta rota."
 
 
 async def test_lifespan_starts_and_stops() -> None:

@@ -9,7 +9,8 @@ deployment steps are in `docs/deploy-coolify.md`. Spec: `specs/01-architecture.m
 
 | File | Role |
 |---|---|
-| `api/core/main.py` | The application factory `create_app`, the lifespan, the routers. `app = create_app()` runs at import. |
+| `api/core/main.py` | The application factory `create_app`, the lifespan, the routers. Nothing is built at import, so tests build their own app with isolated settings. |
+| `api/core/asgi.py` | The served instance: `app = create_app()`. Entry point for uvicorn and the Docker image (`api.core.asgi:app`). |
 | `api/core/config.py` | `Settings` (pydantic-settings), `settings()` read once |
 | `api/core/health.py` | `GET /health` |
 | `api/core/errors.py` | `AppError` and the problem+json handlers |
@@ -229,14 +230,13 @@ There is no database, no volume and no backup: the app keeps nothing on the serv
 
 ## Points of attention
 
-- **The application is built at import time.** `app = create_app()` runs when `api.core.main` is imported,
-  so the settings and the subjects file are read by the import itself: `uvicorn api.core.main:app` fails at
-  start with a settings error on a bad production key, and a broken subjects file stops it too.
-- **`tools/openapi.py` sets placeholder variables the application does not use.** It sets `DATABASE_URL` and
-  `SESSION_SECRET` before importing the app, copied from a project template that has a database. This project
-  reads neither; the lines can be removed.
-- **The Makefile has no `mutation` target.** The `mutation-testing` skill applies to Python code, but the
-  project does not run mutmut yet; `.gitignore` already lists `mutants/` for the day it does.
+- **`api.core.asgi` builds the app on import.** `uvicorn api.core.asgi:app` reads the settings and the subjects
+  file at start: a bad production key or a broken subjects file stops it before any port opens.
+
+- **Mutation testing.** `make mutation` mutates the functions changed against `MUTATION_BASE` (default
+  `origin/main`; use `MUTATION_BASE=HEAD` locally before the first push) and `make mutation-all` the whole scope
+  (`api/modules/panel/evaluation`, `questions/answer.py`, `calls/json_answer.py`), tier minimum 80%. Configured
+  in `[tool.mutmut]` / `[tool.mutation]` of `pyproject.toml`, driver in `tools/mutation.py`.
 - **Port 8772 in two places.** `make dev-web` passes `--port 8772`; `web/vite.config.ts` defaults to 5173
   when run without the Makefile. Use `make dev-web`.
 - **The coverage floors are floors.** `fail_under = 85` and the 60% of the frontend are the measured numbers

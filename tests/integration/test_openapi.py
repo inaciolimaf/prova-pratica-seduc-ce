@@ -1,4 +1,9 @@
+import pytest
+
 from api.core.main import create_app
+
+# Drives the application in-process through its routes: left out of `make test-unit`.
+pytestmark = pytest.mark.integration
 
 
 def test_openapi_lists_the_contract_with_camel_case_fields() -> None:

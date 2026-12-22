@@ -25,7 +25,7 @@ def lesson(**overrides: Any) -> dict[str, Any]:
 
 def evaluation_body(**overrides: Any) -> dict[str, Any]:
     body = lesson(
-        transcript="Boa tarde. Hoje vamos falar de frações equivalentes. " * 12,
+        transcript="Boa tarde. Hoje vamos falar de frações equivalentes. " * 16,
         durationSec=1100,
         metrics={"words": 240, "wpm": 130, "fillers": [["né", 3], ["tipo", 2]]},
         questions=[

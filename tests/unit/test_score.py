@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from api.modules.panel.evaluation.answer import ModelEvaluation, parse_evaluation
@@ -59,6 +61,14 @@ def test_average_of_the_two_examiners() -> None:
     assert result.score == round2(7.5 + 11.25)
 
 
+def test_a_score_of_exactly_the_elimination_score_is_not_eliminated() -> None:
+    at_the_line = to_evaluation(
+        _model(pedagogica=_grades([0.5] * 5), especifica1=_grades([2] * 5), especifica2=[])
+    )
+    assert at_the_line.score == ELIMINATION_SCORE
+    assert at_the_line.eliminated is False
+
+
 def test_below_elimination_score_or_off_topic_is_eliminated() -> None:
     low = to_evaluation(
         _model(pedagogica=_grades([0] * 5), especifica1=_grades([1] * 5), especifica2=_grades([1] * 5))
@@ -93,10 +103,11 @@ def test_parse_evaluation_rejects_missing_grades_lists() -> None:
 
 
 def test_parse_evaluation_reads_a_fenced_answer() -> None:
-    text = '```json\n{"pedagogica": [], "especifica1": []}\n```'
+    grades = [{"aspecto": letter, "nota": 1.5, "comentario": ""} for letter in "abcde"]
+    text = "```json\n" + json.dumps({"pedagogica": grades, "especifica1": grades}) + "\n```"
     parsed = parse_evaluation(text)
     assert parsed is not None
-    assert parsed.pedagogica == []
+    assert len(parsed.pedagogica) == 5
 
 
 @pytest.mark.parametrize(

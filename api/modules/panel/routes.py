@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
+from api.modules.panel.calls.errors import MIN_TRANSCRIPT_WORDS, transcript_too_short_error
 from api.modules.panel.deps import LlmDep
 from api.modules.panel.evaluation.build import to_evaluation
 from api.modules.panel.evaluation.run import evaluate
@@ -40,12 +41,19 @@ async def plan_review(body: LessonContext, llm: LlmDep) -> StreamingResponse:
 
 @router.post("/questions", response_model=list[QuestionDto], summary="Three questions after the lesson")
 async def questions(body: QuestionsRequest, llm: LlmDep) -> list[QuestionDto]:
+    _require_words(body.transcript)
     return await generate_questions(llm, body)
 
 
 @router.post("/evaluation", response_model=EvaluationDto, summary="The panel grades the lesson")
 async def evaluation(body: EvaluationRequest, llm: LlmDep) -> EvaluationDto:
+    _require_words(body.transcript)
     return to_evaluation(await evaluate(llm, body))
+
+
+def _require_words(transcript: str) -> None:
+    if len(transcript.split()) < MIN_TRANSCRIPT_WORDS:
+        raise transcript_too_short_error()
 
 
 @router.post("/evaluation-prompt", response_model=PromptDto, summary="The grading request as plain text")

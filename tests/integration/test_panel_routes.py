@@ -1,10 +1,18 @@
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
+
+import pytest
 
 from api.infra.llm import LLMRateLimitedError, LLMUnavailableError
 from api.infra.llm.fake import FakeLLM
 from tests.factories import evaluation_body, lesson
 from tests.integration.support import client_for
+
+# Drives the application in-process through its routes: left out of `make test-unit`.
+pytestmark = pytest.mark.integration
+
+#: A lesson of at least 120 words, the least the panel reads.
+LONG_LESSON = "Boa aula, hoje falo de frações equivalentes com o quadro e exercícios. " * 12
 
 QUESTIONS_JSON = (
     '```json\n[{"quem":"Pedagogo","pergunta":"Como avalia?"},'
@@ -59,21 +67,21 @@ async def test_plan_review_rate_limited_is_429() -> None:
 
 async def test_plan_review_error_after_the_first_chunk_is_marked_inline() -> None:
     class Breaking(FakeLLM):
-        async def stream(self, prompt: str) -> AsyncIterator[str]:
+        async def stream(self, prompt: str) -> AsyncGenerator[str, None]:
             yield "começo "
             raise LLMUnavailableError("connection lost")
 
     async with client_for(Breaking([])) as client:
         response = await client.post("/api/panel/plan-review", json=lesson())
     assert response.status_code == 200
-    assert response.text == "começo [[ERRO]]connection lost"
+    assert response.text == "começo [[ERRO]]A resposta da banca IA foi interrompida. Clique de novo."
 
 
-async def test_plan_review_with_an_empty_answer_is_an_empty_body() -> None:
+async def test_plan_review_with_an_empty_answer_is_unavailable_not_an_empty_page() -> None:
     async with client_for(FakeLLM([""])) as client:
         response = await client.post("/api/panel/plan-review", json=lesson())
-    assert response.status_code == 200
-    assert response.text == ""
+    assert response.status_code == 503
+    assert response.json()["detail"].startswith("Não foi possível falar com a banca IA")
 
 
 async def test_without_a_key_the_model_endpoints_answer_503_in_portuguese() -> None:
@@ -89,7 +97,7 @@ async def test_without_a_key_the_model_endpoints_answer_503_in_portuguese() -> N
 async def test_questions_come_back_as_three_camel_case_items() -> None:
     async with client_for(FakeLLM([QUESTIONS_JSON])) as client:
         response = await client.post(
-            "/api/panel/questions", json={**lesson(), "transcript": "  Aula da turma  "}
+            "/api/panel/questions", json={**lesson(), "transcript": f"  {LONG_LESSON}  "}
         )
     assert response.status_code == 200
     assert response.json() == [
@@ -102,21 +110,34 @@ async def test_questions_come_back_as_three_camel_case_items() -> None:
 async def test_questions_retry_once_on_invalid_json_then_succeed() -> None:
     fake = FakeLLM(["isto não é json", QUESTIONS_JSON])
     async with client_for(fake) as client:
-        response = await client.post("/api/panel/questions", json={**lesson(), "transcript": "aula"})
+        response = await client.post("/api/panel/questions", json={**lesson(), "transcript": LONG_LESSON})
     assert response.status_code == 200
     assert len(fake.prompts) == 2
 
 
 async def test_questions_invalid_twice_is_502() -> None:
     async with client_for(FakeLLM(["nada", "[]"])) as client:
-        response = await client.post("/api/panel/questions", json={**lesson(), "transcript": "aula"})
+        response = await client.post("/api/panel/questions", json={**lesson(), "transcript": LONG_LESSON})
     assert response.status_code == 502
     assert response.json()["detail"] == "A resposta veio num formato inesperado. Clique de novo."
 
 
+async def test_a_short_lesson_is_refused_before_any_model_call() -> None:
+    fake = FakeLLM([])
+    async with client_for(fake) as client:
+        questions = await client.post("/api/panel/questions", json={**lesson(), "transcript": "Muito curta."})
+        evaluation = await client.post(
+            "/api/panel/evaluation", json=evaluation_body(transcript="Muito curta.")
+        )
+    for response in (questions, evaluation):
+        assert response.status_code == 422
+        assert response.json()["detail"] == "A transcrição precisa ter pelo menos 120 palavras."
+    assert fake.prompts == []
+
+
 async def test_questions_model_error_is_mapped() -> None:
     async with client_for(FakeLLM([LLMUnavailableError("x")])) as client:
-        response = await client.post("/api/panel/questions", json={**lesson(), "transcript": "aula"})
+        response = await client.post("/api/panel/questions", json={**lesson(), "transcript": LONG_LESSON})
     assert response.status_code == 503
 
 

@@ -63,7 +63,7 @@ Both routes have no body and no authentication. They do not call the model.
 ## How it works
 
 1. `create_app` (in `api/core/main.py`) calls `load_catalog(cfg.data_path)` and stores the result in
-   `app.state.subjects`. Because the application is built at import time (`app = create_app()`), a
+   `app.state.subjects`. The served instance is built in `api/core/asgi.py` (`app = create_app()`), so a
    broken file stops the process before any port opens.
 2. `load_catalog` validates the bytes with a Pydantic `TypeAdapter` over `dict[str, _SourceSubject]`
    (`t2018` and `p2026` are required lists of text). It builds one `SubjectDto` per key, in file order.

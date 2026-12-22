@@ -1,4 +1,8 @@
-"""FastAPI application: `/health`, the catalog and the examining panel under `/api`. Nothing else."""
+"""FastAPI application factory: `/health`, the catalog and the examining panel under `/api`. Nothing else.
+
+The served instance is `api.core.asgi:app`. Nothing is built at import time, so importing this module reads no
+settings and no `.env`; tests call `create_app` directly.
+"""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -12,12 +16,12 @@ from api.core.log import configure_log, log
 from api.infra.llm import LLMClient, build_llm
 from api.modules.catalog import load_catalog
 from api.modules.catalog import routes as catalog_routes
-from api.modules.panel import routes as panel_routes
+from api.modules.panel import router as panel_router
 
 _log = log(__name__)
 
 #: Every module router, in one place. A module adds its routes to its own router file, not here.
-ROUTERS: tuple[APIRouter, ...] = (catalog_routes.router, panel_routes.router)
+ROUTERS: tuple[APIRouter, ...] = (catalog_routes.router, panel_router)
 
 
 @asynccontextmanager
@@ -46,6 +50,3 @@ def create_app(llm: LLMClient | None = None) -> FastAPI:
     for router in ROUTERS:
         app.include_router(router)
     return app
-
-
-app = create_app()

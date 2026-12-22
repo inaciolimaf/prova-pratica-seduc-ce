@@ -1,6 +1,6 @@
 """A scripted model for tests: the suite never reaches the network. Records every prompt it gets."""
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 
 from api.infra.llm.errors import LLMError
 
@@ -30,7 +30,7 @@ class FakeLLM:
             raise answer
         return answer
 
-    async def stream(self, prompt: str) -> AsyncIterator[str]:
+    async def stream(self, prompt: str) -> AsyncGenerator[str, None]:
         text = self._next(prompt)
         for start in range(0, len(text), self._chunk_size):
             yield text[start : start + self._chunk_size]

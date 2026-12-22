@@ -42,6 +42,19 @@ jobs:
       - run: make install-back
       - run: make test-back
 
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          prune-cache: false
+      - run: make install-back
+      - run: make mutation MUTATION_BASE=${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 6

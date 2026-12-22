@@ -20,6 +20,7 @@ dev = [
     "ruff>=0.17",
     "mypy>=1.13",
     "import-linter>=2.15",
+    "mutmut==3.8.1",
 ]
 
 [build-system]
@@ -104,12 +105,55 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error::DeprecationWarning:api.*"]
 addopts = "--durations=10"
+markers = [
+    "integration: drives the application in-process through its routes (tests/integration); left out of `make test-unit`",
+]
 
 [tool.coverage.run]
 source = ["api"]
 
 [tool.coverage.report]
 # Floor, not target: the measured total rounded down. Raise it when the real number rises.
-fail_under = 85
+fail_under = 99
 skip_covered = true
 show_missing = true
+
+[tool.docs-coverage]
+# `make docs`: every module, core file, infra package, route and screen module must be cited in docs/system/,
+# and every path cited there must exist. Adjust `require` when a folder is added.
+docs = "docs/system"
+roots = ["api", "tests", "tools", "web", "docker", "docs", "specs", "data", "legacy"]
+require = [
+    "api/core/*.py",
+    "api/infra/*/",
+    "api/infra/llm/*.py",
+    "api/modules/*/",
+    "web/src/routes/*.tsx",
+    "web/src/modules/*/",
+    "web/src/lib/*.ts",
+]
+
+# --- mutation testing (tools/mutation.py; skill mutation-testing) ---------------------------------
+# tools/mutation.py narrows what is mutated and adds the test selection; run it through `make mutation`.
+[tool.mutmut]
+source_paths = ["api/"]
+pytest_add_cli_args_test_selection = ["tests/unit/"]
+pytest_add_cli_args = ["-p", "no:cacheprovider", "-o", "addopts="]
+# Tests that read the repository's files: mutmut runs them inside mutants/, where these must exist.
+also_copy = ["data/", ".env.example"]
+# Log lines and error messages are text for people: mutating them makes tests compare sentences.
+do_not_mutate_patterns = ['_log\.', 'raise \w+\(']
+
+[tool.mutation]
+# The pure code of the panel: grading, the score and the parsing of the model's answers.
+paths = [
+    "api/modules/panel/evaluation/*.py",
+    "api/modules/panel/questions/answer.py",
+    "api/modules/panel/calls/json_answer.py",
+]
+# The tests mutmut runs (tests/unit/): they must finish in `max-test-seconds` in one process.
+test-selection = ""
+max-test-seconds = 5
+tiers = [
+    { name = "domain rules", min-score = 80, paths = ["api/modules/panel/*"] },
+]

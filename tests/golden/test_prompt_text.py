@@ -8,7 +8,13 @@ from api.core.config import REPO_ROOT
 from api.modules.panel.prompts import texts
 from api.modules.panel.prompts.builders import evaluation_prompt, plan_review_prompt, questions_prompt
 from api.modules.panel.prompts.context import lesson_context
-from api.modules.panel.schemas import EvaluationRequest, LessonContext, Plan, QuestionAnswer
+from api.modules.panel.schemas import (
+    EvaluationRequest,
+    LessonContext,
+    Plan,
+    QuestionAnswer,
+    QuestionsRequest,
+)
 from tests.factories import evaluation_body, lesson
 
 LEGACY = REPO_ROOT / "legacy" / "src" / "template.html"
@@ -67,9 +73,8 @@ def test_plan_review_prompt_snapshot() -> None:
 
 
 def test_questions_prompt_keeps_only_the_last_30000_characters() -> None:
-    body = LessonContext.model_validate(lesson())
-    transcript = "a" * 30_000 + "FIM"
-    prompt = questions_prompt(body, transcript)
+    body = QuestionsRequest.model_validate({**lesson(), "transcript": "a" * 30_000 + "FIM"})
+    prompt = questions_prompt(body)
     assert "FIM" in prompt
     assert "a" * 30_000 not in prompt
     assert prompt.endswith('{"quem":"Professor da área 2","pergunta":"..."}]')

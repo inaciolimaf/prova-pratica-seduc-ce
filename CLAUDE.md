@@ -144,8 +144,8 @@ standard: `~/.claude/skills/project-standard/references/lint-and-types.md`.
   `docs/system/` with that test's name.
 - **Time budget:** `make test-back` and `make test-web` each have a 180 s timeout; CI has a `gate` job that fails
   past 180 s for the whole run (the `test-speed` skill).
-- **Mutation testing:** the `mutation-testing` skill applies to the Python backend, but this project has no
-  `make mutation` target yet (see `docs/system/operations.md`, "Points of attention").
+- **Mutation testing:** `make mutation` on the functions you changed (tier minimum 80%, see
+  `docs/system/operations.md`, "Points of attention").
 
 ## Workflow
 
