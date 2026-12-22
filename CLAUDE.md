@@ -1,0 +1,168 @@
+# CLAUDE.md — Ensaio da Prova Prática (SEDUC-CE)
+
+A rehearsal tool for the practical lesson of the SEDUC-CE 2026 teacher exam: 20 minutes of lesson in front
+of a panel, then 5 minutes of questions. The candidate drafts a plan, gives the lesson with a hidden clock
+and dictation, and an AI panel (the CEV/UECE 2018 rubric) grades it. Main principle: **the panel grades on
+the server** (the score and the elimination are computed in `api/modules/panel/evaluation/`, not taken from
+the model), and **the candidate's data stays in the browser** (no database, no login).
+
+This project follows the **`project-standard`** skill (`~/.claude/skills/project-standard/`), with the
+`frontend-standard`, `test-speed` and `mutation-testing` skills. Source of all of them:
+https://github.com/inaciolimaf/project-standard. A change to the standard (lint, tests, docker, CI,
+documentation) applies in both places: here and in the skill.
+
+## Documentation — read first, update together
+
+- **`docs/system/`** explains the system as it is: one file per domain (`catalog.md`, `panel.md`,
+  `frontend.md`, `operations.md`), index in `docs/system/README.md`. Before touching a domain, read its file.
+- **Every change to the system updates the documentation in the same commit**: route, table, flow, rule,
+  environment variable, Makefile target, new, removed or renamed file → the domain's file. New domain → new
+  file + a line in the index.
+- **Keep the `.md` files tidy**: when passing through a documentation file (this `CLAUDE.md`, `README.md`,
+  `docs/system/`, the specs), fix what is outdated, duplicated or confusing, even if it is not part of the task.
+- **This `CLAUDE.md` updates too**: a new command, a new convention, a discovered pitfall, a structure change.
+- `specs/` is what was asked and why; divergence from the code is recorded in `docs/system/` ("Points of attention").
+- Guarantee: `make docs` (in `make check` and in the CI job `check`). It fails on an undocumented module or
+  route, and on a cited path that does not exist.
+
+## Language
+
+- **The code is all in English**: identifiers, file and folder names, API routes and fields, error types,
+  comments, docstrings, documentation (`docs/`, specs, this file, README) and commit messages.
+- **Only what a person reads in the product is in pt-BR**: the screens, the error `detail` and `title`, the
+  prompts to the model (they are product text), the screen URLs (`/temas`, `/simulado`, `/historico`), and the
+  2018 statistics labels.
+- **Every domain name comes from `docs/glossary.md`** (product term in pt-BR → name in code). A new term enters
+  the glossary in the same commit that introduces it.
+- **Never renamed**: environment variables configured on the server (`OPENROUTER_API_KEY`, `LLM_MODEL`,
+  `LLM_PROVIDER`, `TZ`, see `docs/deploy-coolify.md`), the Makefile targets, the localStorage key
+  `ensaio-seduc-ce` (a value stored in a candidate's browser), past commits.
+- **The `série` (school year) field was removed on purpose (2026-12-22)**: the edital names no grade for the
+  lesson. Do not bring it back in the screens, the prompts, the `.doc` plan or the tests that check its absence.
+  The rule is guaranteed by `web/tests/lib/download.test.ts`, `web/tests/modules/guide.test.tsx` and
+  `tests/golden/test_prompt_text.py::test_lesson_context_matches_the_legacy_ctx_without_series_line`.
+- **`legacy/` is the old version, frozen.** It is the single-HTML Claude artifact (`legacy/src/template.html`,
+  the page, `legacy/server.py`, `legacy/build.py`, `legacy/GUIA.md`). It is kept as the reference of the
+  copy: `tests/golden/` checks every prompt literal against `legacy/src/template.html`. Do not edit it. It is
+  excluded from ruff, mypy and the Docker images, and no command builds or runs it.
+
+## Where things are
+
+```
+api/
+  core/           app factory and lifespan (main), settings, errors (problem+json), health, log, schema
+  infra/llm/      the model client: protocol, OpenRouter client, FakeLLM for tests, factory, errors
+  modules/catalog/   subjects and themes (loading/), 2018 statistics (statistics/), routes
+  modules/panel/     the AI panel: prompts/, calls/, review/ (plan, streamed), questions/, evaluation/
+data/             themes-and-syllabus.json, the only content source (14 subjects)
+docker/           api.Dockerfile, web.Dockerfile (Caddy), Caddyfile
+docs/system/      how the system works today, one file per domain
+docs/             glossary.md, deploy-coolify.md
+specs/            01-architecture.md
+tests/            unit/, integration/, golden/ (prompt wording), factories.py, conftest.py
+tools/            function_size.py, docs_coverage.py, openapi.py
+web/              Vite + React + TS: src/routes (the four screens), src/modules (guide, themes,
+                  rehearsal, history, shell), src/lib (browser adapters, storage, scoring), src/api
+                  (client, generated types), src/components; tests/ (Vitest); e2e/ (Playwright)
+legacy/           the frozen Claude-artifact version (reference only)
+```
+
+## Commands
+
+`make` with no target lists everything.
+
+| Command | Does |
+|---|---|
+| `make install` | `uv sync --frozen` and `npm ci` in `web/` |
+| `make dev-api` | API with reload on port 8771; docs at `/api/docs` |
+| `make dev-web` | Vite on port 8772, proxying `/api` and `/health` to the API |
+| `make lint` | ruff check and format check, function size cap, import boundaries (backend); eslint and prettier (frontend) |
+| `make types` | strict mypy (backend) and `tsc --noEmit` (frontend) |
+| `make openapi` / `make web-types` | writes `openapi.json` / also regenerates `web/src/api/types.ts` |
+| `make types-check` | fails when `web/src/api/types.ts` is out of date with the backend |
+| `make docs` | `tools/docs_coverage.py`: `docs/system/` covers the modules and cites only paths that exist |
+| `make test` | `test-back` (pytest with coverage, 85% floor) and `test-web` (Vitest with 60% floors) |
+| `make test-back` / `make test-web` | one side only |
+| `make build` | typecheck and `vite build` of the frontend |
+| `make e2e` | Playwright; starts the API on port 8773 and waits for `/health` (needs `make e2e-browsers` once) |
+| `make up` / `make down` / `make logs` | local compose: build and start, stop, follow the logs |
+| `make check` | everything CI runs, in one command |
+
+Tests for one area: `uv run pytest tests/unit/test_score.py` (backend), `cd web && npx vitest run tests/rehearsal` (frontend).
+
+## Local environment
+
+- Ports of this project: **8771** (API, `API_PORT`), **8772** (web, `WEB_PORT`), **8773** (the API that
+  `make e2e` starts, `E2E_PORT`). Other work runs on this machine: do not stop a process you did not start, and
+  do not move these ports without the user's say-so. Vite's default 5173 is only used when Vite runs without
+  the Makefile.
+- No `.env` is versioned. Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (without it the panel
+  answers 503; the evaluation prompt for another AI still works). Never paste a real key into a file, a doc or a
+  commit.
+- Real calls to OpenRouter cost money and are not made by the tests. The suite uses `FakeLLM`; never point a
+  test at the network.
+- The browser tests (`make e2e`) mock the API with `page.route`; they need no model.
+
+## Code rules
+
+**Lint and types**: ruff (line length 110, the rule families in `pyproject.toml`), the 30-line function cap and
+the 300-line file cap (`tools/function_size.py`), strict mypy, import-linter contracts (the modules `catalog`
+and `panel` do not import each other; other code imports them only through `__init__.py`). Details of the
+standard: `~/.claude/skills/project-standard/references/lint-and-types.md`.
+
+**Backend**:
+- No database, no login, no migrations. Do not add them without a spec.
+- Every domain error is an `AppError` with a product `detail` in pt-BR and a stable `kind` (see
+  `docs/system/panel.md`, "Error mapping"). The response is `application/problem+json`.
+- Settings are read once (`settings()`); no secret has a default. Production refuses a missing, short or example key.
+- The model is reached only through `LLMClient` (`api/infra/llm/protocol.py`). Every request has a timeout.
+- The score and the elimination are computed in `api/modules/panel/evaluation/score.py` and `build.py`. Never
+  trust the model's arithmetic.
+- The prompt texts are product content: do not reword them. `tests/golden/` pins them against the legacy page
+  and the reviewed snapshots in `tests/golden/golden_prompts/`; a deliberate change updates those files in the
+  same commit.
+- The panel's module boundary is `api/modules/panel/__init__.py`; the catalog's is `api/modules/catalog/__init__.py`.
+
+**Frontend** (`web/eslint.config.js` enforces most of it; see `docs/system/frontend.md`, "Rules and guarantees"):
+- Modules are imported through their `index.ts`; `components/`, `lib/` and `api/` import no module.
+- Colours come from the tokens in `web/src/styles.css`, never fixed; numbers and dates through
+  `web/src/lib/formatting.ts`; the card through `<Card>`; keyboard shortcuts through `useShortcuts`.
+- Browser APIs (speech, speech synthesis, audio, storage, download) are used today only in the adapters of
+  `web/src/lib/`, so the tests can replace them. No lint rule enforces it yet: keep it that way by hand.
+- `web/src/api/types.ts` is generated: change the backend, then `make web-types`. Never edit it by hand.
+- The layout works at 390 px wide without horizontal scroll (`web/e2e/mobile.spec.ts`).
+
+## Tests
+
+- **Backend pyramid:** `tests/unit/` (scoring, JSON reading, the client against a mocked HTTP transport,
+  settings), `tests/integration/` (the routes through `FakeLLM`, the OpenAPI contract), `tests/golden/` (prompt
+  wording against the legacy page). The suite never calls OpenRouter.
+- **Frontend:** `web/tests/` (Vitest, jsdom, Testing Library) with `helpers/screen.tsx` (`renderScreen`, the real
+  router) and `helpers/api.ts` (`fakeApi`). **E2E:** `web/e2e/` (Playwright): routes, tabs, the 390 px check and the
+  plan flow.
+- **A bug comes with a test.** A change to a rule comes with the test that guards it, and the rule goes into
+  `docs/system/` with that test's name.
+- **Time budget:** `make test-back` and `make test-web` each have a 180 s timeout; CI has a `gate` job that fails
+  past 180 s for the whole run (the `test-speed` skill).
+- **Mutation testing:** the `mutation-testing` skill applies to the Python backend, but this project has no
+  `make mutation` target yet (see `docs/system/operations.md`, "Points of attention").
+
+## Workflow
+
+1. Read the domain's `docs/system/` file (and the spec it came from, in `specs/`).
+2. Change + test + documentation (+ glossary, if there is a new domain term).
+3. Run only what you touched: `make lint types docs` + the area's tests (`make test-back` / `make test-web`).
+   The full suite is `make check`, and CI runs it.
+4. Commit on `main`; conventional commit in English describing the behaviour (for example
+   `feat(panel): ...`, `fix(frontend): ...`, `docs(system): ...`).
+
+**Large change** (more than ~15 files or more than one area): subagents in parallel by disjoint files (worktrees
+when they edit existing code); the main agent integrates and verifies with `make check`.
+
+## Deploy
+
+- Manual, prepared, never run by the repository. Steps and the variables the server must have:
+  `docs/deploy-coolify.md`. Production stack: `docker-compose-coolify.yml`.
+- The server needs `OPENROUTER_API_KEY` (no default: the deploy fails without it). `LLM_MODEL` and
+  `LLM_PROVIDER` are optional. `ENVIRONMENT` and `DATA_PATH` are fixed by the compose file.
+- Only the `web` service gets a domain; its Caddy proxies `/api` and `/health` to the API.

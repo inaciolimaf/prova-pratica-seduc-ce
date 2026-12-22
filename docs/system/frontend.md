@@ -1,0 +1,254 @@
+# Frontend
+
+The web app is the whole product the candidate sees: four tabs (how it works, themes, the rehearsal, the
+history), in pt-BR, with the look of the legacy page. It is a Vite + React 19 + TypeScript strict single page
+app with Tailwind v4, TanStack Router (one lazy chunk per screen) and TanStack Query (only for the
+catalog). It has no login and no database: the candidate's drafts and history live in this browser's
+`localStorage`. Spec: `specs/01-architecture.md`, section "Frontend".
+
+## Where it is
+
+| File | Role |
+|---|---|
+| `web/src/main.tsx` | Mounts the app: a `QueryClient` (30 s stale time, one retry), the router, the fonts and `styles.css` |
+| `web/src/router.tsx` | The route paths (`ROUTE_PATHS`), `createAppRouter` (also used by the tests) |
+| `web/src/routes/*.tsx` | One file per screen, exporting `Screen`; `root.tsx` is the layout (`Shell`) |
+| `web/src/modules/shell/` | Header, tabs, route error and not-found screens |
+| `web/src/modules/guide/` | "Como funciona": the rules of the exam, the roteiro, the plan, the barema, the 2018 statistics |
+| `web/src/modules/themes/` | "Temas": subject picker, the 2018 themes and the 2026 syllabus, "Ensaiar" |
+| `web/src/modules/rehearsal/` | "Simulado": the five-step rehearsal and its hook |
+| `web/src/modules/history/` | "Histórico": the saved rehearsals of this browser |
+| `web/src/api/` | The HTTP client, the typed calls and the generated types (`types.ts`) |
+| `web/src/components/` | Shared pieces: `States.tsx` (loading, empty, error, `QueryView`), `ui/` (Button, Card, Table, fields, Note) |
+| `web/src/lib/` | Browser adapters and pure helpers: storage, store, speech, voice, sound, download, scoring, formatting, fonts, screen |
+| `web/src/styles.css` | Design tokens (light and dark), fonts, the `dark` variant |
+| `web/tests/` | Vitest + Testing Library suites (see "Tests") |
+| `web/e2e/` | Playwright: flows, the routes smoke test, the 390 px check (see "Tests") |
+| `web/eslint.config.js`, `web/.prettierrc.json`, `web/tsconfig.json`, `web/vite.config.ts` | The lint, format, type and build settings |
+
+## Routes
+
+| Path | Screen (`routes/`) | Module | Tab title (document title) |
+|---|---|---|---|
+| `/` | `web/src/routes/guide.tsx` | `modules/guide` (`GuideScreen`) | Como funciona |
+| `/temas` | `web/src/routes/themes.tsx` | `modules/themes` (`ThemesScreen`) | Temas por disciplina |
+| `/simulado` | `web/src/routes/rehearsal.tsx` | `modules/rehearsal` (`RehearsalScreen`) | Simulado |
+| `/historico` | `web/src/routes/history.tsx` | `modules/history` (`HistoryScreen`) | Seus ensaios |
+
+`web/src/routes/root.tsx` is the root route: it renders `Shell` and `NotFound` for unknown paths
+(`notFoundMode: "root"`). The router's `defaultErrorComponent` is `RouteError` (the product's error
+screen with "try again"), and `defaultPendingComponent` is `Loading`. `defaultPreload: "intent"` loads a
+screen's chunk when the link is hovered or focused. The tab titles come from `TABS` in `shell/Shell.tsx`;
+the header marks the active tab and moves the focus to the screen on each route change.
+
+## Modules
+
+Each module has an `index.ts` that exports its screen, and other code imports a module only through it
+(see the import rule under "Rules and guarantees").
+
+### `guide`
+`GuideScreen` composes `Intro.tsx` (the facts of the exam), `Practice.tsx` (rules, roteiro, tips, the plan
+section, sources), `Barema.tsx` (the rubric in the edital's words) and `Stats.tsx` (the 2018 statistics,
+read with `useQuery` from `/api/stats-2018`). Static copy, except the statistics.
+
+### `themes`
+`ThemesScreen` keeps the chosen subject in `localStorage` (through `loadState`/`saveState`), reads the
+subjects from `/api/subjects` with `useQuery`, and renders `ThemeList`: the ten 2018 themes (numbered) and
+the 2026 syllabus, each with an "Ensaiar" button. `useRehearse` saves the subject, the theme label and the
+theme text into the stored state, then navigates to `/simulado`. AEE has no 2018 list: the screen says so.
+
+### `rehearsal`
+The simulado is a single screen with five steps, rendered in order by `RehearsalScreen`:
+
+1. `ThemeStep`: subject, draw of a 2018 theme or of a 2026 topic (`draw.ts`, which takes an injected
+   `random` for the tests), or a typed theme; the candidate's cut (`recorte`).
+2. `PlanStep`: the five plan fields; "Revisar o plano com a banca" streams the panel's plan review (`usePlanReview`);
+   "Baixar plano (.doc, Verdana 9)" saves the plan as a `.doc` (`download.ts`).
+3. `LessonStep`: the lesson with the 20-minute clock (`useLessonTimer`), the dictation (`useDictation`),
+   the transcript field, the optional 15-minute beep, and the end of the lesson with its duration.
+4. `QuestionsStep`: after the lesson, the three panel questions (`/api/panel/questions`), read aloud with
+   `speak` (`voice.ts`), each with its own dictation target and a 5-minute countdown (`useCountdown`).
+5. `ResultStep`: the evaluation (`/api/panel/evaluation`), its score, the details (`ResultScore`,
+   `ResultDetails`, `AspectList`, `ResultView`), the "Copiar pedido para outra IA" button
+   (`/api/panel/evaluation-prompt`), and the history entry (`historyEntry`).
+
+Shared state lives in `useRehearsalSession` (`useRehearsalSession.ts`): it holds the stored state, the
+lesson timer, the dictation and the questioning countdown, and every step reads and changes state through
+that one object. The state is saved to `localStorage` on each change (an effect on `state`).
+
+Files: `context.ts` (builds the request bodies: `lessonContext`, `questionsRequest`, `evaluationRequest`,
+and the transcript limits), `metrics.ts` (words, words per minute, fillers), `transcript.ts` (run
+separators and stamps), `timer.ts` (clock text and constants), `evaluation.ts` (the summary the screen
+shows and the history line), `draw.ts`, `StepFrame.tsx` (the common frame of each step).
+
+### `history`
+`HistoryScreen` lists `history` from the stored state, newest first. Each entry is a `HistoryEntry`
+(`when`, `subject`, `theme`, `score`, `pedagogical`, `specific`, `focus`). The list is capped at 50
+entries (`MAX_HISTORY`).
+
+### `shell`
+`Shell` (header, tabs, `<Outlet/>`), `Errors.tsx` (`RouteError`, `NotFound`).
+
+## Browser adapters (`web/src/lib/`)
+
+These are the only places that touch browser APIs today, so the tests can replace them. No lint rule enforces
+that; it is a convention checked by review.
+
+| File | What it wraps | Behaviour |
+|---|---|---|
+| `web/src/lib/speech.ts` | Web Speech API (`SpeechRecognition` or `webkitSpeechRecognition`) | `createDictation` returns `null` where the API is missing (Firefox, most phones); continuous, with interim results; restarts itself when the browser ends a silent session while the candidate still listens; maps the errors `not-allowed` and `service-not-allowed` to `denied`, `language-not-supported` to `unavailable`, others to `failed`; `no-speech` and `aborted` are ignored. When the browser reports `language-not-supported` for a language other than `FALLBACK_LANGUAGE` (`pt-BR`), it retries once in `pt-BR`; a `start()` that arrives while the previous session is still ending waits for `onend` (Chrome throws otherwise). Both rules were **uncommitted** in `speech.ts` when this file was written: check `git status` before trusting them. `languageFor(subject)`: `Língua Inglesa` → `en-US`, `Língua Espanhola` → `es-ES`, everything else `pt-BR`. |
+| `web/src/lib/voice.ts` | `speechSynthesis` | `speak(text, language)` cancels the previous utterance and reads the new one; silent when the API is missing. |
+| `web/src/lib/sound.ts` | `AudioContext` | `beep(frequency, durationMs)`: a short tone for the 15-minute warning; silent when audio is not available. `unlockAudio()` (uncommitted when this file was written) creates and resumes the context inside the click that starts the lesson, because Safari and iOS keep a context created later suspended. |
+| `web/src/lib/download.ts` | Blob and a temporary link | `buildPlanHtml` writes the plan as HTML that Word opens as `.doc` (Verdana 9, the sections of the CEV/UECE model, no school-grade line); `downloadPlan` saves it as `plano-de-aula.doc`. |
+| `web/src/lib/storage.ts` | `localStorage` | `createStorage`: `read(key, version, parse)`, `write`, `remove`. Values are stored as `{ version, data }`. A value that is not JSON, has another version or fails `parse` is treated as absent; quota and private-mode errors are swallowed. |
+| `web/src/lib/store.ts` | the rehearsal's own data | The stored state (schema below), `loadState`, `saveState`, `parseState`, `freshState`. |
+| `web/src/lib/scoring.ts` | constants | `FULL_SCORE` 25, `PASS_SCORE` 12.5, `TARGET_SCORE` 21.3 (the 2018 median), `scoreTone`. |
+| `web/src/lib/formatting.ts` | number and date text | `formatNumber`, `formatPercent`, `formatDateTime`: the only place that calls `toLocaleString`. |
+| `web/src/lib/fonts.ts` | `@fontsource` packages | Imports the typefaces (see "Visual identity"). |
+| `web/src/lib/screen.ts` | TanStack Router | `screen(id, component)`: the lazy route each `routes/*.tsx` file exports. |
+
+## localStorage schema
+
+One key holds everything the candidate typed or saved:
+
+- **Key:** `ensaio-seduc-ce`; **version:** `1` (`STORE_KEY`, `STORE_VERSION` in `store.ts`).
+- **Envelope:** `{ "version": 1, "data": <RehearsalState> }`.
+- **`RehearsalState`:** `subject` (string), `themeLabel`, `theme`, `cut` (strings), `plan` (the five plan
+  strings), `transcript` (string), `questions` (`[{ who, question, answer }]`), `showTimer` and `beep15`
+  (booleans), `durationSec` (number or `null`), `history` (`HistoryEntry[]`, at most 50).
+- **`HistoryEntry`:** `when` (ISO date), `subject`, `theme` (cut to 140 characters), `score`, `pedagogical`,
+  `specific` (numbers, two decimals), `focus` (the panel's next-rehearsal text, cut to 240 characters).
+- **Reading:** `parseState` checks every field. One wrong field makes the whole copy invalid and the screen
+  starts from `freshState()` (subject `Língua Portuguesa`, everything else empty).
+- **Writing:** the rehearsal writes the whole object on each state change; the themes screen writes the
+  same object when the subject changes or a theme is sent to "Simulado".
+
+The legacy page used the key `ensaio-seduc-ce-v1`. The new app does not read it, so the data saved in
+that old copy is not imported (see "Points of attention").
+
+## Constants of the rehearsal
+
+| Constant | Value | Where |
+|---|---|---|
+| Lesson limit | 20:00 (1200 s) | `timer.ts` `LESSON_LIMIT_SEC` |
+| Beep | 15:00 (900 s), only if the candidate asked for it | `timer.ts` `BEEP_AT_SEC` |
+| Questions limit | 5:00 (300 s) | `timer.ts` `QUESTIONS_LIMIT_SEC` |
+| A stamp `[mm:ss]` in the transcript | when 25 s passed since the last one | `transcript.ts` `STAMP_EVERY_SEC` |
+| Separator between rehearsals in the transcript | `--- novo ensaio ---` | `transcript.ts` `RUN_SEPARATOR` |
+| Words per minute measured | only when the duration is over 30 s | `metrics.ts` |
+| Fillers counted | `né`, `tipo`, `então`, `aí`, `assim`, `tá`, `ok`, `beleza`, `entendeu`, `sabe`, `hum`, `éé`, `ahn` | `metrics.ts` `FILLERS` |
+| Questions are asked after at least 200 characters of transcript | 200 | `context.ts` `MIN_TRANSCRIPT_FOR_QUESTIONS` |
+| Evaluation needs at least 120 words | 120 | `context.ts` `MIN_WORDS_TO_EVALUATE` |
+| Panel reads at most 30 000 / 60 000 characters | the end of the transcript | `context.ts` (matches the backend) |
+| 2026 estimate | score × 1.6 (a 40-point scale) | `evaluation.ts` `SCALE_2026` |
+
+## API client (`web/src/api/`)
+
+- `client.ts`: `requestJson` (JSON in and out; a non-2xx answer throws `ApiError` with the status and the
+  problem's `detail`), `requestStream` (reads the text stream and calls `onText` with the whole text so far),
+  `errorMessage` (the message shown to the candidate: the API's `detail`, else a default for 429, 502 and 503,
+  else a generic text, else "Não foi possível falar com o servidor" for a network failure).
+- `panel.ts`: `requestPlanReview` (streamed), `requestQuestions`, `requestEvaluation`,
+  `requestEvaluationPrompt`.
+- `catalog.ts`: `fetchSubjects`, `fetchStats2018` and their TanStack Query keys (`subjectsKey`, `stats2018Key`).
+- `models.ts`: names for the API's shapes, read from the generated `types.ts` (`Subject`, `LessonContext`,
+  `EvaluationRequest`, `Evaluation`, `ProblemDetails`...). The app imports from here, not from `types.ts`.
+- `types.ts`: **generated** by `make web-types` (`openapi-typescript` over `openapi.json`). It is committed,
+  it is out of lint, and `make types-check` (in CI) fails when it is out of date.
+
+The browser calls the API with relative paths (`/api/...`, `/health`). In development Vite proxies them to
+`API_URL` (default `http://localhost:8771`); in production Caddy does (see `docs/system/operations.md`).
+
+## Visual identity
+
+The look is the legacy one: dark by default, with a light variant. `styles.css` defines the tokens
+(`--bg`, `--board`, `--ink`, `--muted`, `--line`, `--marker`, `--red`, `--green`, `--amber`, `--focus`...) for both themes, selected by
+`prefers-color-scheme` or by `data-theme="dark"` on `:root`, and the Tailwind `dark` variant
+(`@custom-variant dark`). Typefaces, all from `@fontsource`:
+
+- Bricolage Grotesque (variable) for headings (`--font-display`);
+- Atkinson Hyperlegible (400, 700, italic) for text (`--font-body`);
+- Kalam (400, 700) for the drawn board (`--font-hand`);
+- JetBrains Mono (variable) for numbers (`--font-mono`).
+
+Components use the tokens, never fixed colours. The tokens are the Tailwind classes of the
+`@theme inline` block: `bg-board`, `text-ink`, `text-muted`, `border-line`, `bg-marker`, `text-red`, `bg-green-soft`...
+The content colours of the palettes are reserved for `src/lib/palettes.ts` (see the rules below).
+
+## Tests
+
+- **Unit and component (Vitest, jsdom):** 20 files under `web/tests/` (`lib/`, `rehearsal/`, `modules/`,
+  `api/`, `router.test.ts`). `web/tests/helpers/screen.tsx` (`renderScreen`) renders a screen through the real
+  `createAppRouter` with an in-memory history; `web/tests/helpers/api.ts` (`fakeApi`) answers the API calls. The
+  speech tests run against a fake recogniser; `voice.ts` and `sound.ts` have no test file. `vite.config.ts` runs them in threads, with
+  coverage floors of 60% (lines, statements, functions, branches) over `src/`, excluding `web/src/api/types.ts`,
+  `main.tsx` and `.d.ts` files.
+- **E2E (Playwright):** `web/e2e/`. `routes.spec.ts` checks that every route of the router answers; `mobile.spec.ts`
+  checks that no screen scrolls sideways at 390 × 844; `flows/plan.spec.ts` drives the plan flow. The API is mocked
+  per test with `page.route` (`e2e/api-mock.ts`), so the browser tests need no backend and no model. The
+  Playwright config builds and serves the app on port 4173; `make e2e` also starts the real API on 8773 and
+  waits for `/health`.
+
+Guarantees with the test that checks each one:
+
+- **The lesson ends by itself at 20 minutes, with the alarm.** `web/tests/rehearsal/hooks.test.tsx` ("termina sozinho aos 20 minutos, com alarme").
+- **The lesson clock is hidden by default, as in the exam.** `web/tests/rehearsal/timer.test.ts` ("durante a aula sem o cronômetro: escondido, como na prova").
+- **Stored data with another version or corrupt JSON is ignored, not thrown.** `web/tests/lib/storage.test.ts` ("ignora outra versão", "ignora JSON corrompido sem lançar erro").
+- **Stored data with a wrong field is refused as a whole.** `web/tests/lib/storage.test.ts` ("ignora um dado que o validador recusa") and `web/tests/lib/store.test.ts`.
+- **Without the browser's speech API there is no dictation, and nothing breaks.** `web/tests/lib/speech.test.ts` ("sem a API do navegador: não há ditado").
+- **The plan `.doc` has no school-grade line.** `web/tests/lib/download.test.ts` ("não tem linha de série ou ano").
+- **The guide and the rehearsal show no série field.** `web/tests/modules/guide.test.tsx`, `web/tests/modules/rehearsal.test.tsx` ("não há campo de série nem de foto do quadro").
+- **Errors from the API reach the candidate as the Portuguese `detail`.** `web/tests/api/client.test.ts` ("usa o detalhe que a API mandou").
+- **A stream that fails after its first text is an error with the message, not a success.** `web/tests/api/client.test.ts` ("marcador [[ERRO]] no meio do stream vira erro com a mensagem").
+- **The evaluation shows the server's score and totals, without recalculating them.** `web/tests/rehearsal/evaluation.test.ts` ("mostra a nota e os totais que o servidor mandou, sem recalcular").
+- **Each grade stays inside its aspect's range, with two decimals.** `web/tests/rehearsal/evaluation.test.ts` ("cada nota fica dentro da faixa do aspecto e tem duas casas").
+- **Every screen fits 390 px wide.** `web/e2e/mobile.spec.ts`.
+
+## Rules and guarantees
+
+The rules below are enforced by `web/eslint.config.js` (run by `make lint-web`), by the TypeScript
+settings or by the tests named. A rule without a guarantee is not written here.
+
+- **Route files use their own route object.** `useParams({ from })` and `useSearch({ from })` are errors:
+  use `Route.useParams()` from the route file itself (`no-restricted-syntax`).
+- **Modules are imported through their `index.ts`.** Code outside `src/modules/<domain>/` imports only
+  `modules/<domain>`; inside a module, a relative import of another module is an error
+  (`no-restricted-imports`). `components/`, `lib/` and `api/` import no module.
+- **Shared pieces are not rewritten by hand:**
+  - a fixed hex colour outside `src/lib/palettes.ts` is an error (use a token: the rule's message
+    suggests `text-error` and `bg-primary`, which do not exist; see "Points of attention");
+  - `toLocaleString` outside `src/lib/formatting.ts` is an error (use `formatNumber` and the others);
+  - the `shadow-card` class outside `src/components/ui/Card.tsx` is an error (use `<Card>`);
+  - a `keydown` listener outside `src/lib/shortcuts.ts` is an error (use `useShortcuts`).
+- **A function has at most 100 lines (blank lines and comments not counted), a file at most 300**
+  (`max-lines-per-function`, `max-lines`).
+- **Hooks follow the React rules,** with `react-hooks/exhaustive-deps` as an error.
+- **TypeScript is strict:** `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`
+  (`web/tsconfig.json`); `make types-web` runs `tsc --noEmit`.
+- **Formatting is Prettier's:** `printWidth` 110, double quotes, trailing commas `all`, LF line endings
+  (`web/.prettierrc.json`); `make lint-web` runs `format:check`.
+- **The API types are generated, never edited:** `make types-check` fails when `types.ts` is out of date.
+
+## Points of attention
+
+- **The lint message names tokens that do not exist.** `text-error` and `bg-primary` appear in the colour
+  rule's message; the tokens are the `--red`, `--marker` and so on of `styles.css`. Fix the message when the
+  palette is written.
+- **`palettes.ts` and `shortcuts.ts` do not exist yet.** The lint rules name them as the only files allowed
+  to hold a fixed colour and a `keydown` listener. Until they exist, those exceptions apply to nothing:
+  a colour or a shortcut written today is a lint error, and the content palette and the shortcut hook must be
+  created with the rule in mind.
+- **The legacy stored copy is not imported.** The key `ensaio-seduc-ce-v1` of the legacy page is not read; a
+  candidate who used the old page starts with an empty history in the new app.
+- **AEE has no 2018 themes** and no 2018 statistics row; the screens show the 2026 syllabus only.
+- **This file describes the last commit, with the exceptions noted.** At the time of writing, these files had uncommitted changes from another session: `web/src/lib/sound.ts` (`unlockAudio`), `web/src/modules/rehearsal/useCountdown.ts` (the hook no longer takes `onDone`), `ThemeStep.tsx`, `QuestionsStep.tsx` and `useRehearsalSession.ts`. Re-read them, and update this file, before the commit that includes them.
+- **The speech adapter has uncommitted changes.** The fallback to `pt-BR` and the wait for `onend` (see the table above) are not in the last commit; `web/tests/lib/speech.test.ts` was not updated for them in this pass.
+- **Dictation depends on the browser.** Firefox and most phones have no Web Speech API: the screen says so and
+  the candidate types the transcript. The browser decides the recognition language; `languageFor` sets it.
+- **Speech synthesis reads the question aloud** with the subject's language; the candidate can also read it
+  with the button of each question.
+- **Development port:** `vite.config.ts` defaults to 5173, but `make dev-web` passes `--port 8772 --strictPort`
+  (the project's port, see `docs/system/operations.md`).
+- **The plan `.doc` is HTML under a `.doc` name.** Word opens it; other editors may show the markup.
+- **The panel is reached through the same origin.** The browser never calls another host, so there is no CORS
+  configuration to keep in step.
