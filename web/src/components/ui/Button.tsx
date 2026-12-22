@@ -10,7 +10,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-marker text-on-marker border-marker hover:brightness-110",
-  outline: "bg-board text-ink border-line hover:bg-marker-soft",
+  outline: "bg-board text-ink border-edge hover:bg-marker-soft",
   danger: "bg-red text-on-red border-red hover:brightness-110",
 };
 
@@ -26,7 +26,16 @@ export function buttonClass(variant: ButtonVariant = "outline", className = ""):
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "outline", loading = false, className = "", disabled, children, type = "button", ...rest },
+  {
+    variant = "outline",
+    loading = false,
+    className = "",
+    disabled,
+    children,
+    type = "button",
+    onClick,
+    ...rest
+  },
   ref,
 ) {
   return (
@@ -35,8 +44,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       data-variant={variant}
       aria-busy={loading || undefined}
-      disabled={disabled || loading}
+      // While loading the button keeps the focus (a disabled button drops it to the page): the click is ignored.
+      aria-disabled={loading || undefined}
+      disabled={disabled}
       className={buttonClass(variant, className)}
+      onClick={(event) => {
+        if (loading) {
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
       {...rest}
     >
       {loading && (

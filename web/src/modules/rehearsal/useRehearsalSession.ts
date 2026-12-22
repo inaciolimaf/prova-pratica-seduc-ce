@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { languageFor } from "../../lib/speech";
+import { unlockAudio } from "../../lib/sound";
 import { loadState, saveState, type RehearsalState } from "../../lib/store";
 import { useDictation } from "./useDictation";
 import { useCountdown } from "./useCountdown";
@@ -13,6 +14,8 @@ export type Patch = Partial<RehearsalState> | ((prev: RehearsalState) => Partial
 export type DictationTarget = "lesson" | number | null;
 
 export const TIME_OUT_NOTICE = "Tempo esgotado. Na prova, a banca interromperia aqui.";
+export const HIDDEN_TAB_NOTICE =
+  "A aba ficou escondida e o microfone parou. Clique em Encerrar ou continue digitando.";
 
 /**
  * Everything the rehearsal screen shares between its steps: the saved state, the lesson clock, the dictation and
@@ -59,9 +62,24 @@ export function useRehearsalSession() {
     if (!lesson.running) stopDictation();
   }, [lesson.running, stopDictation]);
 
-  const countdown = useCountdown(QUESTIONS_LIMIT_SEC, () => undefined);
+  // A hidden tab stops the browser's microphone; the candidate is told, as the legacy screen did.
+  const runningRef = useRef(lesson.running);
+  runningRef.current = lesson.running;
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden" && runningRef.current) {
+        stopDictation();
+        setNotice(HIDDEN_TAB_NOTICE);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [stopDictation]);
+
+  const countdown = useCountdown(QUESTIONS_LIMIT_SEC);
 
   const startLesson = () => {
+    unlockAudio();
     dictation.stop();
     setNotice(null);
     update((prev) => ({ transcript: startRun(prev.transcript), durationSec: null }));
@@ -96,6 +114,7 @@ export function useRehearsalSession() {
     startLesson,
     endLesson,
     toggleAnswer,
+    setTarget,
   };
 }
 

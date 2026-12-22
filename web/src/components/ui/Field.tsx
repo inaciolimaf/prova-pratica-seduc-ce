@@ -33,7 +33,7 @@ function FieldShell({ label, hint, children, className = "" }: FieldShellProps) 
 }
 
 const CONTROL =
-  "w-full rounded-lg border border-line bg-board px-3 py-2 font-body text-ink placeholder:text-muted " +
+  "w-full rounded-lg border border-edge bg-board px-3 py-2 font-body text-ink placeholder:text-muted " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 

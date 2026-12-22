@@ -40,9 +40,7 @@ export function LessonStep({ session }: { session: RehearsalSession }) {
           onChange={(event) => update({ beep15: event.target.checked })}
         />
       </div>
-      <p aria-live="polite" className={clock.hidden ? "clock-hidden" : "clock"}>
-        {clock.text}
-      </p>
+      <p className={clock.hidden ? "clock-hidden" : "clock"}>{clock.text}</p>
       <div className="flex flex-wrap gap-2.5">
         <Button variant="primary" onClick={session.startLesson} disabled={lesson.running}>
           {state.durationSec === null ? "Entrar na sala e começar" : "Começar de novo"}
@@ -51,7 +49,14 @@ export function LessonStep({ session }: { session: RehearsalSession }) {
           Encerrar aula
         </Button>
       </div>
-      <p className={`min-h-6 text-[0.95rem] italic ${dictation.error ? "text-red" : "text-muted"}`}>{live}</p>
+      {/* The one live region of the lesson: the end of time, a notice and the microphone's errors are announced here. */}
+      <p
+        role={dictation.error ? "alert" : "status"}
+        aria-live={dictation.error ? undefined : "polite"}
+        className={`min-h-6 text-[0.95rem] italic ${dictation.error ? "text-red" : "text-muted"}`}
+      >
+        {live}
+      </p>
       {!dictation.supported && (
         <p className="rounded-lg border-l-4 border-amber bg-amber-soft px-3 py-2 text-[0.92rem]">
           Neste navegador o microfone não está disponível: digite a aula ou cole a transcrição de um gravador

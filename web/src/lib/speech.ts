@@ -4,6 +4,9 @@
  * (Firefox, most phones) `createDictation` returns null and the screen says so.
  */
 
+/** The language used when the browser does not know the lesson's language (and for the fallback retry). */
+export const FALLBACK_LANGUAGE = "pt-BR";
+
 export type DictationError = "denied" | "unavailable" | "failed";
 
 export interface DictationHandlers {
@@ -23,7 +26,7 @@ export interface Dictation {
 export function languageFor(subject: string): string {
   if (subject === "Língua Inglesa") return "en-US";
   if (subject === "Língua Espanhola") return "es-ES";
-  return "pt-BR";
+  return FALLBACK_LANGUAGE;
 }
 
 interface RecognitionResult {
@@ -92,7 +95,25 @@ export function createDictation(handlers: DictationHandlers): Dictation | null {
   const recognition = new Constructor();
   recognition.continuous = true;
   recognition.interimResults = true;
+  /** The candidate wants the microphone on. */
   let active = false;
+  /** `stop()` was called and the browser has not yet ended the session (`onend` pending). */
+  let ending = false;
+  /** A `start()` that arrived while the previous session was still ending; it runs in `onend`. */
+  let pending: string | null = null;
+  /** Whether the fallback language was already tried for this session. */
+  let fellBack = false;
+
+  const begin = (language: string) => {
+    recognition.lang = language;
+    try {
+      recognition.start();
+    } catch {
+      active = false;
+      handlers.onError("failed");
+      handlers.onStop();
+    }
+  };
 
   recognition.onresult = (event) => {
     const { final, interim } = collect(event);
@@ -100,6 +121,14 @@ export function createDictation(handlers: DictationHandlers): Dictation | null {
     if (final) handlers.onFinal(final);
   };
   recognition.onerror = (event) => {
+    // The language is missing on this browser: try the default one once; the browser then ends the session
+    // and `onend` starts it again.
+    const canFallBack = !fellBack && recognition.lang !== FALLBACK_LANGUAGE;
+    if (event.error === "language-not-supported" && active && canFallBack) {
+      fellBack = true;
+      recognition.lang = FALLBACK_LANGUAGE;
+      return;
+    }
     const kind = errorKind(event.error);
     if (kind === null) return;
     active = false;
@@ -107,6 +136,13 @@ export function createDictation(handlers: DictationHandlers): Dictation | null {
     handlers.onStop();
   };
   recognition.onend = () => {
+    ending = false;
+    if (pending !== null) {
+      const language = pending;
+      pending = null;
+      begin(language);
+      return;
+    }
     if (!active) return;
     // The browser ends a session by itself after a silence: start it again while the candidate wants it.
     try {
@@ -120,18 +156,20 @@ export function createDictation(handlers: DictationHandlers): Dictation | null {
   return {
     start(language: string) {
       if (active) return;
-      recognition.lang = language;
       active = true;
-      try {
-        recognition.start();
-      } catch {
-        active = false;
-        handlers.onError("failed");
+      fellBack = false;
+      if (ending) {
+        // Chrome throws InvalidStateError when start() comes before the previous stop has finished.
+        pending = language;
+        return;
       }
+      begin(language);
     },
     stop() {
       if (!active) return;
       active = false;
+      pending = null;
+      ending = true;
       recognition.stop();
       handlers.onStop();
     },

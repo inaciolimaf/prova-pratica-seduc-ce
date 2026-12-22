@@ -8,9 +8,9 @@ export function AspectList({ title, grades, max }: { title: string; grades: Aspe
     <div className="flex flex-col gap-2">
       <h3 className="text-[1.05rem] font-semibold">{title}</h3>
       <ul className="flex flex-col">
-        {grades.slice(0, 5).map((item) => (
+        {grades.slice(0, 5).map((item, index) => (
           <li
-            key={item.aspect}
+            key={`${index}-${item.aspect}`}
             className="grid grid-cols-[auto_1fr_auto] items-baseline gap-x-3 gap-y-1 border-b border-line py-2 last:border-b-0"
           >
             <span className="font-mono font-bold text-marker">{item.aspect}</span>

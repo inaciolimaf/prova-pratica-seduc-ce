@@ -22,7 +22,11 @@ export function lessonContext(state: RehearsalState): LessonContext {
 }
 
 export function questionsRequest(state: RehearsalState): QuestionsRequest {
-  return { ...lessonContext(state), transcript: state.transcript.slice(-QUESTIONS_TRANSCRIPT_CHARS) };
+  // The questions are about this lesson, not the earlier ones of the same copy (the evaluation reads the same run).
+  return {
+    ...lessonContext(state),
+    transcript: currentRun(state.transcript).trim().slice(-QUESTIONS_TRANSCRIPT_CHARS),
+  };
 }
 
 export function metricsOf(state: RehearsalState): LessonMetrics {

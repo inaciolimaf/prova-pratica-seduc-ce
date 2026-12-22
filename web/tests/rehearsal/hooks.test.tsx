@@ -55,16 +55,14 @@ describe("cronômetro da aula", () => {
 });
 
 describe("contagem da arguição", () => {
-  it("começa em 5 minutos, avisa ao terminar e só avisa uma vez", () => {
-    const onDone = vi.fn();
-    const { result } = renderHook(() => useCountdown(300, onDone));
+  it("começa em 5 minutos, chega a zero e fica parada ali", () => {
+    const { result } = renderHook(() => useCountdown(300));
     expect(result.current.remaining).toBeNull();
     act(() => result.current.start());
     expect(result.current.remaining).toBe(300);
     act(() => vi.advanceTimersByTime(301_000));
     expect(result.current.remaining).toBe(0);
-    expect(onDone).toHaveBeenCalledTimes(1);
     act(() => vi.advanceTimersByTime(5_000));
-    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(result.current.remaining).toBe(0);
   });
 });

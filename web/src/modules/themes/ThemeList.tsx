@@ -52,7 +52,7 @@ function TopicList({
   return (
     <ol className="flex flex-col gap-2 pl-6">
       {items.map((item, index) => (
-        <li key={item} className="pl-1">
+        <li key={`${index}-${item}`} className="pl-1">
           <span>{item}</span>{" "}
           <Button
             variant="outline"

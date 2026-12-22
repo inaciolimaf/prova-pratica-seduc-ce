@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchSubjects, subjectsKey } from "../../api/catalog";
 import type { Subject } from "../../api/models";
@@ -21,8 +22,14 @@ export function ThemeStep({ session }: { session: RehearsalSession }) {
 
 function ThemeFields({ list, session }: { list: Subject[]; session: RehearsalSession }) {
   const { state, update } = session;
-  const current = list.find((item) => item.name === state.subject);
-  if (!current) return <Empty title="Esta disciplina não está na lista." />;
+  const known = list.find((item) => item.name === state.subject);
+  // A subject saved in an older copy, or removed from the catalogue: the first one of the list takes its place.
+  const first = list[0];
+  useEffect(() => {
+    if (!known && first) update({ subject: first.name, themeLabel: "" });
+  }, [known, first, update]);
+  const current = known ?? first;
+  if (!current) return <Empty title="Não há disciplinas cadastradas." />;
 
   const draw2018 = () => {
     const hit = draw(current.themes2018);
@@ -38,8 +45,8 @@ function ThemeFields({ list, session }: { list: Subject[]; session: RehearsalSes
     <>
       <SelectField
         label="Disciplina"
-        value={state.subject}
-        onChange={(event) => update({ subject: event.target.value })}
+        value={current.name}
+        onChange={(event) => update({ subject: event.target.value, themeLabel: "" })}
       >
         {list.map((item) => (
           <option key={item.name} value={item.name}>
@@ -66,7 +73,7 @@ function ThemeFields({ list, session }: { list: Subject[]; session: RehearsalSes
         rows={2}
         hint="Pode digitar outro tema, se quiser."
         value={state.theme}
-        onChange={(event) => update({ theme: event.target.value })}
+        onChange={(event) => update({ theme: event.target.value, themeLabel: "" })}
       />
       <TextField
         label="Seu recorte"

@@ -27,7 +27,7 @@ const REUSE_RULES = {
     {
       selector: `Literal[value=${HEX_COLOR}]`,
       message:
-        "A fixed color does not follow the theme: use a token from `src/styles.css` (`text-error`, `bg-primary`...). Content colors live in `src/lib/palettes.ts`.",
+        "A fixed color does not follow the theme: use a token from `src/styles.css` (`text-ink`, `text-muted`, `bg-board`, `bg-marker`, `text-red`, `bg-red-soft`...).",
     },
     {
       selector: `TemplateElement[value.raw=${HEX_COLOR}]`,
@@ -54,7 +54,7 @@ const REUSE_RULES = {
     {
       selector: "CallExpression[callee.property.name='addEventListener'][arguments.0.value='keydown']",
       message:
-        "Use `useShortcuts` from `src/lib/shortcuts.ts`: it ignores text fields and needs no dependency.",
+        "No global keydown listener: give the action a real `<Button>` or link, which the keyboard already reaches.",
     },
   ],
 };
@@ -120,8 +120,6 @@ export default tseslint.config(
   },
   { files: ["src/lib/formatting.ts"], rules: { "no-restricted-syntax": syntax("number") } },
   { files: ["src/components/ui/Card.tsx"], rules: { "no-restricted-syntax": syntax("sheet") } },
-  { files: ["src/lib/shortcuts.ts"], rules: { "no-restricted-syntax": syntax("keyboard") } },
-  { files: ["src/lib/palettes.ts"], rules: { "no-restricted-syntax": syntax("color") } },
   {
     // A file over 300 lines is split by responsibility (same cap as the backend).
     files: ["src/**/*.{ts,tsx}"],

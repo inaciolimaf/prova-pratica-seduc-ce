@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { requestEvaluation, requestEvaluationPrompt } from "../../api/panel";
 import { errorMessage } from "../../api/client";
-import type { Evaluation } from "../../api/models";
+import { ErrorView } from "../../components/States";
 import { Button } from "../../components/ui";
 import { MAX_HISTORY } from "../../lib/store";
 import { evaluationRequest, metricsOf, MIN_WORDS_TO_EVALUATE } from "./context";
@@ -14,7 +14,7 @@ import type { RehearsalSession } from "./useRehearsalSession";
 /** Step 5: the panel's evaluation (saved to the history), or the request to copy for another AI. */
 export function ResultStep({ session }: { session: RehearsalSession }) {
   const { state, update } = session;
-  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const evaluation = state.lastEvaluation;
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const [manualPrompt, setManualPrompt] = useState<string | null>(null);
   const short = metricsOf(state).words < MIN_WORDS_TO_EVALUATE;
@@ -22,8 +22,8 @@ export function ResultStep({ session }: { session: RehearsalSession }) {
   const evaluate = useMutation({
     mutationFn: () => requestEvaluation(evaluationRequest(state)),
     onSuccess: (result) => {
-      setEvaluation(result);
       update((prev) => ({
+        lastEvaluation: result,
         history: [historyEntry(prev, result, new Date()), ...prev.history].slice(0, MAX_HISTORY),
       }));
     },
@@ -31,13 +31,14 @@ export function ResultStep({ session }: { session: RehearsalSession }) {
 
   const copy = useMutation({
     mutationFn: () => requestEvaluationPrompt(evaluationRequest(state)),
-    onSuccess: async ({ prompt }) => {
+    onMutate: () => {
+      setCopyStatus(null);
       setManualPrompt(null);
+    },
+    onSuccess: async ({ prompt }) => {
       try {
         await navigator.clipboard.writeText(prompt);
-        setCopyStatus(
-          "Pedido copiado. Cole numa IA (ChatGPT, Gemini, claude.ai); a foto do quadro você anexa lá.",
-        );
+        setCopyStatus("Pedido copiado. Cole numa IA (ChatGPT, Gemini, claude.ai).");
       } catch {
         setCopyStatus("Não deu para copiar sozinho. Selecione o texto abaixo e copie:");
         setManualPrompt(prompt);
@@ -73,6 +74,7 @@ export function ResultStep({ session }: { session: RehearsalSession }) {
           {status}
         </p>
       )}
+      {copy.isError && <ErrorView error={copy.error} onRetry={() => copy.mutate()} />}
       {copyStatus && (
         <p aria-live="polite" className="text-[0.92rem] text-muted">
           {copyStatus}

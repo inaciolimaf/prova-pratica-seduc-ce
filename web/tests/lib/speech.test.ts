@@ -101,6 +101,12 @@ describe("ditado", () => {
     const onError = vi.fn();
     const dictation = createDictation({ onInterim: vi.fn(), onFinal: vi.fn(), onError, onStop: vi.fn() });
     dictation?.start("en-US");
+    // The first refusal of the language retries with the default one (the browser ends the session; onend restarts).
+    recognition.onerror?.({ error: "language-not-supported" });
+    expect(onError).not.toHaveBeenCalled();
+    recognition.onend?.();
+    expect(recognition.lang).toBe("pt-BR");
+    expect(recognition.start).toHaveBeenCalledTimes(2);
     recognition.onerror?.({ error: "language-not-supported" });
     expect(onError).toHaveBeenLastCalledWith("unavailable");
     dictation?.start("en-US");
@@ -119,5 +125,39 @@ describe("ditado", () => {
     dictation?.start("pt-BR");
     dictation?.start("pt-BR");
     expect(recognition.start).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ditado: início e parada", () => {
+  it("start logo depois de stop espera o onend, sem lançar InvalidStateError", () => {
+    const recognition = installRecognition();
+    const dictation = createDictation({
+      onInterim: vi.fn(),
+      onFinal: vi.fn(),
+      onError: vi.fn(),
+      onStop: vi.fn(),
+    });
+    dictation?.start("pt-BR");
+    dictation?.stop();
+    dictation?.start("en-US");
+    expect(recognition.start).toHaveBeenCalledTimes(1);
+    recognition.onend?.();
+    expect(recognition.lang).toBe("en-US");
+    expect(recognition.start).toHaveBeenCalledTimes(2);
+    expect(dictation?.isActive()).toBe(true);
+  });
+
+  it("se o navegador recusar o start, avisa e desliga a escuta", () => {
+    const recognition = installRecognition();
+    recognition.start = vi.fn(() => {
+      throw new Error("InvalidStateError");
+    });
+    const onError = vi.fn();
+    const onStop = vi.fn();
+    const dictation = createDictation({ onInterim: vi.fn(), onFinal: vi.fn(), onError, onStop });
+    dictation?.start("pt-BR");
+    expect(onError).toHaveBeenCalledWith("failed");
+    expect(onStop).toHaveBeenCalled();
+    expect(dictation?.isActive()).toBe(false);
   });
 });

@@ -29,7 +29,13 @@ const SPECIFIC = [
 /** `**x**` in the copy is the bold of the legacy table: the one place a row needs inline emphasis. */
 function Rich({ text }: { text: string }) {
   const parts = text.split("**");
-  return <>{parts.map((part, index) => (index % 2 === 1 ? <strong key={part}>{part}</strong> : part))}</>;
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 1 ? <strong key={`${index}-${part}`}>{part}</strong> : part,
+      )}
+    </>
+  );
 }
 
 function Group({ title, rows }: { title: string; rows: readonly (readonly string[])[] }) {

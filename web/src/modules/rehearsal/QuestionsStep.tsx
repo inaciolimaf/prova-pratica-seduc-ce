@@ -7,6 +7,7 @@ import { isSpeechSynthesisSupported, speak } from "../../lib/voice";
 import { languageFor } from "../../lib/speech";
 import type { QuestionSlot } from "../../lib/store";
 import { MIN_TRANSCRIPT_FOR_QUESTIONS, questionsRequest } from "./context";
+import { currentRun } from "./transcript";
 import { StepFrame } from "./StepFrame";
 import type { RehearsalSession } from "./useRehearsalSession";
 import { formatClock } from "./timer";
@@ -15,8 +16,8 @@ const QUESTION_COUNT = 3;
 
 /** Step 4: the panel's three questions about the lesson, read aloud, answered by voice or by typing. */
 export function QuestionsStep({ session }: { session: RehearsalSession }) {
-  const { state, update, countdown } = session;
-  const ready = state.transcript.trim().length >= MIN_TRANSCRIPT_FOR_QUESTIONS;
+  const { state, update, countdown, dictation, target, setTarget } = session;
+  const ready = currentRun(state.transcript).trim().length >= MIN_TRANSCRIPT_FOR_QUESTIONS;
   const ask = useMutation({
     mutationFn: async () => {
       const questions = await requestQuestions(questionsRequest(state));
@@ -29,6 +30,11 @@ export function QuestionsStep({ session }: { session: RehearsalSession }) {
         question: item.question,
         answer: "",
       }));
+      // The answers are replaced: a dictation still running would write into a slot of the old questions.
+      if (typeof target === "number") {
+        dictation.stop();
+        setTarget(null);
+      }
       update({ questions: slots });
       countdown.start();
       const first = slots[0];
@@ -48,6 +54,11 @@ export function QuestionsStep({ session }: { session: RehearsalSession }) {
         </Button>
         <Countdown remaining={countdown.remaining} />
       </div>
+      {ask.isPending && (
+        <p role="status" className="text-[0.92rem] text-muted">
+          A banca está preparando as perguntas…
+        </p>
+      )}
       {!ready && (
         <p className="text-[0.92rem] text-muted">
           Dê a aula primeiro (ou cole a transcrição). As perguntas são sobre o que você falou.
@@ -65,10 +76,21 @@ export function QuestionsStep({ session }: { session: RehearsalSession }) {
   );
 }
 
+/** The clock ticks every second, so only its end is announced: a live region on the ticking text would read it aloud. */
 function Countdown({ remaining }: { remaining: number | null }) {
   if (remaining === null) return null;
-  const text = remaining === 0 ? "Tempo da arguição encerrado." : `Arguição: ${formatClock(remaining)}`;
-  return <span className="font-mono text-[1.2rem] font-bold tabular-nums">{text}</span>;
+  if (remaining === 0) {
+    return (
+      <span role="status" className="font-mono text-[1.2rem] font-bold tabular-nums">
+        Tempo da arguição encerrado.
+      </span>
+    );
+  }
+  return (
+    <span className="font-mono text-[1.2rem] font-bold tabular-nums">
+      {`Arguição: ${formatClock(remaining)}`}
+    </span>
+  );
 }
 
 function QuestionCard({
@@ -104,7 +126,6 @@ function QuestionCard({
           <Button
             onClick={() => toggleAnswer(index)}
             disabled={lesson.running}
-            aria-pressed={listening}
             className="min-h-9 px-3 py-1.5 text-[0.85rem]"
           >
             {listening ? "Parar" : "Responder falando"}

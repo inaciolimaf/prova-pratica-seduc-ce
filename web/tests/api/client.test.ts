@@ -49,7 +49,9 @@ describe("texto em stream", () => {
     const full = await requestStream("/api/panel/plan-review", {}, (text) => seen.push(text));
     expect(full).toBe("Olá a banca.");
     expect(seen[seen.length - 1]).toBe("Olá a banca.");
-    expect(seen).toContain("Olá a ");
+    // Every partial text is a prefix of the whole: the tail that could start the error mark is held back.
+    expect(seen.every((text) => full.startsWith(text))).toBe(true);
+    expect(seen.length).toBeGreaterThan(1);
   });
 
   it("marcador [[ERRO]] no meio do stream vira erro com a mensagem", async () => {

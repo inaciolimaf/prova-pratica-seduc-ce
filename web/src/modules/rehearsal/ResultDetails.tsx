@@ -55,7 +55,7 @@ export function FeedbackLists({ evaluation }: { evaluation: Evaluation }) {
           <h3 className="text-[1.05rem] font-semibold">O que corrigir</h3>
           <ul className="flex flex-col gap-1.5 pl-5">
             {evaluation.improvements.slice(0, 6).map((item, index) => (
-              <li key={index}>
+              <li key={`${index}-${item.problem}`}>
                 <strong>{item.problem} </strong>
                 {item.fix}
               </li>
@@ -68,7 +68,7 @@ export function FeedbackLists({ evaluation }: { evaluation: Evaluation }) {
           <h3 className="text-[1.05rem] font-semibold">Pontos fortes</h3>
           <ul className="flex flex-col gap-1.5 pl-5">
             {evaluation.strengths.slice(0, 5).map((item, index) => (
-              <li key={index}>{item}</li>
+              <li key={`${index}-${item}`}>{item}</li>
             ))}
           </ul>
         </div>

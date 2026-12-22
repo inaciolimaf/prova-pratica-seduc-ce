@@ -57,12 +57,22 @@ export function PlanStep({ session }: { session: RehearsalSession }) {
         </Button>
       </div>
       {!hasTheme && <p className="text-[0.86rem] text-muted">Sorteie ou digite um tema primeiro.</p>}
-      <PlanOutput text={review.text} error={review.error} onRetry={review.review} />
+      <PlanOutput text={review.text} loading={review.loading} error={review.error} onRetry={review.review} />
     </StepFrame>
   );
 }
 
-function PlanOutput({ text, error, onRetry }: { text: string; error: string | null; onRetry: () => void }) {
+function PlanOutput({
+  text,
+  loading,
+  error,
+  onRetry,
+}: {
+  text: string;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
   if (error) {
     return (
       <div role="alert" className="rounded-lg border-l-4 border-red bg-red-soft p-3 text-ink">
@@ -76,7 +86,9 @@ function PlanOutput({ text, error, onRetry }: { text: string; error: string | nu
   if (text === "") return null;
   return (
     <div
-      aria-live="polite"
+      // The text grows chunk by chunk: it is announced once, when the panel has finished.
+      aria-busy={loading}
+      aria-live={loading ? "off" : "polite"}
       className="rounded-lg border border-line bg-bg px-3 py-3 text-[0.95rem] whitespace-pre-wrap"
     >
       {text}

@@ -1,3 +1,4 @@
+import type { Evaluation } from "../api/models";
 import { storage } from "./storage";
 
 /**
@@ -46,6 +47,8 @@ export interface RehearsalState {
   beep15: boolean;
   durationSec: number | null;
   history: HistoryEntry[];
+  /** The panel's last evaluation, kept so that a reload does not lose the result shown on the screen. */
+  lastEvaluation: Evaluation | null;
 }
 
 export const EMPTY_PLAN: PlanFields = {
@@ -71,6 +74,7 @@ export function freshState(): RehearsalState {
     beep15: false,
     durationSec: null,
     history: [],
+    lastEvaluation: null,
   };
 }
 
@@ -146,7 +150,9 @@ export function parseState(raw: unknown): RehearsalState | null {
     isBoolean(raw.showTimer) &&
     isBoolean(raw.beep15) &&
     (raw.durationSec === null || isNumber(raw.durationSec)) &&
-    history !== null;
+    history !== null &&
+    // A copy saved before this field has none: that is fresh, not corrupt.
+    (raw.lastEvaluation === undefined || raw.lastEvaluation === null || isObject(raw.lastEvaluation));
   if (!ok) return null;
   return {
     subject: raw.subject as string,
@@ -160,6 +166,7 @@ export function parseState(raw: unknown): RehearsalState | null {
     beep15: raw.beep15 as boolean,
     durationSec: raw.durationSec as number | null,
     history,
+    lastEvaluation: isObject(raw.lastEvaluation) ? (raw.lastEvaluation as unknown as Evaluation) : null,
   };
 }
 

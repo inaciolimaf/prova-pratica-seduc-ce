@@ -96,9 +96,9 @@ that; it is a convention checked by review.
 
 | File | What it wraps | Behaviour |
 |---|---|---|
-| `web/src/lib/speech.ts` | Web Speech API (`SpeechRecognition` or `webkitSpeechRecognition`) | `createDictation` returns `null` where the API is missing (Firefox, most phones); continuous, with interim results; restarts itself when the browser ends a silent session while the candidate still listens; maps the errors `not-allowed` and `service-not-allowed` to `denied`, `language-not-supported` to `unavailable`, others to `failed`; `no-speech` and `aborted` are ignored. When the browser reports `language-not-supported` for a language other than `FALLBACK_LANGUAGE` (`pt-BR`), it retries once in `pt-BR`; a `start()` that arrives while the previous session is still ending waits for `onend` (Chrome throws otherwise). Both rules were **uncommitted** in `speech.ts` when this file was written: check `git status` before trusting them. `languageFor(subject)`: `Língua Inglesa` → `en-US`, `Língua Espanhola` → `es-ES`, everything else `pt-BR`. |
+| `web/src/lib/speech.ts` | Web Speech API (`SpeechRecognition` or `webkitSpeechRecognition`) | `createDictation` returns `null` where the API is missing (Firefox, most phones); continuous, with interim results; restarts itself when the browser ends a silent session while the candidate still listens; maps the errors `not-allowed` and `service-not-allowed` to `denied`, `language-not-supported` to `unavailable`, others to `failed`; `no-speech` and `aborted` are ignored. When the browser reports `language-not-supported` for a language other than `FALLBACK_LANGUAGE` (`pt-BR`), it retries once in `pt-BR`; a `start()` that arrives while the previous session is still ending waits for `onend` (Chrome throws otherwise).  `languageFor(subject)`: `Língua Inglesa` → `en-US`, `Língua Espanhola` → `es-ES`, everything else `pt-BR`. |
 | `web/src/lib/voice.ts` | `speechSynthesis` | `speak(text, language)` cancels the previous utterance and reads the new one; silent when the API is missing. |
-| `web/src/lib/sound.ts` | `AudioContext` | `beep(frequency, durationMs)`: a short tone for the 15-minute warning; silent when audio is not available. `unlockAudio()` (uncommitted when this file was written) creates and resumes the context inside the click that starts the lesson, because Safari and iOS keep a context created later suspended. |
+| `web/src/lib/sound.ts` | `AudioContext` | `beep(frequency, durationMs)`: a short tone for the 15-minute warning; silent when audio is not available. `unlockAudio()` creates and resumes the context inside the click that starts the lesson, because Safari and iOS keep a context created later suspended. |
 | `web/src/lib/download.ts` | Blob and a temporary link | `buildPlanHtml` writes the plan as HTML that Word opens as `.doc` (Verdana 9, the sections of the CEV/UECE model, no school-grade line); `downloadPlan` saves it as `plano-de-aula.doc`. |
 | `web/src/lib/storage.ts` | `localStorage` | `createStorage`: `read(key, version, parse)`, `write`, `remove`. Values are stored as `{ version, data }`. A value that is not JSON, has another version or fails `parse` is treated as absent; quota and private-mode errors are swallowed. |
 | `web/src/lib/store.ts` | the rehearsal's own data | The stored state (schema below), `loadState`, `saveState`, `parseState`, `freshState`. |
@@ -173,7 +173,9 @@ The look is the legacy one: dark by default, with a light variant. `styles.css` 
 
 Components use the tokens, never fixed colours. The tokens are the Tailwind classes of the
 `@theme inline` block: `bg-board`, `text-ink`, `text-muted`, `border-line`, `bg-marker`, `text-red`, `bg-green-soft`...
-The content colours of the palettes are reserved for `src/lib/palettes.ts` (see the rules below).
+Each token is declared once in `styles.css` as `light-dark(light, dark)`; `color-scheme` (the system, or `data-theme`)
+picks the value. `web/tests/styles/contrast.test.ts` checks the text pairs (4.5:1) and the control edges and focus (3:1)
+in both themes.
 
 ## Tests
 
@@ -183,7 +185,7 @@ The content colours of the palettes are reserved for `src/lib/palettes.ts` (see 
   speech tests run against a fake recogniser; `voice.ts` and `sound.ts` have no test file. `vite.config.ts` runs them in threads, with
   coverage floors of 60% (lines, statements, functions, branches) over `src/`, excluding `web/src/api/types.ts`,
   `main.tsx` and `.d.ts` files.
-- **E2E (Playwright):** `web/e2e/`. `routes.spec.ts` checks that every route of the router answers; `mobile.spec.ts`
+- **E2E (Playwright):** `web/e2e/`. `routes.spec.ts` checks that every route of the router answers, in both themes, and runs axe on it (serious and critical failures fail); `mobile.spec.ts`
   checks that no screen scrolls sideways at 390 × 844; `flows/plan.spec.ts` drives the plan flow. The API is mocked
   per test with `page.route` (`e2e/api-mock.ts`), so the browser tests need no backend and no model. The
   Playwright config builds and serves the app on port 4173; `make e2e` also starts the real API on 8773 and
@@ -215,11 +217,11 @@ settings or by the tests named. A rule without a guarantee is not written here.
   `modules/<domain>`; inside a module, a relative import of another module is an error
   (`no-restricted-imports`). `components/`, `lib/` and `api/` import no module.
 - **Shared pieces are not rewritten by hand:**
-  - a fixed hex colour outside `src/lib/palettes.ts` is an error (use a token: the rule's message
-    suggests `text-error` and `bg-primary`, which do not exist; see "Points of attention");
+  - a fixed hex colour in a `.ts`/`.tsx` file is an error (use a token from `styles.css`, for example
+    `text-ink`, `bg-board`, `bg-marker`, `text-red`);
   - `toLocaleString` outside `src/lib/formatting.ts` is an error (use `formatNumber` and the others);
   - the `shadow-card` class outside `src/components/ui/Card.tsx` is an error (use `<Card>`);
-  - a `keydown` listener outside `src/lib/shortcuts.ts` is an error (use `useShortcuts`).
+  - a `keydown` listener is an error: a shortcut is a real `<Button>` or link.
 - **A function has at most 100 lines (blank lines and comments not counted), a file at most 300**
   (`max-lines-per-function`, `max-lines`).
 - **Hooks follow the React rules,** with `react-hooks/exhaustive-deps` as an error.
@@ -231,18 +233,23 @@ settings or by the tests named. A rule without a guarantee is not written here.
 
 ## Points of attention
 
-- **The lint message names tokens that do not exist.** `text-error` and `bg-primary` appear in the colour
-  rule's message; the tokens are the `--red`, `--marker` and so on of `styles.css`. Fix the message when the
-  palette is written.
-- **`palettes.ts` and `shortcuts.ts` do not exist yet.** The lint rules name them as the only files allowed
-  to hold a fixed colour and a `keydown` listener. Until they exist, those exceptions apply to nothing:
-  a colour or a shortcut written today is a lint error, and the content palette and the shortcut hook must be
-  created with the rule in mind.
 - **The legacy stored copy is not imported.** The key `ensaio-seduc-ce-v1` of the legacy page is not read; a
   candidate who used the old page starts with an empty history in the new app.
 - **AEE has no 2018 themes** and no 2018 statistics row; the screens show the 2026 syllabus only.
-- **This file describes the last commit, with the exceptions noted.** At the time of writing, these files had uncommitted changes from another session: `web/src/lib/sound.ts` (`unlockAudio`), `web/src/modules/rehearsal/useCountdown.ts` (the hook no longer takes `onDone`), `ThemeStep.tsx`, `QuestionsStep.tsx` and `useRehearsalSession.ts`. Re-read them, and update this file, before the commit that includes them.
-- **The speech adapter has uncommitted changes.** The fallback to `pt-BR` and the wait for `onend` (see the table above) are not in the last commit; `web/tests/lib/speech.test.ts` was not updated for them in this pass.
+- **A reload keeps the result but not the clocks.** The last evaluation is kept in the copy (`lastEvaluation`),
+  so the result stays on the screen. The lesson clock and the 5-minute questioning clock are not restored: after
+  a reload the questions stay, without the countdown. The panel's plan review is not kept (it is asked again).
+- **A failed save is silent.** `storage.write` ignores a full quota or a private window; a long transcript can be
+  lost on reload without a warning. Showing it needs a decision on where the warning goes.
+- **Security headers and asset caching are not set.** `docker/Caddyfile` has no `X-Content-Type-Options`,
+  `Referrer-Policy` or `Cache-Control` for `/assets/*`; the fix belongs to the Docker area, not to `web/`.
+- **The 2026 result date is copy from the legacy page** ("previsto para 22/12/2026"); it goes stale.
+- **The `/simulado` 2018 button is disabled, not redirected,** when a subject has no 2018 themes (the legacy drew
+  the 2026 list). The explanation sits under the button.
+- **Initial JS budget.** `web/scripts/bundle-budget.mjs` runs at the end of `npm run build` and fails above 250 KB
+  gzip of the scripts that `dist/index.html` loads.
+- **The axe check of the route smoke was added after the last e2e run.** `web/e2e/routes.spec.ts` now runs axe
+  (serious and critical, WCAG 2.2 AA) on every route in both themes; `make e2e` must be run to confirm it.
 - **Dictation depends on the browser.** Firefox and most phones have no Web Speech API: the screen says so and
   the candidate types the transcript. The browser decides the recognition language; `languageFor` sets it.
 - **Speech synthesis reads the question aloud** with the subject's language; the candidate can also read it

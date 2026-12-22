@@ -89,7 +89,8 @@ export async function requestStream(
       onText(text.slice(0, failure));
       throw new ApiError(502, text.slice(failure + STREAM_ERROR_MARK.length).trim() || undefined);
     }
-    onText(text);
+    // The tail may be the start of the marker: it is held back until the next chunk tells them apart.
+    onText(text.slice(0, Math.max(0, text.length - (STREAM_ERROR_MARK.length - 1))));
   }
   text += decoder.decode();
   onText(text);

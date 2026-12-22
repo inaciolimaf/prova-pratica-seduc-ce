@@ -80,8 +80,10 @@ export function RoteiroSection() {
           ))}
         </tbody>
       </Table>
-      <h3 className="mt-2 text-[1.08rem] font-semibold">Quadro em três áreas</h3>
-      <div className="board" aria-label="Exemplo de organização do quadro">
+      <h3 id="quadro-exemplo" className="mt-2 text-[1.08rem] font-semibold">
+        Quadro em três áreas
+      </h3>
+      <div className="board" role="group" aria-labelledby="quadro-exemplo">
         <div>
           <div className="font-bold text-marker">Tema</div>
           Ciclo da água
@@ -168,6 +170,12 @@ export function PlanSection() {
     <section className="flex flex-col gap-3">
       <h2 className="mt-9 text-[1.4rem] font-extrabold">Plano das 48 horas</h2>
       <Table label="Plano das 48 horas">
+        <thead>
+          <tr>
+            <th className={`${TH} w-28`}>Quando</th>
+            <th className={TH}>O que fazer</th>
+          </tr>
+        </thead>
         <tbody>
           <tr>
             <td className={TD}>
