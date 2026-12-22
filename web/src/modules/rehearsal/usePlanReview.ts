@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { requestPlanReview } from "../../api/panel";
 import { errorMessage } from "../../api/client";
 import type { LessonContext } from "../../api/models";
+import { plainText } from "../../lib/formatting";
 
 export interface PlanReview {
   text: string;
@@ -39,5 +40,5 @@ export function usePlanReview(context: () => LessonContext): PlanReview {
       });
   };
 
-  return { text, loading, error, review };
+  return { text: plainText(text), loading, error, review };
 }

@@ -23,3 +23,8 @@ export function formatDateTime(iso: string): string {
     minute: "2-digit",
   });
 }
+
+/** The model is asked for plain text but sometimes answers in markdown; drop bold marks and heading hashes. */
+export function plainText(text: string): string {
+  return text.replace(/\*\*|__/g, "").replace(/^#{1,6}\s+/gm, "");
+}
