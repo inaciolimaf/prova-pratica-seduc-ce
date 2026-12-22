@@ -1,0 +1,122 @@
+import { useMutation } from "@tanstack/react-query";
+import { requestQuestions } from "../../api/panel";
+import { ApiError } from "../../api/client";
+import { ErrorView } from "../../components/States";
+import { Button, TextAreaField } from "../../components/ui";
+import { isSpeechSynthesisSupported, speak } from "../../lib/voice";
+import { languageFor } from "../../lib/speech";
+import type { QuestionSlot } from "../../lib/store";
+import { MIN_TRANSCRIPT_FOR_QUESTIONS, questionsRequest } from "./context";
+import { StepFrame } from "./StepFrame";
+import type { RehearsalSession } from "./useRehearsalSession";
+import { formatClock } from "./timer";
+
+const QUESTION_COUNT = 3;
+
+/** Step 4: the panel's three questions about the lesson, read aloud, answered by voice or by typing. */
+export function QuestionsStep({ session }: { session: RehearsalSession }) {
+  const { state, update, countdown } = session;
+  const ready = state.transcript.trim().length >= MIN_TRANSCRIPT_FOR_QUESTIONS;
+  const ask = useMutation({
+    mutationFn: async () => {
+      const questions = await requestQuestions(questionsRequest(state));
+      if (questions.length === 0) throw new ApiError(502, undefined);
+      return questions.slice(0, QUESTION_COUNT);
+    },
+    onSuccess: (questions) => {
+      const slots: QuestionSlot[] = questions.map((item) => ({
+        who: item.who,
+        question: item.question,
+        answer: "",
+      }));
+      update({ questions: slots });
+      countdown.start();
+      const first = slots[0];
+      if (first && isSpeechSynthesisSupported())
+        speak(`${first.who}: ${first.question}`, languageFor(state.subject));
+    },
+  });
+
+  return (
+    <StepFrame number={4} title="Arguição da banca · 5 minutos">
+      <p className="text-[0.92rem] text-muted">
+        A banca faz três perguntas sobre a sua aula. Ouça e responda falando.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="primary" onClick={() => ask.mutate()} loading={ask.isPending} disabled={!ready}>
+          Receber as perguntas
+        </Button>
+        <Countdown remaining={countdown.remaining} />
+      </div>
+      {!ready && (
+        <p className="text-[0.92rem] text-muted">
+          Dê a aula primeiro (ou cole a transcrição). As perguntas são sobre o que você falou.
+        </p>
+      )}
+      {ask.isError && <ErrorView error={ask.error} onRetry={() => ask.mutate()} />}
+      {state.questions.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {state.questions.map((slot, index) => (
+            <QuestionCard key={`${slot.who}-${index}`} index={index} slot={slot} session={session} />
+          ))}
+        </div>
+      )}
+    </StepFrame>
+  );
+}
+
+function Countdown({ remaining }: { remaining: number | null }) {
+  if (remaining === null) return null;
+  const text = remaining === 0 ? "Tempo da arguição encerrado." : `Arguição: ${formatClock(remaining)}`;
+  return <span className="font-mono text-[1.2rem] font-bold tabular-nums">{text}</span>;
+}
+
+function QuestionCard({
+  index,
+  slot,
+  session,
+}: {
+  index: number;
+  slot: QuestionSlot;
+  session: RehearsalSession;
+}) {
+  const { state, update, dictation, lesson, toggleAnswer, target } = session;
+  const listening = dictation.listening && target === index;
+  const setAnswer = (answer: string) =>
+    update((prev) => ({
+      questions: prev.questions.map((item, position) => (position === index ? { ...item, answer } : item)),
+    }));
+
+  return (
+    <article className="flex flex-col gap-2.5 rounded-lg border border-line bg-bg p-3">
+      <span className="text-[0.78rem] font-bold tracking-wider text-muted uppercase">{slot.who}</span>
+      <p>{slot.question}</p>
+      <div className="flex flex-wrap gap-2">
+        {isSpeechSynthesisSupported() && (
+          <Button
+            onClick={() => speak(`${slot.who}: ${slot.question}`, languageFor(state.subject))}
+            className="min-h-9 px-3 py-1.5 text-[0.85rem]"
+          >
+            Ouvir pergunta
+          </Button>
+        )}
+        {dictation.supported && (
+          <Button
+            onClick={() => toggleAnswer(index)}
+            disabled={lesson.running}
+            aria-pressed={listening}
+            className="min-h-9 px-3 py-1.5 text-[0.85rem]"
+          >
+            {listening ? "Parar" : "Responder falando"}
+          </Button>
+        )}
+      </div>
+      <TextAreaField
+        label={`Resposta à pergunta ${index + 1}`}
+        rows={3}
+        value={slot.answer}
+        onChange={(event) => setAnswer(event.target.value)}
+      />
+    </article>
+  );
+}

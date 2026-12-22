@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+/*
+ * Tokens of the legacy look (`legacy/src/template.html`): a white board in daylight, a green slate board
+ * after hours. Values live only in the two theme blocks below; components use the roles (`bg-board`, `text-ink`,
+ * `bg-marker`...). Each theme is designed on its own. The system decides; `data-theme` on <html> overrides it.
+ */
+:root {
+  --bg: #f6f7f4;
+  --board: #ffffff;
+  --ink: #1c2430;
+  --muted: #5b6573;
+  --line: #dfe3df;
+  --marker: #1f4fd1;
+  --marker-soft: #e6ecfb;
+  --on-marker: #ffffff;
+  --red: #c62f2f;
+  --red-soft: #fbe9e7;
+  --on-red: #ffffff;
+  --green: #1d7a46;
+  --green-soft: #e4f3ea;
+  --amber: #a86400;
+  --amber-soft: #fbf0dc;
+  --focus: #1f4fd1;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"],
+:root:not([data-theme="light"]) {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121815;
+    --board: #1b2420;
+    --ink: #e8efe9;
+    --muted: #9fb0a6;
+    --line: #2d3a34;
+    --marker: #8fb3ff;
+    --marker-soft: #1f2c45;
+    --on-marker: #1b2420;
+    --red: #ff8a80;
+    --red-soft: #3a2221;
+    --on-red: #1b2420;
+    --green: #7fd6a2;
+    --green-soft: #183324;
+    --amber: #f1b65c;
+    --amber-soft: #3a2d18;
+    --focus: #8fb3ff;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #121815;
+  --board: #1b2420;
+  --ink: #e8efe9;
+  --muted: #9fb0a6;
+  --line: #2d3a34;
+  --marker: #8fb3ff;
+  --marker-soft: #1f2c45;
+  --on-marker: #1b2420;
+  --red: #ff8a80;
+  --red-soft: #3a2221;
+  --on-red: #1b2420;
+  --green: #7fd6a2;
+  --green-soft: #183324;
+  --amber: #f1b65c;
+  --amber-soft: #3a2d18;
+  --focus: #8fb3ff;
+  color-scheme: dark;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-board: var(--board);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-marker: var(--marker);
+  --color-marker-soft: var(--marker-soft);
+  --color-on-marker: var(--on-marker);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-on-red: var(--on-red);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-focus: var(--focus);
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-hand: "Kalam", "Comic Sans MS", cursive;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+  line-height: 1.15;
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--marker);
+}
+
+::selection {
+  background: var(--marker-soft);
+  color: var(--ink);
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 50;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--board);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .skip-link:focus {
+    top: 0.75rem;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    background: var(--board);
+    padding: 16px;
+    font-family: var(--font-hand);
+    font-size: 1.02rem;
+    line-height: 1.35;
+  }
+
+  @media (min-width: 621px) {
+    .board {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+  }
+
+  .board > div {
+    min-width: 0;
+    border-bottom: 1px dashed var(--line);
+    padding-bottom: 10px;
+  }
+
+  @media (min-width: 621px) {
+    .board > div {
+      border-right: 1px dashed var(--line);
+      border-bottom: 0;
+      padding: 0 12px 0 0;
+    }
+
+    .board > div:last-child {
+      border-right: 0;
+    }
+  }
+
+  .clock {
+    font-family: var(--font-mono);
+    font-size: clamp(2.6rem, 10vw, 4.2rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .clock-hidden {
+    font-family: var(--font-body);
+    font-size: 1.2rem;
+    color: var(--muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,85 @@
+import { Button, TextAreaField } from "../../components/ui";
+import { downloadPlan } from "../../lib/download";
+import { EMPTY_PLAN, type PlanFields } from "../../lib/store";
+import { lessonContext } from "./context";
+import { StepFrame } from "./StepFrame";
+import type { RehearsalSession } from "./useRehearsalSession";
+import { usePlanReview } from "./usePlanReview";
+
+const FIELDS: { key: keyof PlanFields; label: string; hint?: string; rows: number }[] = [
+  {
+    key: "objectives",
+    label: "Objetivos",
+    hint: "Verbos observáveis: identificar, explicar, comparar, resolver.",
+    rows: 3,
+  },
+  { key: "content", label: "Conteúdo programático", rows: 3 },
+  { key: "methodology", label: "Metodologia e recursos pedagógicos", rows: 3 },
+  { key: "assessment", label: "Avaliação", rows: 2 },
+  { key: "references", label: "Indicações bibliográficas", rows: 2 },
+];
+
+/** Step 2: the lesson plan in the CEV model, the panel's review of it and the Word file. */
+export function PlanStep({ session }: { session: RehearsalSession }) {
+  const { state, update } = session;
+  const review = usePlanReview(() => lessonContext(state));
+  const hasTheme = state.theme.trim() !== "";
+  const setField = (key: keyof PlanFields, value: string) =>
+    update((prev) => ({ plan: { ...prev.plan, [key]: value } }));
+
+  return (
+    <StepFrame number={2} title="Plano de aula" aside="modelo da CEV/UECE">
+      {FIELDS.map((field) => (
+        <TextAreaField
+          key={field.key}
+          label={field.label}
+          hint={field.hint}
+          rows={field.rows}
+          value={state.plan[field.key] ?? EMPTY_PLAN[field.key]}
+          onChange={(event) => setField(field.key, event.target.value)}
+        />
+      ))}
+      <div className="flex flex-wrap gap-2.5">
+        <Button onClick={review.review} loading={review.loading} disabled={!hasTheme}>
+          {review.loading ? "A banca está lendo o plano…" : "Revisar o plano com a banca"}
+        </Button>
+        <Button
+          onClick={() =>
+            downloadPlan({
+              subject: state.subject,
+              themeLabel: state.themeLabel,
+              theme: state.theme,
+              plan: state.plan,
+            })
+          }
+        >
+          Baixar plano (.doc, Verdana 9)
+        </Button>
+      </div>
+      {!hasTheme && <p className="text-[0.86rem] text-muted">Sorteie ou digite um tema primeiro.</p>}
+      <PlanOutput text={review.text} error={review.error} onRetry={review.review} />
+    </StepFrame>
+  );
+}
+
+function PlanOutput({ text, error, onRetry }: { text: string; error: string | null; onRetry: () => void }) {
+  if (error) {
+    return (
+      <div role="alert" className="rounded-lg border-l-4 border-red bg-red-soft p-3 text-ink">
+        <p>{error}</p>
+        <Button className="mt-3" onClick={onRetry}>
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
+  if (text === "") return null;
+  return (
+    <div
+      aria-live="polite"
+      className="rounded-lg border border-line bg-bg px-3 py-3 text-[0.95rem] whitespace-pre-wrap"
+    >
+      {text}
+    </div>
+  );
+}
