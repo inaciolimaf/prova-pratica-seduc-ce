@@ -34,3 +34,6 @@ web/captures/
 # make mutation-all
 mutants-survivors.md
 mutants-run.log
+
+# Generated AI content cache (CONTENT_CACHE_PATH)
+var/
