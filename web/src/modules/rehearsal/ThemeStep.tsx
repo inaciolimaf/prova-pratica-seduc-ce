@@ -5,6 +5,7 @@ import type { Subject } from "../../api/models";
 import { Empty, Loading, QueryView } from "../../components/States";
 import { Button, SelectField, TextAreaField, TextField } from "../../components/ui";
 import { draw } from "./draw";
+import { RESULT_RESET } from "../../lib/store";
 import type { RehearsalSession } from "./useRehearsalSession";
 import { StepFrame } from "./StepFrame";
 
@@ -31,13 +32,15 @@ function ThemeFields({ list, session }: { list: Subject[]; session: RehearsalSes
   const current = known ?? first;
   if (!current) return <Empty title="Não há disciplinas cadastradas." />;
 
+  // A new theme starts its own result: the evaluation, the questions and the transcript of the old one go.
   const draw2018 = () => {
     const hit = draw(current.themes2018);
-    if (hit) update({ themeLabel: `Tema ${hit.index + 1} (2018)`, theme: hit.value });
+    if (hit) update({ themeLabel: `Tema ${hit.index + 1} (2018)`, theme: hit.value, ...RESULT_RESET });
   };
   const draw2026 = () => {
     const hit = draw(current.syllabus2026);
-    if (hit) update({ themeLabel: `Tópico ${hit.index + 1} do programa 2026`, theme: hit.value });
+    if (hit)
+      update({ themeLabel: `Tópico ${hit.index + 1} do programa 2026`, theme: hit.value, ...RESULT_RESET });
   };
   const noTheme2018 = current.themes2018.length === 0;
 
@@ -46,7 +49,9 @@ function ThemeFields({ list, session }: { list: Subject[]; session: RehearsalSes
       <SelectField
         label="Disciplina"
         value={current.name}
-        onChange={(event) => update({ subject: event.target.value, themeLabel: "" })}
+        onChange={(event) =>
+          update({ subject: event.target.value, themeLabel: "", theme: "", ...RESULT_RESET })
+        }
       >
         {list.map((item) => (
           <option key={item.name} value={item.name}>
@@ -73,11 +78,18 @@ function ThemeFields({ list, session }: { list: Subject[]; session: RehearsalSes
         rows={2}
         hint="Pode digitar outro tema, se quiser."
         value={state.theme}
-        onChange={(event) => update({ theme: event.target.value, themeLabel: "" })}
+        // Typing over a drawn theme is a switch of theme: its result goes. Editing a typed one keeps it.
+        onChange={(event) =>
+          update((prev) => ({
+            theme: event.target.value,
+            themeLabel: "",
+            ...(prev.themeLabel ? RESULT_RESET : {}),
+          }))
+        }
       />
       <TextField
         label="Seu recorte"
-        hint="Qual parte do tema cabe em 20 minutos. Ex.: “Só a 1ª lei de Mendel, com cruzamento de ervilhas”."
+        hint="Qual parte do tema cabe em 20 minutos. Ex.: “Só um conceito do tema, explicado com um exemplo do dia a dia”."
         value={state.cut}
         onChange={(event) => update({ cut: event.target.value })}
       />

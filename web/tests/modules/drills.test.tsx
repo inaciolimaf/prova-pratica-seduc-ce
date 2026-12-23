@@ -24,7 +24,7 @@ describe("Treinos", () => {
     const api = fakeApi({ [FEEDBACK]: DRILL_FEEDBACK });
     const { user } = await renderScreen("/treinos", { api });
 
-    expect(screen.getByText("03:00")).toBeInTheDocument();
+    expect(screen.getByRole("timer", { name: "Tempo restante" })).toHaveTextContent("03:00");
     expect(screen.getByText(/Este navegador não tem ditado/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Começar" }));
     fireEvent.change(screen.getByLabelText(/Sua fala/), { target: { value: THIRTY_WORDS } });
@@ -55,10 +55,109 @@ describe("Treinos", () => {
       [FEEDBACK]: fail(422, "Fale pelo menos 25 palavras para receber um retorno útil."),
     });
     const { user } = await renderScreen("/treinos", { api });
-    await user.type(screen.getByLabelText(/Sua fala/), "Bom dia a todos");
+    // The client keeps the server's 25 words; a longer answer that the server still refuses shows its message.
+    fireEvent.change(screen.getByLabelText(/Sua fala/), { target: { value: THIRTY_WORDS } });
     await user.click(screen.getByRole("button", { name: "Receber retorno" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Fale pelo menos 25 palavras");
     expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+
+  it("menos de 25 palavras: 'Receber retorno' fica desligado e diz quantas faltam", async () => {
+    withTheme();
+    const api = fakeApi({ [FEEDBACK]: DRILL_FEEDBACK });
+    const { user } = await renderScreen("/treinos", { api });
+    await user.type(screen.getByLabelText(/Sua fala/), "Bom dia a todos");
+    const send = screen.getByRole("button", { name: "Receber retorno" });
+    expect(send).toBeDisabled();
+    expect(screen.getByText("Faltam 21 palavras para receber o retorno.")).toBeInTheDocument();
+    expect(send).toHaveAttribute("aria-describedby", "retorno-dica");
+    expect(api.calls(FEEDBACK)).toHaveLength(0);
+  });
+
+  it("com 25 palavras, 'Receber retorno' está ligado", async () => {
+    withTheme();
+    await renderScreen("/treinos", { api: fakeApi({ [FEEDBACK]: DRILL_FEEDBACK }) });
+    const twentyFive = Array.from({ length: 25 }, (_, i) => `p${i}`).join(" ");
+    fireEvent.change(screen.getByLabelText(/Sua fala/), { target: { value: twentyFive } });
+    expect(screen.getByRole("button", { name: "Receber retorno" })).toBeEnabled();
+  });
+
+  it("durante o treino não há retorno: 'Receber retorno' espera o treino parar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    withTheme();
+    const { user } = await renderScreen("/treinos", { api: fakeApi({ [FEEDBACK]: DRILL_FEEDBACK }) });
+    await user.click(screen.getByRole("button", { name: "Começar" }));
+    fireEvent.change(screen.getByLabelText(/Sua fala/), { target: { value: THIRTY_WORDS } });
+    expect(screen.getByRole("button", { name: "Receber retorno" })).toBeDisabled();
+    expect(screen.getByText("Pare o treino antes de receber o retorno.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Parar agora" }));
+    expect(screen.getByRole("button", { name: "Receber retorno" })).toBeEnabled();
+  });
+
+  it("'Parar agora' congela o relógio: a duração é a falada, e não aparece 'tempo esgotado'", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    withTheme();
+    const api = fakeApi({ [FEEDBACK]: DRILL_FEEDBACK });
+    const { user } = await renderScreen("/treinos", { api });
+    await user.click(screen.getByRole("button", { name: "Começar" }));
+    fireEvent.change(screen.getByLabelText(/Sua fala/), { target: { value: THIRTY_WORDS } });
+    act(() => vi.advanceTimersByTime(60_000));
+    await user.click(screen.getByRole("button", { name: "Parar agora" }));
+    expect(screen.getByRole("timer", { name: "Tempo restante" })).toHaveTextContent("02:00");
+
+    act(() => vi.advanceTimersByTime(120_000));
+    expect(screen.getByRole("timer", { name: "Tempo restante" })).toHaveTextContent("02:00");
+    expect(screen.queryByText(/Tempo esgotado/)).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Treino encerrado");
+
+    await user.click(screen.getByRole("button", { name: "Receber retorno" }));
+    expect(await screen.findByRole("region", { name: /Retorno da banca IA: Quase/ })).toBeInTheDocument();
+    expect(api.calls(FEEDBACK)[0]?.body).toMatchObject({ durationSec: 60 });
+    expect(loadState().drillResults.intro).toMatchObject({ durationSec: 60 });
+  });
+
+  it("sortear um tema no Treinos não mexe no tema do Simulado", async () => {
+    saveState({
+      ...freshState(),
+      subject: "Matemática",
+      themeLabel: "Tema 2 (2018)",
+      theme: "Fração",
+      cut: "Corte",
+    });
+    const { user } = await renderScreen("/treinos");
+    await user.click(await screen.findByRole("button", { name: "Sortear um tema" }));
+    expect(screen.getByRole("timer", { name: "Tempo restante" })).toBeInTheDocument();
+    expect(loadState()).toMatchObject({
+      subject: "Matemática",
+      themeLabel: "Tema 2 (2018)",
+      theme: "Fração",
+    });
+  });
+
+  it("o treino manda o plano do Simulado só quando é do mesmo tema", async () => {
+    const plan = {
+      objectives: "Objetivo salvo",
+      content: "",
+      methodology: "",
+      assessment: "",
+      references: "",
+    };
+    saveState({
+      ...freshState(),
+      themeLabel: "Tema 1 (2018)",
+      theme: "Tema que não está no banco",
+      plan,
+      cut: "C",
+    });
+    const api = fakeApi({ [FEEDBACK]: DRILL_FEEDBACK });
+    const { user } = await renderScreen("/treinos", { api });
+    await user.click(await screen.findByRole("button", { name: "Sortear um tema" }));
+    fireEvent.change(screen.getByLabelText(/Sua fala/), { target: { value: THIRTY_WORDS } });
+    await user.click(screen.getByRole("button", { name: "Receber retorno" }));
+    await screen.findByRole("region", { name: /Retorno da banca IA/ });
+    const body = api.calls(FEEDBACK)[0]?.body as { context: { plan: { objectives: string }; cut: string } };
+    expect(body.context.plan.objectives).toBe("");
+    expect(body.context.cut).toBe("");
   });
 
   it("sem fala nenhuma, 'Receber retorno' fica desligado", async () => {

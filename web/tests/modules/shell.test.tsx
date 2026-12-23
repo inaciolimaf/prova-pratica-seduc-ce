@@ -12,13 +12,20 @@ describe("cabeçalho e abas", () => {
     expect(screen.getByRole("link", { name: "Histórico" })).not.toHaveAttribute("aria-current");
   });
 
-  it("trocar de aba muda o título do documento e leva o foco ao conteúdo", async () => {
+  it("trocar de aba muda o título do documento e leva o foco ao título da tela", async () => {
     const { user } = await renderScreen("/");
     await waitFor(() => expect(document.title).toBe("Como funciona · Ensaio da Prova Prática SEDUC-CE"));
     await user.click(screen.getByRole("link", { name: "Simulado" }));
-    await screen.findByRole("heading", { name: "Dê a aula. A banca IA avalia." });
+    const title = await screen.findByRole("heading", { name: "Dê a aula. A banca IA avalia." });
     await waitFor(() => expect(document.title).toBe("Simulado · Ensaio da Prova Prática SEDUC-CE"));
-    expect(document.getElementById("conteudo")).toHaveFocus();
+    await waitFor(() => expect(title).toHaveFocus());
+  });
+
+  it("uma aula do tema tem o tema no título do documento", async () => {
+    await renderScreen("/temas/Biologia/p2026/0");
+    await waitFor(() =>
+      expect(document.title).toBe("Biologia · Tópico 1 do programa 2026 · Ensaio da Prova Prática SEDUC-CE"),
+    );
   });
 
   it("link de pular para o conteúdo existe", async () => {

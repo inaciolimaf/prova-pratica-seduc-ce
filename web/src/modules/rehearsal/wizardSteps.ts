@@ -18,7 +18,7 @@ export const WIZARD_STEPS: WizardStep[] = [
     title: "Recorte",
     label: "Seu recorte",
     explanation: "A parte do tema que cabe em 20 minutos. O tema inteiro não cabe numa aula só.",
-    example: "Só a 1ª lei de Mendel, com cruzamento de ervilhas.",
+    example: "Só um conceito do tema, explicado com um exemplo do dia a dia.",
   },
   {
     id: "objectives",
@@ -26,35 +26,35 @@ export const WIZARD_STEPS: WizardStep[] = [
     label: "Objetivos",
     explanation:
       "O que o aluno vai conseguir fazer no fim da aula. Use verbos que se veem: identificar, explicar, comparar, resolver.",
-    example: "Identificar, num cruzamento, a proporção 3:1 de descendentes.",
+    example: "Explicar, com um exemplo, o conceito central do recorte.",
   },
   {
     id: "content",
     title: "Conteúdo",
     label: "Conteúdo programático",
     explanation: "O assunto que a aula vai cobrir, dentro do recorte.",
-    example: "Primeira lei de Mendel: segregação dos fatores, com o quadro de Punnett.",
+    example: "O conceito central do recorte e os dois ou três pontos que o explicam.",
   },
   {
     id: "methodology",
     title: "Metodologia",
     label: "Metodologia e recursos",
     explanation: "Como você vai ensinar e com o quê: explicação, exemplo, perguntas, quadro.",
-    example: "Explico no quadro com um exemplo, faço duas perguntas à turma e uso o quadro em três áreas.",
+    example: "Explicação oral, um exemplo escrito no quadro e duas perguntas para a turma.",
   },
   {
     id: "assessment",
     title: "Avaliação",
     label: "Avaliação",
     explanation: "Como você vai saber, ainda na aula, que eles aprenderam.",
-    example: "Peço que a turma diga a proporção de um cruzamento de exemplo.",
+    example: "Peço que a turma repita o conceito com um exemplo diferente do meu.",
   },
   {
     id: "references",
     title: "Indicações",
     label: "Indicações bibliográficas",
     explanation: "Onde você se apoiou. Use fontes reais, com autor, título e editora.",
-    example: "Um livro didático de Biologia do ensino médio, com autor, título e editora.",
+    example: "Um livro didático da disciplina, com autor, título, editora e ano.",
   },
 ];
 
@@ -69,7 +69,12 @@ export function wizardPatch(id: PlanStepId, text: string): Patch {
   return (prev: RehearsalState) => ({ plan: { ...prev.plan, [id]: text } as PlanFields });
 }
 
-/** Adds a citation on its own line after the text already written (the references question). */
+/**
+ * Adds a citation on its own line after the text already written (the references question). A citation already in
+ * the text is not added again, so a second click changes nothing.
+ */
 export function appendLine(text: string, line: string): string {
+  const wanted = line.trim();
+  if (text.split("\n").some((existing) => existing.trim() === wanted)) return text;
   return text.trim() === "" ? line : `${text.trimEnd()}\n${line}`;
 }

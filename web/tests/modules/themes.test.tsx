@@ -47,3 +47,25 @@ describe("Temas", () => {
     expect(screen.getByLabelText("Disciplina")).toHaveValue("Língua Inglesa");
   });
 });
+
+describe("Temas: 'Ensaiar' com plano escrito de outro tema", () => {
+  it("pergunta antes de trocar, e 'Manter o meu plano' não troca", async () => {
+    saveState({
+      ...freshState(),
+      subject: "Língua Portuguesa",
+      themeLabel: "Tema 9 (2018)",
+      theme: "Outro tema",
+      plan: { objectives: "Meu", content: "", methodology: "", assessment: "", references: "" },
+    });
+    const { user } = await renderScreen("/temas");
+    await user.click(screen.getByRole("button", { name: "Ensaiar: Tema 2 (2018)" }));
+    await user.click(await screen.findByRole("button", { name: "Manter o meu plano" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(loadState()).toMatchObject({ theme: "Outro tema", plan: { objectives: "Meu" } });
+
+    await user.click(screen.getByRole("button", { name: "Ensaiar: Tema 2 (2018)" }));
+    await user.click(await screen.findByRole("button", { name: "Ensaiar sem o plano" }));
+    expect(await screen.findByRole("heading", { name: "Dê a aula. A banca IA avalia." })).toBeInTheDocument();
+    expect(loadState()).toMatchObject({ theme: "Coesão e coerência", plan: freshState().plan });
+  });
+});

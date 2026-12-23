@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import type { ModelLesson, StudyGuide } from "../../api/models";
 import {
   generateModelLesson,
@@ -11,7 +11,9 @@ import {
 import { fetchSubjects, subjectsKey } from "../../api/catalog";
 import { Empty, Loading, QueryView } from "../../components/States";
 import { Button, buttonClass } from "../../components/ui";
-import { sendToRehearsal } from "../../lib/handoff";
+import { lessonReplacesWork, themeReplacesWork } from "../../lib/handoff";
+import { loadState } from "../../lib/store";
+import { LESSON_ASK, THEME_ASK, useHandover } from "../rehearsal";
 import { Generated } from "./Generated";
 import { LessonView } from "./LessonView";
 import { StudyView } from "./StudyView";
@@ -50,23 +52,27 @@ export function TopicScreen() {
 }
 
 function TopicBody({ topic, text, view }: { topic: TopicKey; text: string; view: "estudo" | "aula" }) {
-  const navigate = useNavigate();
   const label = themeLabelFor(topic.kind, topic.index);
   const params = { subject: topic.subject, kind: topic.kind, index: String(topic.index) };
-  const rehearse = () => {
-    sendToRehearsal({ subject: topic.subject, themeLabel: label, theme: text });
-    void navigate({ to: "/simulado" });
-  };
-  const useLesson = (lesson: ModelLesson) => {
-    sendToRehearsal({
-      subject: topic.subject,
-      themeLabel: label,
-      theme: text,
-      cut: lesson.cut,
-      plan: { ...lesson.plan },
-    });
-    void navigate({ to: "/simulado" });
-  };
+  const { handOver, dialog } = useHandover();
+  const rehearse = () =>
+    handOver(
+      { subject: topic.subject, themeLabel: label, theme: text },
+      themeReplacesWork(loadState(), text),
+      THEME_ASK,
+    );
+  const useLesson = (lesson: ModelLesson) =>
+    handOver(
+      {
+        subject: topic.subject,
+        themeLabel: label,
+        theme: text,
+        cut: lesson.cut,
+        plan: { ...lesson.plan },
+      },
+      lessonReplacesWork(loadState()),
+      LESSON_ASK,
+    );
   return (
     <>
       <span className="text-[0.74rem] font-bold tracking-[0.09em] text-muted uppercase">
@@ -93,12 +99,13 @@ function TopicBody({ topic, text, view }: { topic: TopicKey; text: string; view:
         ))}
       </nav>
       {view === "aula" ? <LessonPanel topic={topic} onUse={useLesson} /> : <StudyPanel topic={topic} />}
+      {dialog}
     </>
   );
 }
 
 function StudyPanel({ topic }: { topic: TopicKey }) {
-  const { query, mutation } = useGenerated<StudyGuide>(
+  const { query, mutation, pending } = useGenerated<StudyGuide>(
     studyKey(topic),
     () => fetchStudy(topic),
     () => generateStudy(topic),
@@ -107,6 +114,7 @@ function StudyPanel({ topic }: { topic: TopicKey }) {
     <Generated
       query={query}
       mutation={mutation}
+      pending={pending}
       buttonLabel="Gerar explicação"
       explanation="A explicação traz o essencial do tema, conceitos, um exemplo do dia a dia, erros comuns, perguntas prováveis e onde estudar. Depois de gerada, fica guardada e não é gerada de novo."
     >
@@ -116,7 +124,7 @@ function StudyPanel({ topic }: { topic: TopicKey }) {
 }
 
 function LessonPanel({ topic, onUse }: { topic: TopicKey; onUse: (lesson: ModelLesson) => void }) {
-  const { query, mutation } = useGenerated<ModelLesson>(
+  const { query, mutation, pending } = useGenerated<ModelLesson>(
     lessonKey(topic),
     () => fetchModelLesson(topic),
     () => generateModelLesson(topic),
@@ -125,6 +133,7 @@ function LessonPanel({ topic, onUse }: { topic: TopicKey; onUse: (lesson: ModelL
     <Generated
       query={query}
       mutation={mutation}
+      pending={pending}
       buttonLabel="Gerar aula modelo"
       explanation="A aula modelo mostra um recorte do tema em 20 minutos, com o plano, a fala de cada momento, o quadro no fim e por que cada escolha pesa na nota."
     >

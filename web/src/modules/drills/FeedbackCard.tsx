@@ -1,11 +1,11 @@
 import type { DrillFeedback } from "../../api/models";
-import { Button, Card } from "../../components/ui";
+import { Button, CARD_CLASS } from "../../components/ui";
 import { VERDICT_LABEL } from "./drills";
 
 /** The panel's feedback on one drill: the verdict, what went well, the fixes with a ready sentence, the next try. */
 export function FeedbackCard({ feedback, onAgain }: { feedback: DrillFeedback; onAgain: () => void }) {
   return (
-    <Card className="flex flex-col gap-3.5" aria-labelledby="retorno-titulo">
+    <section className={`${CARD_CLASS} flex flex-col gap-3.5`} aria-labelledby="retorno-titulo">
       <h3 id="retorno-titulo" className="text-[1.1rem] font-extrabold">
         Retorno da banca IA: <span className="text-marker">{VERDICT_LABEL[feedback.verdict]}</span>
       </h3>
@@ -39,6 +39,6 @@ export function FeedbackCard({ feedback, onAgain }: { feedback: DrillFeedback; o
           Tentar de novo
         </Button>
       </div>
-    </Card>
+    </section>
   );
 }

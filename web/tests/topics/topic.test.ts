@@ -38,3 +38,12 @@ describe("tema pela URL", () => {
     expect(isNotGenerated(new ApiError(500, "x", "not-generated"))).toBe(false);
   });
 });
+
+describe("índice da URL: um tema, uma URL", () => {
+  it("'007', '0 ' e '+1' não são índices: a aula tem uma única URL", () => {
+    expect(parseTopicKey("Língua Portuguesa", "t2018", "007")).toBeNull();
+    expect(parseTopicKey("Língua Portuguesa", "t2018", "01")).toBeNull();
+    expect(parseTopicKey("Língua Portuguesa", "p2026", "+1")).toBeNull();
+    expect(parseTopicKey("Língua Portuguesa", "p2026", "10")?.index).toBe(10);
+  });
+});

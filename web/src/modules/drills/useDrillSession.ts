@@ -3,33 +3,49 @@ import { useMutation } from "@tanstack/react-query";
 import type { DrillFeedback, DrillId } from "../../api/models";
 import { requestDrillFeedback, requestDrillQuestion } from "../../api/training";
 import { languageFor } from "../../lib/speech";
+import { EMPTY_PLAN, loadState, saveState, type DrillRecord } from "../../lib/store";
 import { lessonContext } from "../rehearsal";
 import { useCountdown, useDictation } from "../rehearsal";
-import { loadState, saveState, type DrillRecord } from "../../lib/store";
 import { appendSpoken, drillInfo, spokenSeconds, type DrillTopic } from "./drills";
 
 export type DrillPhase = "ready" | "running" | "finished";
 
-/** The context of a drill: the saved rehearsal, with the drill's topic in place of the theme. */
+/** What the feedback was asked for, and the seconds spoken at the moment of the request. */
+export interface SentFeedback {
+  feedback: DrillFeedback;
+  durationSec: number;
+}
+
+/**
+ * The context of a drill: the drill's own topic. The saved rehearsal's plan and cut belong to its theme, so they go
+ * only when the drill is about that same theme.
+ */
 function drillContext(topic: DrillTopic) {
+  const saved = loadState();
+  const sameTheme = saved.theme === topic.text;
   return lessonContext({
-    ...loadState(),
+    ...saved,
     subject: topic.subject,
     themeLabel: topic.label,
     theme: topic.text,
+    cut: sameTheme ? saved.cut : "",
+    plan: sameTheme ? saved.plan : { ...EMPTY_PLAN },
   });
 }
 
 /**
- * One drill, from the start of the clock to the feedback: the countdown (it stops by itself), the dictation (with
- * the typing fallback: the transcript is always editable), the question of the "answer" drill and the feedback.
+ * One drill, from the start of the clock to the feedback: the countdown (it stops by itself, or by hand), the
+ * dictation (with the typing fallback: the transcript is always editable), the question of the "answer" drill and the
+ * feedback. `endedByClock` tells the two ways a drill ends apart.
  */
 export function useDrillSession(drill: DrillId, topic: DrillTopic, onSaved: (record: DrillRecord) => void) {
   const info = drillInfo(drill);
   const seconds = info.minutes * 60;
   const countdown = useCountdown(seconds);
+  const { stop: stopCountdown, start: startCountdown } = countdown;
   const [transcript, setTranscript] = useState("");
   const [phase, setPhase] = useState<DrillPhase>("ready");
+  const [endedByClock, setEndedByClock] = useState(false);
   const dictation = useDictation((phrase) => setTranscript((prev) => appendSpoken(prev, phrase)));
   const { stop: stopDictation, start: startDictation } = dictation;
 
@@ -37,30 +53,33 @@ export function useDrillSession(drill: DrillId, topic: DrillTopic, onSaved: (rec
   useEffect(() => {
     if (phase === "running" && countdown.remaining === 0) {
       stopDictation();
+      setEndedByClock(true);
       setPhase("finished");
     }
   }, [phase, countdown.remaining, stopDictation]);
 
   const question = useMutation({ mutationFn: () => requestDrillQuestion(drillContext(topic)) });
   const feedback = useMutation({
-    mutationFn: (): Promise<DrillFeedback> => {
-      const spoken = spokenSeconds(seconds, countdown.remaining);
-      return requestDrillFeedback({
+    mutationFn: async (): Promise<SentFeedback> => {
+      const durationSec = spokenSeconds(seconds, countdown.remaining);
+      const result = await requestDrillFeedback({
         context: drillContext(topic),
         drill,
         transcript: transcript.trim(),
-        durationSec: spoken,
+        durationSec,
         ...(drill === "answer" && question.data ? { question: question.data.question } : {}),
       });
+      return { feedback: result, durationSec };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ feedback: data, durationSec }) => {
       const record: DrillRecord = {
         when: new Date().toISOString(),
         verdict: data.verdict,
         nextTry: data.nextTry,
-        durationSec: spokenSeconds(seconds, countdown.remaining),
+        durationSec,
       };
-      saveState({ ...loadState(), drillResults: { ...loadState().drillResults, [drill]: record } });
+      const saved = loadState();
+      saveState({ ...saved, drillResults: { ...saved.drillResults, [drill]: record } });
       onSaved(record);
     },
   });
@@ -68,13 +87,16 @@ export function useDrillSession(drill: DrillId, topic: DrillTopic, onSaved: (rec
   const start = () => {
     setTranscript("");
     feedback.reset();
+    setEndedByClock(false);
     setPhase("running");
-    countdown.start();
+    startCountdown();
     startDictation(languageFor(topic.subject));
   };
 
   const stop = () => {
+    stopCountdown();
     stopDictation();
+    setEndedByClock(false);
     setPhase("finished");
   };
 
@@ -89,6 +111,7 @@ export function useDrillSession(drill: DrillId, topic: DrillTopic, onSaved: (rec
     seconds,
     remaining: countdown.remaining ?? seconds,
     phase,
+    endedByClock,
     transcript,
     setTranscript,
     dictation,

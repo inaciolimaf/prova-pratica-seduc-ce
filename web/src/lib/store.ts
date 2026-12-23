@@ -76,6 +76,14 @@ export const EMPTY_PLAN: PlanFields = {
   references: "",
 };
 
+/** The fields that belong to one theme's rehearsal result: cleared when the theme changes. */
+export const RESULT_RESET = {
+  lastEvaluation: null,
+  questions: [],
+  transcript: "",
+  durationSec: null,
+} satisfies Partial<RehearsalState>;
+
 export const DEFAULT_SUBJECT = "Língua Portuguesa";
 
 export function freshState(): RehearsalState {

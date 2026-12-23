@@ -39,3 +39,6 @@ export function clockLabel({ running, showTimer, elapsedSec, durationSec }: Cloc
   if (durationSec !== null) return { text: `Duração: ${formatClock(durationSec)}`, hidden: true };
   return { text: formatClock(LESSON_LIMIT_SEC), hidden: false };
 }
+
+/** The notice when the lesson or a drill ran out of time (the clock ended it, not the candidate). */
+export const TIME_OUT_NOTICE = "Tempo esgotado. Na prova, a banca interromperia aqui.";

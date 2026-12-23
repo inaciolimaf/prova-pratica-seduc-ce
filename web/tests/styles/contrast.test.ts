@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { buttonClass } from "../../src/components/ui/Button";
 
 /**
  * The contrast of the token pairs the screens put together, in both themes. The values are read from
@@ -93,4 +94,21 @@ describe("contraste dos pares de tokens", () => {
       }
     });
   }
+});
+
+describe("o texto do botão primário fica visível (o link não vence a cor do botão)", () => {
+  it("a cor do link está numa camada do CSS, abaixo das classes de utilidade", () => {
+    expect(css).toMatch(/@layer base\s*\{\s*a\s*\{\s*color:\s*var\(--marker\)/);
+  });
+
+  it("cada variante do botão carrega o par texto e fundo que o teste mede", () => {
+    const primary = buttonClass("primary");
+    expect(primary).toContain("text-on-marker");
+    expect(primary).toContain("bg-marker");
+    const danger = buttonClass("danger");
+    expect(danger).toContain("text-on-red");
+    expect(danger).toContain("bg-red");
+    expect(TEXT_PAIRS).toContainEqual(["on-marker", "marker"]);
+    expect(TEXT_PAIRS).toContainEqual(["on-red", "red"]);
+  });
 });

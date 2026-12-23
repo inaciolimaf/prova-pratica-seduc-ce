@@ -35,3 +35,17 @@ describe("assistente do plano", () => {
     expect(appendLine("Primeira  \n", "B.")).toBe("Primeira\nB.");
   });
 });
+
+describe("assistente: a mesma citação não entra duas vezes, e os exemplos são neutros", () => {
+  it("'appendLine' não acrescenta uma linha que o texto já tem", () => {
+    const once = appendLine("", "A. Livro, 2008.");
+    expect(appendLine(once, "A. Livro, 2008.")).toBe(once);
+    expect(appendLine("Outra\nA. Livro, 2008.  ", "A. Livro, 2008.")).toBe("Outra\nA. Livro, 2008.  ");
+  });
+
+  it("nenhum exemplo fala de uma disciplina só", () => {
+    for (const step of WIZARD_STEPS) {
+      expect(step.example).not.toMatch(/Biolog|Mendel|ervilh|Punnett|Matemátic|Portugu/);
+    }
+  });
+});

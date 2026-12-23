@@ -4,3 +4,5 @@ export { Card, CARD_CLASS } from "./Card";
 export { Table, TD, TH, NUM } from "./Table";
 export { CheckField, SelectField, TextAreaField, TextField } from "./Field";
 export { Note } from "./Note";
+export { ConfirmDialog } from "./ConfirmDialog";
+export type { ConfirmDialogProps } from "./ConfirmDialog";

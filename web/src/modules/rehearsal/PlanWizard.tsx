@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button, TextAreaField } from "../../components/ui";
 import { lessonContext } from "./context";
 import { appendLine, WIZARD_STEPS, wizardPatch, wizardValue, type WizardStep } from "./wizardSteps";
@@ -10,9 +10,20 @@ import type { RehearsalSession } from "./useRehearsalSession";
  * "Montar com ajuda": one question of the plan at a time. The answer box is the plan field itself, so the free form
  * and the wizard always show the same text. "Pedir sugestão" asks the panel's coach; "Usar sugestão" fills the field.
  */
-export function PlanWizard({ session, onDone }: { session: RehearsalSession; onDone: () => void }) {
-  const [index, setIndex] = useState(0);
+export function PlanWizard({
+  session,
+  index,
+  onIndex,
+  onDone,
+}: {
+  session: RehearsalSession;
+  index: number;
+  onIndex: (index: number) => void;
+  onDone: () => void;
+}) {
   const { state, update } = session;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownIndex = useRef(index);
   const step: WizardStep = WIZARD_STEPS[index] ?? WIZARD_STEPS[0]!;
   const value = wizardValue(state, step.id);
   const suggestion = useSuggestion(
@@ -23,8 +34,15 @@ export function PlanWizard({ session, onDone }: { session: RehearsalSession; onD
   const hasTheme = state.theme.trim() !== "";
   const isLast = index === WIZARD_STEPS.length - 1;
 
+  // A new question moves the focus to its title: the screen reader reads the question, not the button pressed.
+  useEffect(() => {
+    if (shownIndex.current === index) return;
+    shownIndex.current = index;
+    heading.current?.focus();
+  }, [index]);
+
   const go = (next: number) => {
-    setIndex(next);
+    onIndex(next);
     suggestion.reset();
   };
   const write = (text: string) => update(wizardPatch(step.id, text));
@@ -34,7 +52,9 @@ export function PlanWizard({ session, onDone }: { session: RehearsalSession; onD
       <p className="text-[0.9rem] text-muted">
         Passo {index + 1} de {WIZARD_STEPS.length}: {step.title}
       </p>
-      <h3 className="text-[1.05rem] font-bold">{step.label}</h3>
+      <h3 ref={heading} tabIndex={-1} className="text-[1.05rem] font-bold focus:outline-none">
+        {step.label}
+      </h3>
       <p>{step.explanation}</p>
       <p className="text-muted">Exemplo: {step.example}</p>
       {step.id === "references" && (

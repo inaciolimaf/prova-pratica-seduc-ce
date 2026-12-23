@@ -2,7 +2,7 @@ import { Button, Note, TextAreaField } from "../../components/ui";
 import { ErrorView } from "../../components/States";
 import type { DrillId } from "../../api/models";
 import type { DrillRecord } from "../../lib/store";
-import { formatClock } from "../rehearsal";
+import { formatClock, TIME_OUT_NOTICE } from "../rehearsal";
 import { FeedbackCard } from "./FeedbackCard";
 import { MIN_WORDS_FOR_FEEDBACK, wordCount, type DrillTopic } from "./drills";
 import { useDrillSession } from "./useDrillSession";
@@ -19,14 +19,15 @@ export function DrillWorkspace({
 }) {
   const s = useDrillSession(drill, topic, onSaved);
   const words = wordCount(s.transcript);
-  const canSend = words > 0 && !s.needsQuestion && !s.feedback.isPending;
+  const hint = sendHint(s, words);
+  const canSend = hint === null && !s.feedback.isPending;
   return (
     <section aria-labelledby="treino-titulo" className="flex flex-col gap-3.5">
       <h2 id="treino-titulo" className="text-[1.2rem] font-extrabold">
         {s.info.label} · {s.info.minutes} min
       </h2>
       <p>{s.info.goal}</p>
-      <p aria-label="Tempo" className="font-mono text-[2.2rem] font-bold tabular-nums">
+      <p role="timer" aria-label="Tempo restante" className="font-mono text-[2.2rem] font-bold tabular-nums">
         {formatClock(s.remaining)}
       </p>
       <div className="flex flex-wrap gap-2.5">
@@ -50,9 +51,7 @@ export function DrillWorkspace({
       )}
       {s.phase === "finished" && (
         <p role="status" className="font-bold">
-          {s.remaining === 0
-            ? `Tempo esgotado. Na prova, a banca interromperia aqui.`
-            : "Treino encerrado. Veja o retorno quando quiser."}
+          {s.endedByClock ? TIME_OUT_NOTICE : "Treino encerrado. Veja o retorno quando quiser."}
         </p>
       )}
       {s.info.id === "answer" && <QuestionBox session={s} />}
@@ -68,21 +67,38 @@ export function DrillWorkspace({
           variant="primary"
           loading={s.feedback.isPending}
           disabled={!canSend}
+          aria-describedby={hint ? "retorno-dica" : undefined}
           onClick={() => s.feedback.mutate()}
         >
           {s.feedback.isPending ? "Lendo sua fala…" : "Receber retorno"}
         </Button>
       </div>
-      {s.needsQuestion && (
-        <p className="text-[0.86rem] text-muted">Peça a pergunta da banca antes de receber o retorno.</p>
+      {hint && (
+        <p id="retorno-dica" className="text-[0.86rem] text-muted">
+          {hint}
+        </p>
       )}
       {s.feedback.isError && <ErrorView error={s.feedback.error} onRetry={() => s.feedback.mutate()} />}
-      {s.feedback.data && <FeedbackCard feedback={s.feedback.data} onAgain={s.again} />}
+      {s.feedback.data && <FeedbackCard feedback={s.feedback.data.feedback} onAgain={s.again} />}
     </section>
   );
 }
 
 type Session = ReturnType<typeof useDrillSession>;
+
+/**
+ * Why "Receber retorno" is off, in plain words, or null when it can be pressed. The server refuses fewer than 25
+ * words (422) and reads the text only when the drill is over: the clock and the dictation have stopped.
+ */
+export function sendHint(s: Session, words: number): string | null {
+  if (s.needsQuestion) return "Peça a pergunta da banca antes de receber o retorno.";
+  if (s.phase === "running" || s.dictation.listening) return "Pare o treino antes de receber o retorno.";
+  if (words < MIN_WORDS_FOR_FEEDBACK) {
+    const missing = MIN_WORDS_FOR_FEEDBACK - words;
+    return `Faltam ${missing} ${missing === 1 ? "palavra" : "palavras"} para receber o retorno.`;
+  }
+  return null;
+}
 
 /** The question of the "answer" drill: asked once, then answered within the two minutes. */
 function QuestionBox({ session }: { session: Session }) {

@@ -6,14 +6,13 @@ import { useDictation } from "./useDictation";
 import { useCountdown } from "./useCountdown";
 import { useLessonTimer } from "./useLessonTimer";
 import { appendDictated, startRun } from "./transcript";
-import { QUESTIONS_LIMIT_SEC } from "./timer";
+import { QUESTIONS_LIMIT_SEC, TIME_OUT_NOTICE } from "./timer";
 
 export type Patch = Partial<RehearsalState> | ((prev: RehearsalState) => Partial<RehearsalState>);
 
 /** Where the dictated phrases go: the lesson's transcript, or the answer to question `n`. */
 export type DictationTarget = "lesson" | number | null;
 
-export const TIME_OUT_NOTICE = "Tempo esgotado. Na prova, a banca interromperia aqui.";
 export const HIDDEN_TAB_NOTICE =
   "A aba ficou escondida e o microfone parou. Clique em Encerrar ou continue digitando.";
 

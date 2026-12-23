@@ -1,19 +1,8 @@
-import type { TopicKind } from "../../api/models";
 import { NOT_GENERATED, type TopicKey } from "../../api/training";
 import { ApiError } from "../../api/client";
 import type { Subject } from "../../api/models";
 
-/** Route params are strings: a topic key needs a known kind and a whole-number index, or it is no topic. */
-export function parseTopicKey(subject: string, kind: string, index: string): TopicKey | null {
-  if (kind !== "t2018" && kind !== "p2026") return null;
-  if (!/^\d+$/.test(index)) return null;
-  return { subject, kind, index: Number(index) };
-}
-
-/** The label the rehearsal and the themes list use for a topic ("Tema 3 (2018)", "Tópico 5 do programa 2026"). */
-export function themeLabelFor(kind: TopicKind, index: number): string {
-  return kind === "t2018" ? `Tema ${index + 1} (2018)` : `Tópico ${index + 1} do programa 2026`;
-}
+export { parseTopicKey, themeLabelFor } from "../../lib/topicKeys";
 
 /** The text of a topic in the catalogue, or null when the subject or the index does not exist. */
 export function topicTextOf(subjects: Subject[], topic: TopicKey): string | null {

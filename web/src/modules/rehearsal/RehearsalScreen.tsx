@@ -15,8 +15,9 @@ export function RehearsalScreen() {
         Dê a aula. A banca IA avalia.
       </h1>
       <p className="max-w-[65ch] text-[1.08rem] text-muted">
-        Fale como se estivesse na sala. A página transcreve sua fala, controla os 20 minutos, faz a arguição e
-        dá a nota no barema da CEV/UECE.
+        Fale como se estivesse na sala. A página transcreve sua fala, controla os 20 minutos, faz a arguição
+        (as perguntas que a banca faz depois da aula) e dá a nota no barema (a tabela de critérios da
+        CEV/UECE, em que cada critério vale pontos).
       </p>
       <ThemeStep session={session} />
       <PlanStep session={session} />

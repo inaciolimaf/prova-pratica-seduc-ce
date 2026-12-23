@@ -27,13 +27,15 @@ const FIELDS: { key: keyof PlanFields; label: string; hint?: string; rows: numbe
 export function PlanStep({ session }: { session: RehearsalSession }) {
   const { state, update } = session;
   const [mode, setMode] = useState<PlanMode>("free");
+  // The question of the wizard lives here, so that switching the mode and back keeps it.
+  const [wizardIndex, setWizardIndex] = useState(0);
   const review = usePlanReview(() => lessonContext(state));
   const hasTheme = state.theme.trim() !== "";
   const setField = (key: keyof PlanFields, value: string) =>
     update((prev) => ({ plan: { ...prev.plan, [key]: value } }));
 
   return (
-    <StepFrame number={2} title="Plano de aula" aside="modelo da CEV/UECE">
+    <StepFrame number={2} title="Plano de aula" aside="o formato oficial (modelo) da CEV/UECE">
       <div role="group" aria-label="Como preencher" className="flex flex-wrap gap-2">
         {(["free", "help"] as const).map((option) => (
           <Button
@@ -48,7 +50,12 @@ export function PlanStep({ session }: { session: RehearsalSession }) {
         ))}
       </div>
       {mode === "help" ? (
-        <PlanWizard session={session} onDone={() => setMode("free")} />
+        <PlanWizard
+          session={session}
+          index={wizardIndex}
+          onIndex={setWizardIndex}
+          onDone={() => setMode("free")}
+        />
       ) : (
         FIELDS.map((field) => (
           <TextAreaField
@@ -95,25 +102,30 @@ function PlanOutput({
   error: string | null;
   onRetry: () => void;
 }) {
-  if (error) {
-    return (
-      <div role="alert" className="rounded-lg border-l-4 border-red bg-red-soft p-3 text-ink">
-        <p>{error}</p>
-        <Button className="mt-3" onClick={onRetry}>
-          Tentar de novo
-        </Button>
-      </div>
-    );
-  }
-  if (text === "") return null;
+  // The status line is in the page before the text arrives: a change in it is what the screen reader announces.
+  const done = !loading && !error && text !== "";
   return (
-    <div
-      // The text grows chunk by chunk: it is announced once, when the panel has finished.
-      aria-busy={loading}
-      aria-live={loading ? "off" : "polite"}
-      className="rounded-lg border border-line bg-bg px-3 py-3 text-[0.95rem] whitespace-pre-wrap"
-    >
-      {text}
-    </div>
+    <>
+      <p role="status" className="text-[0.92rem] text-muted">
+        {done ? "A banca terminou o parecer." : ""}
+      </p>
+      {error ? (
+        <div role="alert" className="rounded-lg border-l-4 border-red bg-red-soft p-3 text-ink">
+          <p>{error}</p>
+          <Button className="mt-3" onClick={onRetry}>
+            Tentar de novo
+          </Button>
+        </div>
+      ) : (
+        text !== "" && (
+          <div
+            aria-busy={loading}
+            className="rounded-lg border border-line bg-bg px-3 py-3 text-[0.95rem] whitespace-pre-wrap"
+          >
+            {text}
+          </div>
+        )
+      )}
+    </>
   );
 }

@@ -5,7 +5,7 @@ import { fetchSubjects, subjectsKey } from "../../api/catalog";
 import type { Subject } from "../../api/models";
 import { Empty, Loading, QueryView } from "../../components/States";
 import { Button, Card } from "../../components/ui";
-import { loadState, saveState, type DrillRecord } from "../../lib/store";
+import { loadState, type DrillRecord } from "../../lib/store";
 import { draw } from "../rehearsal";
 import { DRILLS, drawableTopics, lastResultText, type DrillTopic } from "./drills";
 import { DrillWorkspace } from "./DrillWorkspace";
@@ -110,7 +110,7 @@ function DrawButton({
   const sortear = () => {
     const hit = draw(pool);
     if (!current || !hit) return;
-    saveState({ ...loadState(), subject: current.name, themeLabel: hit.value.label, theme: hit.value.text });
+    // The drill keeps its own topic: the rehearsal's theme, plan and result stay as they are.
     onDraw({ subject: current.name, label: hit.value.label, text: hit.value.text });
   };
   return (

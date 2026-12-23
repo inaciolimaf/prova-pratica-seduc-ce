@@ -4,15 +4,22 @@ import { fetchSubjects, subjectsKey } from "../../api/catalog";
 import type { Subject } from "../../api/models";
 import { Empty, QueryView } from "../../components/States";
 import { SelectField } from "../../components/ui";
+import { themeReplacesWork } from "../../lib/handoff";
 import { loadState, saveState } from "../../lib/store";
+import { THEME_ASK, useHandover } from "../rehearsal";
 import { ThemeList } from "./ThemeList";
-import { useRehearse } from "./useRehearse";
 
 /** "Temas": the themes of 2018 and the syllabus of 2026 for each subject, one click from the rehearsal. */
 export function ThemesScreen() {
   const [subject, setSubject] = useState(() => loadState().subject);
   const query = useQuery({ queryKey: subjectsKey, queryFn: fetchSubjects });
-  const rehearse = useRehearse();
+  const { handOver, dialog } = useHandover();
+  const rehearse = (subjectName: string, label: string, theme: string) =>
+    handOver(
+      { subject: subjectName, themeLabel: label, theme },
+      themeReplacesWork(loadState(), theme),
+      THEME_ASK,
+    );
 
   const changeSubject = (name: string) => {
     setSubject(name);
@@ -34,6 +41,7 @@ export function ThemesScreen() {
           <SubjectView subjects={subjects} subject={subject} onChange={changeSubject} onRehearse={rehearse} />
         )}
       </QueryView>
+      {dialog}
     </div>
   );
 }
