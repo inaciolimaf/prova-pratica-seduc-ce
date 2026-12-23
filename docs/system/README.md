@@ -7,6 +7,7 @@ here, and that every path cited here exists (`tools/docs_coverage.py`).
 
 | File | Domain | Covers |
 |---|---|---|
+| [auth.md](auth.md) | Accounts and sessions | sign-in, sign-out, the password change, the administrator's users, the attempt limit, the session length, the protection of every route, the first administrator (`api/modules/auth/`, `api/core/db.py`, `api/cli.py`, `migrations/`) |
 | [catalog.md](catalog.md) | Catalog | the 14 subjects, the 2018 themes, the 2026 syllabus, the 2018 statistics, topics and the curated references (`api/modules/catalog/`, `data/`) |
 | [panel.md](panel.md) | Examining panel | the four model routes, the two drill routes, prompts, rubric, scoring, error mapping, streaming marker, the model client (`api/modules/panel/`, `api/infra/llm/`) |
 | [frontend.md](frontend.md) | Frontend | routes, screens, browser adapters, localStorage schema, API client, tokens, tests, lint rules (`web/`) |

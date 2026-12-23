@@ -34,6 +34,20 @@ jobs:
   back:
     runs-on: ubuntu-latest
     timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ensaio
+          POSTGRES_PASSWORD: ensaio
+          POSTGRES_DB: ensaio_test
+        ports: ["5438:5432"]
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -U ensaio -d ensaio_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://ensaio:ensaio@localhost:5438/ensaio_test
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -45,6 +59,20 @@ jobs:
   mutation:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ensaio
+          POSTGRES_PASSWORD: ensaio
+          POSTGRES_DB: ensaio_test
+        ports: ["5438:5432"]
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -U ensaio -d ensaio_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://ensaio:ensaio@localhost:5438/ensaio_test
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,6 +111,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: make install
       # Starts the API and waits for /health in a loop (Makefile target `e2e`), then runs Playwright.
+      # No database here: the API connects on the first request, and every browser test mocks /api.
       - run: make e2e
 
   gate:

@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { loadState, STORE_KEY } from "../../src/lib/store";
-import { version1Copy } from "../helpers/data";
+import { loadState, storeKeyFor } from "../../src/lib/store";
+import { ACCOUNT, version1Copy } from "../helpers/data";
 import { renderScreen } from "../helpers/screen";
 
 describe("Primeiros passos", () => {
@@ -24,7 +24,7 @@ describe("Primeiros passos", () => {
   });
 
   it("uma cópia antiga, sem os campos novos, abre com nada marcado", async () => {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ version: 1, data: version1Copy() }));
+    localStorage.setItem(storeKeyFor(ACCOUNT.id), JSON.stringify({ version: 1, data: version1Copy() }));
     await renderScreen("/comecar");
     expect(screen.getByText("0 de 7 feitos. Próximo: Entenda a prova.")).toBeInTheDocument();
   });

@@ -6,22 +6,50 @@
 #  4. ENVIRONMENT is fixed to production: the api refuses to start with a missing, short or example key.
 #  5. restart: unless-stopped on every service.
 #  6. start_period on the healthchecks: the first start is slow and must not be marked as failed.
-#  7. web starts only when api is healthy.
+#  7. web starts only when api is healthy; api starts only when db is healthy.
 #  8. A named volume (api-cache) keeps the generated study material across deploys.
-# The list of variables to configure on the server is in docs/deploy-coolify.md.
+#  9. A database (db, Postgres 17) with a named volume. Its password is Coolify's generated magic variable
+#     SERVICE_PASSWORD_POSTGRES: Coolify creates it on the first deploy and keeps it, so nobody types it. The api
+#     builds DATABASE_URL from the same variable. The api runs the migrations on start (MIGRATE_ON_START).
+# The list of variables to configure on the server is in docs/deploy-coolify.md (only OPENROUTER_API_KEY is
+# required).
 name: prova-pratica-seduc-ce
 
 services:
+  db:
+    restart: unless-stopped
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${SERVICE_USER_POSTGRES:-ensaio}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      POSTGRES_DB: ensaio
+      TZ: ${TZ:-America/Fortaleza}
+    expose:
+      - "5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SERVICE_USER_POSTGRES:-ensaio} -d ensaio"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
   api:
     restart: unless-stopped
     build:
       context: .
       dockerfile: docker/api.Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       ENVIRONMENT: production
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY (key from openrouter.ai)}
       LLM_MODEL: ${LLM_MODEL:-deepseek/deepseek-v4-flash}
       LLM_PROVIDER: ${LLM_PROVIDER:-deepinfra}
+      DATABASE_URL: postgresql+asyncpg://${SERVICE_USER_POSTGRES:-ensaio}:${SERVICE_PASSWORD_POSTGRES}@db:5432/ensaio
+      MIGRATE_ON_START: "true"
       TZ: ${TZ:-America/Fortaleza}
     expose:
       - "8000"
@@ -56,3 +84,4 @@ services:
 
 volumes:
   api-cache:
+  db-data:

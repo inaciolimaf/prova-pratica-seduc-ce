@@ -20,7 +20,10 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY api/ ./api/
 COPY data/ ./data/
-RUN uv sync --frozen --no-dev
+COPY migrations/ ./migrations/
+COPY alembic.ini ./
+COPY docker/entrypoint-api.sh /usr/local/bin/entrypoint-api.sh
+RUN uv sync --frozen --no-dev && chmod +x /usr/local/bin/entrypoint-api.sh
 
 # The process runs without privileges. The only place it writes is the generated-content cache: its directory
 # belongs to the app user (a named volume copies this ownership when it is created for the first time).
@@ -31,6 +34,8 @@ RUN groupadd --gid 10001 app \
 USER app
 
 EXPOSE 8000
+# MIGRATE_ON_START=true runs `alembic upgrade head` before the server (the entrypoint; see docs/system/auth.md).
+ENTRYPOINT ["/usr/local/bin/entrypoint-api.sh"]
 # Behind two proxies in production (Coolify's Traefik -> the web Caddy): X-Forwarded-* from the private
 # network is trusted, so the app sees the real scheme and client address.
 CMD ["uvicorn", "api.core.asgi:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"]

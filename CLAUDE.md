@@ -4,7 +4,9 @@ A rehearsal tool for the practical lesson of the SEDUC-CE 2026 teacher exam: 20 
 of a panel, then 5 minutes of questions. The candidate drafts a plan, gives the lesson with a hidden clock
 and dictation, and an AI panel (the CEV/UECE 2018 rubric) grades it. Main principle: **the panel grades on
 the server** (the score and the elimination are computed in `api/modules/panel/evaluation/`, not taken from
-the model), and **the candidate's data stays in the browser** (no database, no login).
+the model), and **the candidate's data stays in the browser**. Since spec 03, **only signed-in people use the app**:
+the accounts are in Postgres (`api/modules/auth/`), an administrator creates them, and every `/api` route except the
+sign-in needs a session (`docs/system/auth.md`).
 
 This project follows the **`project-standard`** skill (`~/.claude/skills/project-standard/`), with the
 `frontend-standard`, `test-speed` and `mutation-testing` skills. Source of all of them:
@@ -50,20 +52,24 @@ documentation) applies in both places: here and in the skill.
 
 ```
 api/
-  core/           app factory and lifespan (main), settings, errors (problem+json), health, log, schema
+  core/           app factory and lifespan (main), settings, errors (problem+json), health, log, schema,
+                  db (engine, the unit of work `DbSession`), clock
+  cli.py          operator commands: `python -m api.cli create-admin` (the first administrator)
   infra/llm/      the model client: protocol, OpenRouter client, FakeLLM for tests, factory, errors, `ask_json`
                   (`ask.py`, the one way to ask for a JSON answer) and the lenient readers (`json_answer.py`)
   modules/catalog/   subjects and themes (loading/), 2018 statistics (statistics/), routes
   modules/panel/     the AI panel: prompts/, calls/, review/ (plan, streamed), questions/, evaluation/, drills/
   modules/study/     study guide and model lesson per topic: cached, validated, references by id
   modules/coach/     the plan wizard: one suggestion per plan field (POST /api/coach/plan-step)
+  modules/auth/      accounts and sessions: sign-in, the admin's users, the protection of every route (spec 03)
   infra/cache/      the generated-content cache: one JSON file per item, flushed and renamed, one generation per key
 data/             themes-and-syllabus.json (the subjects) and references.json (the curated references)
-docker/           api.Dockerfile, web.Dockerfile (Caddy), Caddyfile
+migrations/       Alembic: env.py, versions/ (0001_accounts); alembic.ini at the root
+docker/           api.Dockerfile, web.Dockerfile (Caddy), Caddyfile, entrypoint-api.sh (migrates on start)
 docs/system/      how the system works today, one file per domain
 docs/             glossary.md, deploy-coolify.md
-specs/            01-architecture.md, 02-from-zero.md
-tests/            unit/, integration/, golden/ (prompt wording), factories.py, conftest.py
+specs/            01-architecture.md, 02-from-zero.md, 03-accounts.md
+tests/            unit/, integration/ (routes, accounts, the database fixtures), golden/ (prompt wording), factories.py, conftest.py
 tools/            function_size.py, docs_coverage.py, openapi.py
 web/              Vite + React + TS: src/routes (the four screens), src/modules (guide, themes,
                   rehearsal, history, shell), src/lib (browser adapters, storage, scoring), src/api
@@ -89,17 +95,22 @@ legacy/           the frozen Claude-artifact version (reference only)
 | `make test-back` / `make test-web` | one side only |
 | `make build` | typecheck and `vite build` of the frontend |
 | `make e2e` | Playwright; starts the API on port 8773 and waits for `/health` (needs `make e2e-browsers` once) |
-| `make up` / `make down` / `make logs` | local compose: build and start, stop, follow the logs |
+| `make db` / `make db-test` | the local Postgres (compose `db`, host port 5438) / create the test database `ensaio_test` |
+| `make migrate` | `alembic upgrade head` on `DATABASE_URL` (the api image migrates on start too) |
+| `make admin EMAIL=… NAME=…` | create an administrator; the password is typed twice (never an argument) |
+| `make up` / `make down` / `make logs` | local compose: build and start (db, api, web), stop, follow the logs |
 | `make check` | everything CI runs, in one command |
 
 Tests for one area: `uv run pytest tests/unit/test_score.py` (backend), `cd web && npx vitest run tests/rehearsal` (frontend).
 
 ## Local environment
 
-- Ports of this project: **8771** (API, `API_PORT`), **8772** (web, `WEB_PORT`), **8773** (the API that
-  `make e2e` starts, `E2E_PORT`). Other work runs on this machine: do not stop a process you did not start, and
+- Ports of this project: **5438** (Postgres, `DB_PORT`; 5434–5437 belong to other projects), **8771** (API,
+  `API_PORT`), **8772** (web, `WEB_PORT`), **8773** (the API that `make e2e` starts, `E2E_PORT`). Other work runs on this machine: do not stop a process you did not start, and
   do not move these ports without the user's say-so. Vite's default 5173 is only used when Vite runs without
   the Makefile.
+- The database tests need Postgres: `make db`, then `make db-test` once, then `make test-back`. Without
+  `TEST_DATABASE_URL` they skip with a reason; CI runs a Postgres service and must show zero skipped tests.
 - No `.env` is versioned. Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (without it the panel
   answers 503; the evaluation prompt for another AI still works). Never paste a real key into a file, a doc or a
   commit.
@@ -115,10 +126,18 @@ and `panel` do not import each other; other code imports them only through `__in
 standard: `~/.claude/skills/project-standard/references/lint-and-types.md`.
 
 **Backend**:
-- No database, no login, no migrations. Do not add them without a spec.
+- Postgres 17 through SQLAlchemy async (asyncpg), migrations with Alembic (`migrations/`). The unit of work is the
+  request's `DbSession` (`api/core/db.py`): routes and services `flush()`, only the unit of work commits. A write that
+  must survive the request's own error returns `error_response`, it does not raise.
+- Every `/api` route is behind `require_session` (`api/core/main.py`, `PROTECTED_ROUTERS`); a new router goes there.
+  The only public routes are `POST /api/auth/login` and `GET /health`. State-changing requests need the header
+  `X-Requested-With: ensaio`. Rules and numbers of accounts: `api/modules/auth/rules.py` (pure, unit-tested).
+- Migrations: a model change comes with a new revision in `migrations/versions/`; `tests/integration/test_migrations.py`
+  fails when the models and the migrations disagree.
 - Every domain error is an `AppError` with a product `detail` in pt-BR and a stable `kind` (see
   `docs/system/panel.md`, "Error mapping"). The response is `application/problem+json`.
-- Settings are read once (`settings()`); no secret has a default. Production refuses a missing, short or example key.
+- Settings are read once (`settings()`); no secret has a default. Production refuses a missing, short or example key,
+  and a missing or local `DATABASE_URL`.
 - The model is reached only through `LLMClient` (`api/infra/llm/protocol.py`). Every request has a timeout.
 - The score and the elimination are computed in `api/modules/panel/evaluation/score.py` and `build.py`. Never
   trust the model's arithmetic.
@@ -146,8 +165,11 @@ standard: `~/.claude/skills/project-standard/references/lint-and-types.md`.
 ## Tests
 
 - **Backend pyramid:** `tests/unit/` (scoring, JSON reading, the client against a mocked HTTP transport,
-  settings), `tests/integration/` (the routes through `FakeLLM`, the OpenAPI contract), `tests/golden/` (prompt
-  wording against the legacy page). The suite never calls OpenRouter.
+  settings, the account rules, the password hashing), `tests/integration/` (the routes through `FakeLLM` and the
+  real Postgres, one transaction per test rolled back; `make_client` signs in the test administrator; the protection
+  test walks the OpenAPI), `tests/golden/` (prompt wording against the legacy page). The suite never calls OpenRouter.
+- **Coverage tracer:** `COVERAGE_CORE=sysmon` (the Makefile sets it); the default one misses the lines run inside
+  SQLAlchemy's greenlets.
 - **Frontend:** `web/tests/` (Vitest, jsdom, Testing Library) with `helpers/screen.tsx` (`renderScreen`, the real
   router) and `helpers/api.ts` (`fakeApi`). **E2E:** `web/e2e/` (Playwright): routes, tabs, the 390 px check and the
   plan flow.
@@ -175,5 +197,8 @@ when they edit existing code); the main agent integrates and verifies with `make
 - Manual, prepared, never run by the repository. Steps and the variables the server must have:
   `docs/deploy-coolify.md`. Production stack: `docker-compose-coolify.yml`.
 - The server needs `OPENROUTER_API_KEY` (no default: the deploy fails without it). `LLM_MODEL` and
-  `LLM_PROVIDER` are optional. `ENVIRONMENT` and `DATA_PATH` are fixed by the compose file.
+  `LLM_PROVIDER` are optional. `ENVIRONMENT`, `DATA_PATH` and `DATABASE_URL` are fixed by the compose file; the
+  database password is Coolify's generated `SERVICE_PASSWORD_POSTGRES`, never typed.
+- The api migrates on start (`MIGRATE_ON_START=true`, `docker/entrypoint-api.sh`). The first administrator is created
+  by hand, once, in the api container: `python -m api.cli create-admin` (`docs/deploy-coolify.md`, step 7).
 - Only the `web` service gets a domain; its Caddy proxies `/api` and `/health` to the API.

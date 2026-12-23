@@ -88,3 +88,43 @@ def test_references_and_cache_paths_can_be_moved(monkeypatch: pytest.MonkeyPatch
     cfg = Settings()
     assert cfg.references_path == REPO_ROOT / "data" / "other.json"
     assert cfg.content_cache_path == tmp_path / "cache"
+
+
+def test_production_refuses_the_local_database_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("OPENROUTER_API_KEY", VALID_KEY)
+    with pytest.raises(ValueError, match="DATABASE_URL is required"):
+        Settings()
+
+
+def test_production_accepts_its_own_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("OPENROUTER_API_KEY", VALID_KEY)
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://ensaio:not-the-default@db:5432/ensaio")
+    cfg = Settings()
+    assert cfg.database_url.endswith("@db:5432/ensaio")
+
+
+def test_session_cookie_is_secure_only_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert Settings().secure_cookies is False
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("OPENROUTER_API_KEY", VALID_KEY)
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://ensaio:not-the-default@db:5432/ensaio")
+    assert Settings().secure_cookies is True
+
+
+def test_session_cookie_secure_can_be_set_explicitly(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "true")
+    assert Settings().secure_cookies is True
+
+
+def test_the_database_session_factory_is_built_without_connecting(monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.core import db
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://ensaio:ensaio@127.0.0.1:1/ensaio_test")
+    settings.cache_clear()
+    assert db.factory() is db.factory()  # one factory per process
+    settings.cache_clear()

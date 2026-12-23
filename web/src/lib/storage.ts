@@ -7,6 +7,11 @@ export interface VersionedStorage {
   read<T>(key: string, version: number, parse: (raw: unknown) => T | null): T | null;
   write(key: string, version: number, data: unknown): void;
   remove(key: string): void;
+  /**
+   * Moves the raw value of `from` to `to`, when `to` is empty, and removes `from` either way: the old copy is
+   * adopted once, by the first owner who asks for it.
+   */
+  adopt(from: string, to: string): void;
 }
 
 interface Envelope {
@@ -52,6 +57,18 @@ export function createStorage(store: () => Storage | null = browserStore): Versi
         store()?.removeItem(key);
       } catch {
         /* nothing to remove */
+      }
+    },
+    adopt(from: string, to: string): void {
+      try {
+        const target = store();
+        if (!target) return;
+        const value = target.getItem(from);
+        if (value === null) return;
+        if (target.getItem(to) === null) target.setItem(to, value);
+        target.removeItem(from);
+      } catch {
+        /* storage not available: nothing to adopt */
       }
     },
   };

@@ -4,14 +4,14 @@ from typing import Any
 import pytest
 
 from api.core.config import REPO_ROOT
-from tests.integration.support import client_for
+from tests.integration.support import MakeClient
 
 # Drives the application in-process through its routes: left out of `make test-unit`.
 pytestmark = pytest.mark.integration
 
 
-async def test_health() -> None:
-    async with client_for(None) as client:
+async def test_health(make_client: MakeClient) -> None:
+    async with make_client(None) as client:
         response = await client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
@@ -24,9 +24,9 @@ def _source_file() -> dict[str, Any]:
     return data
 
 
-async def test_subjects_follow_the_file_order_and_camel_case() -> None:
+async def test_subjects_follow_the_file_order_and_camel_case(make_client: MakeClient) -> None:
     source = _source_file()
-    async with client_for(None) as client:
+    async with make_client(None) as client:
         response = await client.get("/api/subjects")
     assert response.status_code == 200
     subjects = response.json()
@@ -40,8 +40,8 @@ async def test_subjects_follow_the_file_order_and_camel_case() -> None:
     assert without_2018 == [name for name, subject in source.items() if not subject["t2018"]]
 
 
-async def test_stats_2018_has_thirteen_rows_with_camel_case() -> None:
-    async with client_for(None) as client:
+async def test_stats_2018_has_thirteen_rows_with_camel_case(make_client: MakeClient) -> None:
+    async with make_client(None) as client:
         response = await client.get("/api/stats-2018")
     rows = response.json()
     assert len(rows) == 13
@@ -49,8 +49,8 @@ async def test_stats_2018_has_thirteen_rows_with_camel_case() -> None:
     assert {row["subject"] for row in rows} >= {"Matemática", "Língua Inglesa"}
 
 
-async def test_unknown_route_answers_problem_json_in_portuguese() -> None:
-    async with client_for(None) as client:
+async def test_unknown_route_answers_problem_json_in_portuguese(make_client: MakeClient) -> None:
+    async with make_client(None) as client:
         response = await client.get("/api/nao-existe")
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/problem+json"
@@ -58,8 +58,8 @@ async def test_unknown_route_answers_problem_json_in_portuguese() -> None:
     assert response.json()["title"] == "Não encontrado"
 
 
-async def test_wrong_method_answers_problem_json_in_portuguese() -> None:
-    async with client_for(None) as client:
+async def test_wrong_method_answers_problem_json_in_portuguese(make_client: MakeClient) -> None:
+    async with make_client(None) as client:
         response = await client.post("/health")
     assert response.status_code == 405
     assert response.json()["detail"] == "Método não permitido para esta rota."

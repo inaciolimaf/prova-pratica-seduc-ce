@@ -1,8 +1,8 @@
 """Settings from environment variables. Read once; `settings.cache_clear()` in tests.
 
-No secret has a default value. With `ENVIRONMENT=production` loading refuses a missing, short or
-example OpenRouter key before any port opens. In development without a key the panel endpoints
-answer 503 instead (the plan review and the evaluation prompt for another AI still work).
+No secret has a default value. With `ENVIRONMENT=production` loading refuses a missing, short or example
+OpenRouter key before any port opens. In development without a key the panel endpoints answer 503 instead (the
+plan review and the evaluation prompt for another AI still work).
 """
 
 from functools import lru_cache
@@ -24,6 +24,8 @@ MIN_KEY_LENGTH = 32
 
 #: The placeholder shipped in `.env.example`. Production refuses it. A test checks it matches the file.
 EXAMPLE_API_KEY = "sk-or-v1-replace-with-your-own-key-0000000000"
+#: The local compose database (its password is public: the compose file is versioned). Production refuses it.
+DEV_DATABASE_URL = "postgresql+asyncpg://ensaio:ensaio@localhost:5438/ensaio"
 
 
 class Settings(BaseSettings):
@@ -49,11 +51,27 @@ class Settings(BaseSettings):
     references_path: Path = DEFAULT_REFERENCES_PATH
     #: Where generated study guides and model lessons are kept (one JSON file per item, git-ignored).
     content_cache_path: Path = DEFAULT_CONTENT_CACHE_PATH
+    #: SQLAlchemy URL of Postgres (asyncpg). Production refuses the local compose default.
+    database_url: str = DEV_DATABASE_URL
+    #: `Secure` on the session cookie. None means: on in production, off elsewhere (plain http on localhost).
+    session_cookie_secure: bool | None = None
 
     @field_validator("data_path", "references_path", "content_cache_path")
     @classmethod
     def _relative_to_repo(cls, value: Path) -> Path:
         return value if value.is_absolute() else REPO_ROOT / value
+
+    @property
+    def secure_cookies(self) -> bool:
+        if self.session_cookie_secure is not None:
+            return self.session_cookie_secure
+        return self.environment == "production"
+
+    @model_validator(mode="after")
+    def _production_database(self) -> "Settings":
+        if self.environment == "production" and self.database_url == DEV_DATABASE_URL:
+            raise ValueError("DATABASE_URL is required when ENVIRONMENT=production (not the local default)")
+        return self
 
     @model_validator(mode="after")
     def _production_key(self) -> "Settings":

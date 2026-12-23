@@ -1,8 +1,20 @@
 import { useEffect, useRef } from "react";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { themeLabelFor, topicFromPath } from "../../lib/topicKeys";
+import { useAccount, UserMenu } from "../accounts";
 
 const APP_NAME = "Ensaio da Prova Prática SEDUC-CE";
+
+/** The screens of the accounts that have no tabs: the sign-in and the forced change show the brand only. */
+const BARE_PATHS: readonly string[] = ["/entrar", "/trocar-senha"];
+
+/** The document titles of the account screens (outside the tabs). */
+const ACCOUNT_TITLES: Record<string, string> = {
+  "/entrar": "Entrar",
+  "/trocar-senha": "Trocar senha",
+  "/conta": "Minha conta",
+  "/admin/usuarios": "Usuários",
+};
 
 /**
  * The tabs of the header: the starting path first, then the legacy four and "Treinos". The titles are the document
@@ -21,6 +33,8 @@ export const TABS = [
 export function titleFor(pathname: string): string {
   const tab = TABS.find((item) => item.to === pathname);
   if (tab) return `${tab.title} · ${APP_NAME}`;
+  const account = ACCOUNT_TITLES[pathname];
+  if (account) return `${account} · ${APP_NAME}`;
   const topic = topicFromPath(pathname);
   if (topic) return `${topic.subject} · ${themeLabelFor(topic.kind, topic.index)} · ${APP_NAME}`;
   return APP_NAME;
@@ -35,6 +49,8 @@ export function Shell() {
   const status = useRouterState({ select: (state) => state.status });
   const main = useRef<HTMLElement>(null);
   const focused = useRef<string | null>(null);
+  const bare = BARE_PATHS.includes(pathname);
+  const { data: account } = useAccount(pathname !== "/entrar");
 
   useEffect(() => {
     document.title = titleFor(pathname);
@@ -68,19 +84,26 @@ export function Shell() {
               Professor SEDUC-CE · CEV/UECE
             </small>
           </div>
-          <nav aria-label="Seções" className="ml-auto flex flex-wrap gap-1">
-            {TABS.map((tab) => (
-              <Link
-                key={tab.to}
-                to={tab.to}
-                activeOptions={{ exact: true }}
-                activeProps={{ "aria-current": "page", className: "bg-marker-soft text-marker" }}
-                className="rounded-full px-3 py-1.5 text-[0.92rem] font-bold text-muted no-underline hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
+          {account && !bare && (
+            <div className="ml-auto">
+              <UserMenu account={account} />
+            </div>
+          )}
+          {!bare && (
+            <nav aria-label="Seções" className="ml-auto flex flex-wrap gap-1">
+              {TABS.map((tab) => (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  activeOptions={{ exact: true }}
+                  activeProps={{ "aria-current": "page", className: "bg-marker-soft text-marker" }}
+                  className="rounded-full px-3 py-1.5 text-[0.92rem] font-bold text-muted no-underline hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  {tab.label}
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
       </header>
       <main

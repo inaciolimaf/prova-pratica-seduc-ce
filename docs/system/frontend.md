@@ -4,8 +4,8 @@ The web app is the whole product the candidate sees: six tabs (the starting path
 rehearsal, the drills, the history), in pt-BR, with the look of the legacy page. Spec of the training
 features: `specs/02-from-zero.md`. It is a Vite + React 19 + TypeScript strict single page
 app with Tailwind v4, TanStack Router (one lazy chunk per screen) and TanStack Query (only for the
-catalog). It has no login and no database: the candidate's drafts and history live in this browser's
-`localStorage`. Spec: `specs/01-architecture.md`, section "Frontend".
+catalog). It has a login (accounts, `specs/03-accounts.md`) and no database: the candidate's drafts and history live in
+this browser's `localStorage`, one copy per signed-in person. Spec: `specs/01-architecture.md`, section "Frontend".
 
 ## Where it is
 
@@ -15,6 +15,7 @@ catalog). It has no login and no database: the candidate's drafts and history li
 | `web/src/router.tsx` | The route paths (`ROUTE_PATHS`), `createAppRouter` (also used by the tests) |
 | `web/src/routes/*.tsx` | One file per screen, exporting `Screen`; `root.tsx` is the layout (`Shell`) |
 | `web/src/modules/shell/` | Header, tabs, route error and not-found screens |
+| `web/src/modules/accounts/` | The accounts: sign-in, forced password change, "Minha conta", the admin's "Usuários", the route guard (`guard.ts`), the header's user menu |
 | `web/src/modules/guide/` | "Como funciona": the rules of the exam, the roteiro, the plan, the barema, the 2018 statistics |
 | `web/src/modules/themes/` | "Temas": subject picker, the 2018 themes and the 2026 syllabus, "Ensaiar" |
 | `web/src/modules/rehearsal/` | "Simulado": the five-step rehearsal and its hook |
@@ -22,9 +23,9 @@ catalog). It has no login and no database: the candidate's drafts and history li
 | `web/src/modules/start/` | "Primeiros passos": the seven-step path with checks, and the static mini-lessons |
 | `web/src/modules/topics/` | The topic page (`/temas/$subject/$kind/$index`): the study guide and the model lesson, generated on demand |
 | `web/src/modules/drills/` | "Treinos": one part of the lesson at a time, with the clock, dictation and the panel's feedback |
-| `web/src/api/` | The HTTP client, the typed calls and the generated types (`types.ts`); `training.ts` holds the training calls (study, model lesson, plan coach, references, drills); the types come from `models.ts` |
+| `web/src/api/` | The HTTP client, the typed calls and the generated types (`types.ts`); `training.ts` holds the training calls (study, model lesson, plan coach, references, drills); the types come from `models.ts`; `accounts.ts` holds the session and admin calls, typed by `accounts-types.ts` (local names for the generated schemas) |
 | `web/src/components/` | Shared pieces: `States.tsx` (loading, empty, error, `QueryView`), `ui/` (Button, Card, Table, fields, Note, `ConfirmDialog`) |
-| `web/src/lib/` | Browser adapters and pure helpers: storage, store, handoff, topic keys, speech, voice, sound, download, scoring, formatting, fonts, screen |
+| `web/src/lib/` | Browser adapters and pure helpers: storage, store, handoff, topic keys, speech, voice, sound, download, scoring, formatting, fonts, screen; the accounts' pure rules and adapters: `web/src/lib/session.ts` (the safe `voltar`, the wait of a 429, which 401 sends to sign-in), `web/src/lib/password.ts` (the rule and the readable generator), `web/src/lib/clipboard.ts` (copy, with a fallback to select the text) |
 | `web/src/styles.css` | Design tokens (light and dark), fonts, the `dark` variant |
 | `web/tests/` | Vitest + Testing Library suites (see "Tests") |
 | `web/e2e/` | Playwright: flows, the routes smoke test, the 390 px check (see "Tests") |
@@ -41,6 +42,10 @@ catalog). It has no login and no database: the candidate's drafts and history li
 | `/simulado` | `web/src/routes/rehearsal.tsx` | `modules/rehearsal` (`RehearsalScreen`) | Simulado |
 | `/treinos` | `web/src/routes/drills.tsx` | `modules/drills` (`DrillsScreen`) | Treinos de fala |
 | `/historico` | `web/src/routes/history.tsx` | `modules/history` (`HistoryScreen`) | Seus ensaios |
+| `/entrar` (`?voltar=`) | `web/src/routes/login.tsx` | `modules/accounts` (`LoginScreen`) | Entrar (no tab; the only screen without a session) |
+| `/trocar-senha` | `web/src/routes/change-password.tsx` | `modules/accounts` (`ChangePasswordScreen`) | Troque sua senha (no tab; forced for a new or reset account) |
+| `/conta` | `web/src/routes/account.tsx` | `modules/accounts` (`AccountScreen`) | Minha conta (no tab; in the user menu) |
+| `/admin/usuarios` | `web/src/routes/admin-users.tsx` | `modules/accounts` (`AdminUsersScreen`) | Usuários (no tab; in the user menu, admins only) |
 
 The header tabs are `TABS` in `shell/Shell.tsx` (six, in that order); the row wraps on a narrow screen. The router
 (`web/src/router.tsx`) lists the concrete URLs in `ROUTE_PATHS` for the browser tests; the topic screen has a sample
@@ -161,8 +166,34 @@ try, and "Tentar de novo"; it is a `<section>` labelled by its title.
 (`when`, `subject`, `theme`, `score`, `pedagogical`, `specific`, `focus`). The list is capped at 50
 entries (`MAX_HISTORY`).
 
+### `accounts`
+`guard.ts` (`guardRoute`) runs as the root route's `beforeLoad`, before every screen. `/entrar` is the only path it lets
+through without a session. Any other path reads `GET /api/auth/me` (`ensureQueryData`, so the cached person answers at
+once): a 401 throws a redirect to `/entrar?voltar=<the page asked>`; `mustChangePassword` redirects to `/trocar-senha`
+before anything else (and `/trocar-senha` without the need goes to `/`). Once the person is known the guard sets the
+store's owner and adopts the old copy (see "localStorage schema").
+
+- `LoginScreen`: e-mail and password (`PasswordField`: show/hide, no hover). The messages come from `loginErrorMessage`
+  (`messages.tsx`): 401 "E-mail ou senha incorretos…", 403 "Esta conta está desativada…", 429 "Muitas tentativas. Espere
+  N minutos…" with the `Retry-After` of the answer (`waitText`). After success: the forced change if needed, else the
+  `voltar` when it is a path of this app (`safeReturnPath`), else `/`. The `voltar` of another site is refused.
+- `ChangePasswordScreen` and `AccountScreen` (`/conta`) share `PasswordChangeForm`: the current password, then the new one
+  twice (at least 8 characters, `checkPasswordChange`). Success clears the forced change in the cache.
+- `AdminUsersScreen`: for an administrator only (anyone else reads "sem permissão" and no list is asked). `UsersTable`
+  shows name, e-mail, type, state and last sign-in; each row has "Redefinir senha" (a panel with the new initial password),
+  "Desativar"/"Reativar" and "Tornar administrador"/"Tornar usuário". The admin's own row cannot be deactivated or demoted:
+  the buttons are disabled and the row says why (`selfLockReason`). "Novo usuário" (`NewUserForm`) takes name, e-mail,
+  the initial password and the type. "Gerar senha" (`generatePassword`, readable: no 0, o, 1, l, i) fills a password to copy
+  (`copyText`) and send; the person changes it at the first sign-in.
+- `UserMenu` (in the header): the name, with "Minha conta", "Usuários" (admins only) and "Sair" (the server ends the
+  session, the cache is cleared, then `/entrar`). Escape closes it and gives the focus back to the name.
+- Rules of the forms as pure functions: `rules.ts` (`checkNewUser`, `isOwnRow`, `selfLockReason`) and
+  `PasswordChangeForm.tsx` (`checkPasswordChange`).
+
 ### `shell`
-`Shell` (header, tabs, `<Outlet/>`), `Errors.tsx` (`RouteError`, `NotFound`). The document title comes from `titleFor`:
+`Shell` (header, tabs, `<Outlet/>`), `Errors.tsx` (`RouteError`, `NotFound`). On `/entrar` and `/trocar-senha` the header
+shows the brand only (no tabs); with a person signed in it shows the `UserMenu`. The document titles of the account screens
+are in `ACCOUNT_TITLES`. The document title comes from `titleFor`:
 the tab's title, or for a topic page "Subject · Tema 1 (2018) · app name". A route change waits until the router is
 idle (the screen is lazy), then moves the focus to the screen's `h1` (the main region when there is none).
 
@@ -193,7 +224,11 @@ that; it is a convention checked by review.
 
 One key holds everything the candidate typed or saved:
 
-- **Key:** `ensaio-seduc-ce`; **version:** `1` (`STORE_KEY`, `STORE_VERSION` in `store.ts`).
+- **Key:** `ensaio-seduc-ce:<userId>`, one per signed-in person; **version:** `1` (`STORE_KEY`, `STORE_VERSION`,
+  `storeKeyFor` in `store.ts`). The guard sets the owner (`openStoreFor`); with no owner (signed out) `loadState` returns
+  the fresh state and `saveState` writes nothing, so two people on the same computer never share a draft.
+- **Adoption, once:** the old un-namespaced key `ensaio-seduc-ce` (written before accounts) is moved to the first
+  signed-in person's key when that key is empty, and removed either way (`storage.adopt`). A second person starts fresh.
 - **Envelope:** `{ "version": 1, "data": <RehearsalState> }`.
 - **`RehearsalState`:** `subject` (string), `themeLabel`, `theme`, `cut` (strings), `plan` (the five plan
   strings), `transcript` (string), `questions` (`[{ who, question, answer }]`), `showTimer` and `beep15`
@@ -232,6 +267,14 @@ that old copy is not imported (see "Points of attention").
 
 ## API client (`web/src/api/`)
 
+- **Every call** (`client.ts`, `send`) sends `credentials: "include"` and the header `X-Requested-With: ensaio`, which the
+  API checks on state-changing calls. A 401 from any call except `/api/auth/me`, `/api/auth/login` and
+  `/api/auth/password` (their 401 is part of the flow) sends the person to `loginUrl(<current path>)`, unless they are
+  already on `/entrar`. The navigation is replaceable (`setUnauthorizedHandler`), so the tests do not navigate.
+  A 429 keeps its `Retry-After` in `ApiError.retryAfter`.
+- `accounts.ts`: `fetchMe`, `login`, `logout`, `changePassword`, `fetchAdminUsers`, `createUser`, `updateUser`,
+  `resetPassword`, and the query keys `accountKeys`. The shapes are in `accounts-types.ts`: only local names
+  for the generated schemas of `types.ts` (a user id is a number).
 - `client.ts`: `requestJson` (JSON in and out; a non-2xx answer throws `ApiError` with the status, the problem's
   `detail` and its `kind`, the problem's `type` when it is not `about:blank`, e.g. `not-generated`), `requestStream` (reads the text stream and calls `onText` with the whole text so far),
   `errorMessage` (the message shown to the candidate: the API's `detail`, else a default for 429, 502 and 503,
@@ -272,20 +315,34 @@ in both themes.
 
 ## Tests
 
-- **Unit and component (Vitest, jsdom):** 36 files under `web/tests/` (`lib/`, `rehearsal/`, `modules/`, `start/`, `topics/`, `drills/`,
-  `components/`, `api/`, `router.test.ts`). `web/tests/helpers/screen.tsx` (`renderScreen`) renders a screen through the real
+- **Unit and component (Vitest, jsdom):** 44 files under `web/tests/` (`lib/`, `rehearsal/`, `modules/`, `start/`, `topics/`, `drills/`,
+  `components/`, `api/`, `accounts/`, `router.test.ts`). `helpers/api.ts` answers `GET /api/auth/me` with an ordinary signed-in
+  person by default (`ACCOUNT` in `helpers/data.ts`); a test of an admin passes `ADMIN_ACCOUNT`. `setup.ts` sets the store's
+  owner for every test. `web/tests/helpers/screen.tsx` (`renderScreen`) renders a screen through the real
   `createAppRouter` with an in-memory history; `web/tests/helpers/api.ts` (`fakeApi`) answers the API calls. The
   speech tests run against a fake recogniser; `voice.ts` and `sound.ts` have no test file. `vite.config.ts` runs them in threads, with
   coverage floors of 60% (lines, statements, functions, branches) over `src/`, excluding `web/src/api/types.ts`,
   `main.tsx` and `.d.ts` files.
 - **E2E (Playwright):** `web/e2e/`. `routes.spec.ts` checks that every route of the router answers, in both themes, and runs axe on it (serious and critical failures fail); `mobile.spec.ts`
-  checks that no screen scrolls sideways at 390 × 844; `flows/plan.spec.ts` drives the plan flow; `flows/topic.spec.ts` opens a topic, generates its study guide, and checks that the marked tab's text is not its background, in light and dark (the API is
+  checks that no screen scrolls sideways at 390 × 844, and that the header with the user menu fits; `flows/login.spec.ts` drives
+  sign-in (a page asked without a session returns to it, a wrong password, sign-out, the forced change); `flows/plan.spec.ts` drives the plan flow; `flows/topic.spec.ts` opens a topic, generates its study guide, and checks that the marked tab's text is not its background, in light and dark (the API is
   mocked with `page.route`; the `not-generated` answer comes from `api-mock.ts`). The API is mocked
   per test with `page.route` (`e2e/api-mock.ts`), so the browser tests need no backend and no model. The
   Playwright config builds and serves the app on port 4173; `make e2e` also starts the real API on 8773 and
   waits for `/health`.
 
 Guarantees with the test that checks each one:
+
+- **Without a session, every screen but `/entrar` goes to sign-in, and comes back to the page asked.** `web/tests/accounts/guard.test.tsx`, "sem sessão, qualquer tela manda para entrar, com a página de volta"; `web/e2e/flows/login.spec.ts`, "sem sessão, entra e volta à página pedida".
+- **A forced password change comes before any screen.** `web/tests/accounts/guard.test.tsx`, "com troca obrigatória, toda tela vai para trocar a senha"; `web/e2e/flows/login.spec.ts`, "troca obrigatória".
+- **The `voltar` is a path of this app only (no open redirect).** `web/tests/lib/session.test.ts`, "recusa outro site, com ou sem protocolo (open redirect)"; `web/tests/accounts/login.test.tsx`, "uma página de volta de outro site é ignorada".
+- **Sign-in messages: wrong password, rate limit with the wait, inactive account.** `web/tests/accounts/login.test.tsx`, "senha errada…", "muitas tentativas (429)…", "conta desativada…".
+- **Every call sends the session cookie and the CSRF header; a 401 sends to sign-in, except the flow's own 401.** `web/tests/api/session.test.ts`, "cada chamada leva a sessão e o cabeçalho de CSRF" and "401 leva para entrar, com a página de volta".
+- **The password is at least 8 characters, and the new one is typed twice.** `web/tests/accounts/password.test.tsx`, "a senha nova tem pelo menos 8 caracteres" and "as duas vezes da senha nova precisam ser iguais"; `web/tests/lib/password.test.ts`.
+- **A generated password is readable (no 0, o, 1, l, i) and passes the rule.** `web/tests/lib/password.test.ts`, "não tem 0, o, 1, l nem i".
+- **Only an administrator sees the users list and the "Usuários" entry.** `web/tests/accounts/admin.test.tsx`, "quem não é administrador vê 'sem permissão'…" and "no menu da conta, quem não é administrador não vê 'Usuários'".
+- **An administrator cannot deactivate or demote his own account.** `web/tests/accounts/admin.test.tsx`, "a própria linha: não pode desativar nem rebaixar, e diz por quê".
+- **Two people on the same browser never share a draft; the old copy is adopted once.** `web/tests/lib/store-account.test.ts`, "duas pessoas no mesmo navegador não misturam rascunhos" and "a cópia antiga some depois da adoção".
 
 - **The lesson ends by itself at 20 minutes, with the alarm.** `web/tests/rehearsal/hooks.test.tsx` ("termina sozinho aos 20 minutos, com alarme").
 - **The lesson clock is hidden by default, as in the exam.** `web/tests/rehearsal/timer.test.ts` ("durante a aula sem o cronômetro: escondido, como na prova").
@@ -360,8 +417,13 @@ settings or by the tests named. A rule without a guarantee is not written here.
 
 ## Points of attention
 
-- **The legacy stored copy is not imported.** The key `ensaio-seduc-ce-v1` of the legacy page is not read; a
-  candidate who used the old page starts with an empty history in the new app.
+- **The legacy stored copy is adopted by the first sign-in on the browser**, from the key `ensaio-seduc-ce` written by
+  the app before accounts (see "localStorage schema"). The key `ensaio-seduc-ce-v1` of the legacy page is still not read:
+  a candidate who used that old page starts with an empty history in the new app.
+- **An inactive account signs in like a wrong password.** The backend answers the same 401 for both (no hint that the
+  e-mail exists), so the 403 message of `messages.tsx` ("conta desativada") is never shown today.
+- **The forced change asks for the current password too.** The spec names the new password twice; the endpoint takes
+  the current one as well (`POST /api/auth/password`), so the form has three fields.
 - **AEE has no 2018 themes** and no 2018 statistics row; the screens show the 2026 syllabus only.
 - **A reload keeps the result but not the clocks.** The last evaluation is kept in the copy (`lastEvaluation`),
   so the result stays on the screen. The lesson clock and the 5-minute questioning clock are not restored: after

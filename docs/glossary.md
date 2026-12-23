@@ -38,3 +38,13 @@ Product terms (Portuguese, what the user reads) → names in code (English).
 | Primeiros passos | starting path (frontend only: `/comecar`) | the ordered first steps of someone who never taught |
 | Referências curadas | curated references (`data/references.json`, `ReferenceDto`) | the only citations the generated material may use: an id and its citation |
 | Tema (de 2018 ou do programa de 2026) | topic (`TopicDto`: `subject`, `kind`, `index`) | one theme or syllabus topic, addressed by its list and position |
+| Entrar (entrada) | sign in (`auth` module, `POST /api/auth/login`, `LoginBody`) | e-mail and password; the session starts here |
+| Sair | sign out (`POST /api/auth/logout`) | ends this device's session on the server |
+| Usuário | user (`User`, `Role.USER`) | a person who uses the app; created by the administrator |
+| Administrador | administrator (`Role.ADMIN`, `admin_routes`) | registers the users and resets their passwords; signs in like any user |
+| Conta | account (`users` table, `accounts` module) | the record of a user: name, e-mail, role, activity |
+| Sessão | session (`sessions` table, cookie `ensaio_session`) | a signed-in device; expires 30 days after its last use |
+| Trocar senha | forced password change (`must_change_password`, screen `/trocar-senha`) | the first thing a user does after a new account or a reset |
+| Conta da usuária / Conta (página) | account page (`/conta`) | where the user changes his own password |
+| Muitas tentativas | attempt limit (`auth/too-many-attempts`, 429 with `Retry-After`) | five wrong passwords for one e-mail from one address block it for 15 minutes |
+| Usuários (tela do administrador) | admin users screen (`/admin/usuarios`) | list, create, deactivate, change role, reset the password |

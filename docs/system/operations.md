@@ -12,6 +12,11 @@ deployment steps are in `docs/deploy-coolify.md`. Spec: `specs/01-architecture.m
 | `api/core/main.py` | The application factory `create_app`, the lifespan, the routers. Nothing is built at import, so tests build their own app with isolated settings. |
 | `api/core/asgi.py` | The served instance: `app = create_app()`. Entry point for uvicorn and the Docker image (`api.core.asgi:app`). |
 | `api/core/config.py` | `Settings` (pydantic-settings), `settings()` read once |
+| `api/core/db.py` | Engine, session factory, `DbSession` (the unit of work), `transaction`, `CONNECTION_LIMITS`; see `auth.md` |
+| `api/core/clock.py` | `now()`: the one clock of the application (tests move it) |
+| `api/cli.py` | `python -m api.cli create-admin`: the first administrator; see `auth.md` |
+| `migrations/`, `alembic.ini` | Alembic: `env.py` (async, reads `DATABASE_URL`), `versions/` (`0001_accounts`) |
+| `docker/entrypoint-api.sh` | The api image's entrypoint: `alembic upgrade head` when `MIGRATE_ON_START=true`, then the server |
 | `api/infra/cache/` | The generated-content cache: `ContentCache` (JSON files written, flushed and renamed, one generation per key) and `content_key`; see `study.md` |
 | `api/infra/llm/` | The model client, the shared `ask_json` (`ask.py`) and the lenient readers of the answers (`json_answer.py`); see `panel.md` and `study.md` |
 | `api/infra/llm/json_answer.py` | `find_json` and the tolerant field types of the model's answers (shared by the panel, the study module and the coach) |
@@ -27,7 +32,7 @@ deployment steps are in `docs/deploy-coolify.md`. Spec: `specs/01-architecture.m
 | `docker/api.Dockerfile` | Image of the API |
 | `docker/web.Dockerfile` | Image of the frontend: a Vite build served by Caddy |
 | `docker/Caddyfile` | Caddy: static files, `/api/*` and `/health` proxied to `api:8000` |
-| `docker-compose.yml` | Local stack: api on 8771, web on 8772 |
+| `docker-compose.yml` | Local stack: db (Postgres 17, host port 5438), api on 8771 (migrated on start), web on 8772 |
 | `docker-compose-coolify.yml` | Production stack for Coolify (see its header for what differs) |
 | `.dockerignore`, `.gitignore` | What stays out of the images and out of git |
 | `.env.example` | The variables, commented by section. Copy to `.env` (not versioned). |
@@ -52,10 +57,13 @@ variables are matched case-insensitively. A `.env` file in the working directory
 | `DATA_PATH` | `data/themes-and-syllabus.json` | no | The subjects file; a relative path starts at the repository root |
 | `REFERENCES_PATH` | `data/references.json` | no | The curated references the generated study material cites (same rule) |
 | `CONTENT_CACHE_PATH` | `var/content-cache` | no | Where the generated study guides and model lessons are kept, one JSON file each (same rule; git-ignored) |
+| `DATABASE_URL` | `postgresql+asyncpg://ensaio:ensaio@localhost:5438/ensaio` | no (in production: required) | Postgres 17 through asyncpg. Production refuses the local default; see `auth.md` |
+| `SESSION_COOKIE_SECURE` | unset: `true` in production, `false` elsewhere | no | The `Secure` attribute of the session cookie |
 
 **No secret has a default value.** With `ENVIRONMENT=production` the process refuses to start (before any
 port opens) when the key is missing, shorter than 32 characters, or equal to the placeholder of
-`.env.example` (`sk-or-v1-replace-with-your-own-key-0000000000`). The checks are in
+`.env.example` (`sk-or-v1-replace-with-your-own-key-0000000000`). It also refuses a `DATABASE_URL` equal to the
+local compose default (`Settings._production_database`). The checks are in
 `Settings._production_key`. They are tested in `tests/unit/test_settings.py` (`test_production_refuses_missing_key`,
 `test_production_refuses_short_key`, `test_production_refuses_the_example_placeholder`, `test_production_accepts_a_real_key`).
 
@@ -67,6 +75,8 @@ Variables outside the application, read by the tooling and the containers:
 | `WEB_PORT` | `Makefile` (`dev-web`), `docker-compose.yml` | `8772` | Port of the web app on the host |
 | `E2E_PORT` | `Makefile` (`e2e`) | `8773` | Port of the API started for the browser tests |
 | `API_URL` | `Makefile`, `web/vite.config.ts` | `http://localhost:$(API_PORT)` | Where Vite proxies `/api` and `/health` |
+| `DB_PORT` | `Makefile`, `docker-compose.yml` | `5438` | Host port of the local Postgres (5434–5437 belong to other projects on this machine) |
+| `TEST_DATABASE_URL` | `tests/integration/conftest.py`, `Makefile` (`test-back`), CI | `postgresql+asyncpg://ensaio:ensaio@localhost:5438/ensaio_test` | The test database. Without it, or when it does not answer, the database tests **skip** with a reason |
 | `PLAYWRIGHT_WORKERS` | `web/playwright.config.ts` | `3` | Browser workers |
 | `TZ` | compose files | `America/Fortaleza` | Time zone of the containers |
 | `SERVICE_FQDN_WEB_80` | Coolify (not typed by hand) | none | The domain of `web`, written by Coolify |
@@ -79,10 +89,13 @@ editing the files.
 - **Application** (`api/core/main.py`): `create_app` builds the FastAPI app with the title "Ensaio da
   Prova Prática", the docs at `/api/docs` and the OpenAPI at `/api/openapi.json` (no ReDoc). It loads the
   catalog into `app.state.subjects`, builds the model client into `app.state.llm` (`None` without a key),
-  registers the error handlers, and includes `health.router` and every router of `ROUTERS` (the catalog's
-  and the panel's). A module adds its routes to its own router; `main` only lists them.
+  registers the error handlers, and mounts the routers in two lists: `PUBLIC_ROUTERS` (health, sign-in) and
+  `PROTECTED_ROUTERS` (catalog, panel, study, coach), each protected router behind `require_session`; the account
+  and admin routers of `auth` carry their own dependencies. A new router goes into `PROTECTED_ROUTERS`, or the
+  protection test fails. The docs routes exist outside production only (`dev_docs`). See `auth.md`.
 - **Lifespan:** configures the log with the environment, logs `api.starting` (with whether the model is
-  configured) and `api.stopped`.
+  configured), closes the database pool on shutdown (`api.core.db.close`) and logs `api.stopped`. The application
+  does not connect to the database at start: the engine connects on the first request.
 - **Health:** `GET /health` answers `{ "status": "ok" }` with no dependency. The containers and the proxy
   use it.
 - **Errors** (`api/core/errors.py`): every error is `application/problem+json` (RFC 9457) with `type`,
@@ -128,7 +141,10 @@ web/node_modules, web/dist and the frontend's build and test outputs out of the 
 
 `docker-compose.yml` (local):
 
-- `api`: built from `docker/api.Dockerfile`, port `${API_PORT:-8771}` → 8000, healthcheck on `/health`
+- `db`: `postgres:17-alpine`, user, password and database `ensaio` (local values; the file is versioned), port
+  `${DB_PORT:-5438}` → 5432, volume `db-data`, `pg_isready` healthcheck every 2 s.
+- `api`: built from `docker/api.Dockerfile`, starts after `db` is healthy, `DATABASE_URL` pointing at `db`,
+  `MIGRATE_ON_START=true`, port `${API_PORT:-8771}` → 8000, healthcheck on `/health`
   (10 s interval, 10 retries, 20 s start period), `restart: unless-stopped`. Its environment comes from the
   `x-api-env` block: `ENVIRONMENT` (default development), `OPENROUTER_API_KEY` (default empty), `LLM_MODEL`,
   `LLM_PROVIDER`, `TZ`.
@@ -146,7 +162,10 @@ web/node_modules, web/dist and the frontend's build and test outputs out of the 
 4. `ENVIRONMENT` is fixed to `production`.
 5. `restart: unless-stopped` on both services.
 6. `start_period` on the healthchecks (40 s for `api`, 15 s for `web`).
-7. `web` starts only when `api` is healthy.
+7. `web` starts only when `api` is healthy; `api` starts only when `db` is healthy.
+0. A `db` service (Postgres 17, named volume `db-data`) whose password is Coolify's magic variable
+   `${SERVICE_PASSWORD_POSTGRES}`; `api` builds its `DATABASE_URL` from the same variable and runs the migrations on
+   start. The first deploy needs no variable typed by hand.
 8. The same `api-cache` volume, kept across deploys.
 
 Local `make up` / `make down` / `make logs` use the local file.
@@ -167,10 +186,12 @@ Local `make up` / `make down` / `make logs` use the local file.
 | `web-types` | `openapi`, then regenerates `web/src/api/types.ts` |
 | `types-check` | Fails when `types.ts` is out of date with the backend |
 | `docs` | `tools.docs_coverage` (see below) |
-| `test` | `test-back` (`pytest --cov`, 180 s timeout) and `test-web` (`vitest run --coverage`, 180 s timeout) |
+| `db`, `db-test` | `docker compose up -d --wait db` (host port 5438); `db-test` creates the database `ensaio_test` (idempotent) |
+| `migrate`, `admin` | `alembic upgrade head`; `admin EMAIL=… NAME=…` runs `python -m api.cli create-admin` (the password is typed twice) |
+| `test` | `test-back` (`pytest --cov`, 180 s timeout; needs `make db` and `make db-test`) and `test-web` (`vitest run --coverage`, 180 s timeout) |
 | `e2e` | Starts the API on `E2E_PORT` (8773), waits up to 60 s for `/health`, runs Playwright against the build; stops the API on exit |
 | `build` | Typecheck and `vite build` of the frontend |
-| `up`, `down`, `logs` | Local compose: build and start, stop, follow the logs |
+| `up`, `down`, `logs` | Local compose: build and start (waits for the healthchecks), stop, follow the logs |
 | `check` | Everything CI runs, in one command: `lint types types-check docs test build e2e` |
 
 `make help` prints the list from the `## ` comments in the Makefile.
@@ -183,13 +204,15 @@ Local `make up` / `make down` / `make logs` use the local file.
 - **Function size** (`tools/function_size.py`, `[tool.function-size]`): 30 useful lines per function, 300 per
   file, in `api`, `tests` and `tools`.
 - **Import boundaries** (import-linter, `[[tool.importlinter.contracts]]`): the layers `api.modules` →
-  `api.infra` → `api.core`; the modules `catalog` and `panel` do not import each other; `study`, `coach` and
-  `panel` are imported only through their `__init__.py` (other code, and `api.core.main`); the coach may import
+  `api.infra` → `api.core`; the modules `catalog` and `panel` do not import each other; `study`, `coach`, `panel` and
+  `auth` are imported only through their `__init__.py` (other code, `api.core.main` and `api.cli`); the coach may import
   the panel's public interface (`LessonContext`, `lesson_context`), the one allowed edge between domain modules.
   `api.core.main` is the composition root and may import every module, `api.infra.llm` and `api.infra.cache`.
 - **mypy:** `strict`, `warn_unreachable`, the pydantic plugin, over `api`, `tests` and `tools`.
 - **pytest:** `asyncio_mode = "auto"`; a `DeprecationWarning` raised from `api` is an error.
-- **Coverage:** source `api`; `fail_under = 99` (the floor, rounded down from the measured total).
+- **Coverage:** source `api`; `fail_under = 99` (the floor, rounded down from the measured total). Run with
+  `COVERAGE_CORE=sysmon` (the Makefile exports it): the default tracer loses the lines that run inside SQLAlchemy's
+  greenlets and reports code as uncovered that the tests run.
 - **Docs coverage** (`[tool.docs-coverage]`): `docs = "docs/system"`; `require` lists the backend core files,
   the infra packages and their `llm` files, the API modules, the frontend routes, the frontend screen
   modules and the browser adapters; `roots` lists the folders whose paths the docs may cite.
@@ -211,15 +234,16 @@ Globs, `<placeholders>`, `...` and snippets with spaces are not paths and are no
 
 ## CI (`.github/workflows/ci.yml`)
 
-Runs on pushes to `main` and on pull requests. Node 24, `uv` through `astral-sh/setup-uv`. Four jobs run
-side by side, each with a six-minute timeout:
+Runs on pushes to `main` and on pull requests. Node 24, `uv` through `astral-sh/setup-uv`. Five jobs run
+side by side, each with a six-minute timeout (`mutation` twelve):
 
 | Job | Steps |
 |---|---|
 | `check` | `make install`, `make lint`, `make types`, `make types-check`, `make docs`, `make build` |
-| `back` | `make install-back`, `make test-back` |
+| `back` | `make install-back`, `make test-back`; a Postgres 17 service (tmpfs, healthcheck every 2 s), `TEST_DATABASE_URL` set to it |
+| `mutation` | `make install-back`, `make mutation MUTATION_BASE=…`; the same Postgres service |
 | `web` | `make install-web`, `make test-web` |
-| `e2e` | `make install`, `make e2e` (Playwright runs the runner image's Google Chrome, `channel: "chrome"` when `CI` is set, so no browser download) |
+| `e2e` | `make install`, `make e2e` (Playwright runs the runner image's Google Chrome, `channel: "chrome"` when `CI` is set, so no browser download). No database: the API it starts answers `/health`, and every browser test mocks `/api` |
 | `gate` | Needs the four jobs. Fails when any of them failed or was cancelled, and when the run took more than 180 s (read from the run's start time through the GitHub API). |
 
 The steps are Makefile targets; the workflow has no step that the Makefile does not run.
@@ -229,14 +253,15 @@ The steps are Makefile targets; the workflow has no step that the Makefile does 
 Deployment is manual and prepared, never run by the repository. The production stack is
 `docker-compose-coolify.yml` on Coolify; the step-by-step is `docs/deploy-coolify.md`.
 
-Variables that the server (Coolify's Environment Variables tab) must have: `OPENROUTER_API_KEY` (required);
-`LLM_MODEL` and `LLM_PROVIDER` (optional, the compose defaults apply). `REFERENCES_PATH` and `CONTENT_CACHE_PATH`
-keep their defaults (the image's `data/references.json` and the `api-cache` volume). `ENVIRONMENT`, `DATA_PATH` and the
-ports are fixed by the compose file and must not be set there. A variable set on the server is never
+Variables that the server (Coolify's Environment Variables tab) must have: `OPENROUTER_API_KEY` (required, the only
+one). `LLM_MODEL` and `LLM_PROVIDER` (optional, the compose defaults apply). `REFERENCES_PATH` and `CONTENT_CACHE_PATH`
+keep their defaults (the image's `data/references.json` and the `api-cache` volume). `ENVIRONMENT`, `DATA_PATH`,
+`DATABASE_URL` (built from Coolify's generated `SERVICE_PASSWORD_POSTGRES`), `MIGRATE_ON_START` and the ports are
+fixed by the compose file and must not be set there. A variable set on the server is never
 renamed or removed (the project's operations rule).
 
-There is no database. The one volume is the generated-content cache: `api-cache` (a named volume mounted at
-`/app/var/content-cache` in both compose files). Losing it only means that the study guides and model lessons
+The database is Postgres 17 (service `db`, named volume `db-data`, the accounts; see `auth.md`). The other volume is
+the generated-content cache: `api-cache` (a named volume mounted at `/app/var/content-cache` in both compose files). Losing it only means that the study guides and model lessons
 are generated again on the next request. The API image creates that directory owned by the app user (uid
 10001), so the process can write there without privileges.
 
@@ -245,6 +270,10 @@ are generated again on the next request. The API image creates that directory ow
 - **`api.core.asgi` builds the app on import.** `uvicorn api.core.asgi:app` reads the settings and the subjects
   file at start: a bad production key or a broken subjects file stops it before any port opens.
 
+- **Tests need Postgres.** `make test-back` skips the database tests with a reason when `TEST_DATABASE_URL` is not
+  set or does not answer: start the database with `make db` and create the test database with `make db-test`.
+  `make test-unit` needs no database. CI always has the service, so a skip there would be a failure in disguise:
+  the count of skipped tests must be zero.
 - **Mutation testing.** `make mutation` mutates the functions changed against `MUTATION_BASE` (default
   `origin/main`; use `MUTATION_BASE=HEAD` locally before the first push) and `make mutation-all` the whole scope
   (the panel's evaluation and questions parsing, `api/infra/llm/json_answer.py`, the drills' answers, the study

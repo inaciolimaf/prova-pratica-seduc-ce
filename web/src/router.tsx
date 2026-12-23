@@ -20,7 +20,14 @@ export const ROUTE_PATHS = [
   "/simulado",
   "/treinos",
   "/historico",
+  "/entrar",
+  "/trocar-senha",
+  "/conta",
+  "/admin/usuarios",
 ] as const;
+
+/** The screens of the accounts: outside the tabs, and the only ones a person sees without a session (`/entrar`). */
+export const ACCOUNT_PATHS = ["/entrar", "/trocar-senha", "/conta", "/admin/usuarios"] as const;
 
 /** The topic screen's tab: "estudo" (the study guide) or "aula" (the model lesson). */
 export type TopicView = "estudo" | "aula";
@@ -33,6 +40,13 @@ const topicRoute = createRoute({
   }),
 });
 
+const loginRoute = createRoute({
+  ...parent,
+  path: "/entrar",
+  validateSearch: (search: Record<string, unknown>): { voltar?: string } =>
+    typeof search.voltar === "string" ? { voltar: search.voltar } : {},
+});
+
 export const ROUTES = [
   page("/comecar").lazy(() => import("./routes/start").then((m) => m.Screen)),
   page("/").lazy(() => import("./routes/guide").then((m) => m.Screen)),
@@ -41,6 +55,10 @@ export const ROUTES = [
   page("/simulado").lazy(() => import("./routes/rehearsal").then((m) => m.Screen)),
   page("/treinos").lazy(() => import("./routes/drills").then((m) => m.Screen)),
   page("/historico").lazy(() => import("./routes/history").then((m) => m.Screen)),
+  loginRoute.lazy(() => import("./routes/login").then((m) => m.Screen)),
+  page("/trocar-senha").lazy(() => import("./routes/change-password").then((m) => m.Screen)),
+  page("/conta").lazy(() => import("./routes/account").then((m) => m.Screen)),
+  page("/admin/usuarios").lazy(() => import("./routes/admin-users").then((m) => m.Screen)),
 ];
 
 export const routeTree = rootRoute.addChildren(ROUTES);
@@ -52,6 +70,8 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
     history,
     context: { queryClient },
     defaultPreload: "intent",
+    // The guard's check and a lazy screen show the loading screen at once, not after a second.
+    defaultPendingMs: 0,
     notFoundMode: "root",
     defaultErrorComponent: RouteError,
     defaultPendingComponent: () => <Loading />,

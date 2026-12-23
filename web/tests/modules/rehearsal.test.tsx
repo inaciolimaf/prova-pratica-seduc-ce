@@ -125,7 +125,7 @@ describe("Simulado: arguição e avaliação", () => {
     expect(screen.getByText("Pedagogo")).toBeInTheDocument();
     expect(screen.getByLabelText("Resposta à pergunta 2")).toBeInTheDocument();
     expect(screen.getByText(/Arguição: 05:00/)).toBeInTheDocument();
-    expect(mounted.api.calls()).toHaveLength(2);
+    expect(mounted.api.calls().filter((call) => !call.path.startsWith("/api/auth/"))).toHaveLength(2);
   });
 
   it("sem transcrição suficiente, receber perguntas fica desabilitado", async () => {

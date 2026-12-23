@@ -1,5 +1,11 @@
 # Prova Prática (SEDUC-CE rehearsal) — main commands. `make` with no target lists the commands.
 
+# The database of the compose stack (host port 5438; other projects on this machine use 5434-5437) and the one the
+# tests use. CI sets TEST_DATABASE_URL to its own Postgres service.
+DB_PORT ?= 5438
+TEST_DATABASE_URL ?= postgresql+asyncpg://ensaio:ensaio@localhost:$(DB_PORT)/ensaio_test
+# The coverage tracer of Python 3.12: the default one loses the lines run inside SQLAlchemy's greenlets.
+export COVERAGE_CORE := sysmon
 API_PORT ?= 8771
 WEB_PORT ?= 8772
 # The API started by `make e2e`: its own port, so it does not clash with `make dev-api` on API_PORT.
@@ -7,7 +13,7 @@ E2E_PORT ?= 8773
 API_URL ?= http://localhost:$(API_PORT)
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-back install-web e2e-browsers dev-api dev-web \
+.PHONY: help install install-back install-web e2e-browsers db db-test migrate admin dev-api dev-web \
 	lint lint-back lint-web types types-back types-web openapi web-types types-check \
 	test test-back test-unit test-web e2e golden-update mutation mutation-all docs build check up down logs
 
@@ -29,6 +35,21 @@ e2e-browsers: ## Install the Chromium that Playwright uses (once per machine)
 	cd web && npx playwright install --with-deps chromium
 
 # --- Development ------------------------------------------------------------
+
+# --- Database and accounts --------------------------------------------------
+
+db: ## Start the local Postgres (compose service db, host port 5438) and wait until it answers
+	docker compose up -d --wait db
+
+db-test: db ## Create the test database ensaio_test on the compose Postgres (idempotent)
+	docker compose exec -T db psql -U ensaio -d ensaio -tAc "SELECT 1 FROM pg_database WHERE datname = 'ensaio_test'" | grep -q 1 || \
+		docker compose exec -T db psql -U ensaio -d ensaio -c "CREATE DATABASE ensaio_test OWNER ensaio"
+
+migrate: ## Apply the migrations to DATABASE_URL (alembic upgrade head); the api image does it on start too
+	uv run alembic upgrade head
+
+admin: ## Create an administrator: make admin EMAIL=dona@example.com NAME="Dona" (the password is typed twice)
+	uv run python -m api.cli create-admin --email "$(EMAIL)" --name "$(NAME)"
 
 dev-api: ## API with reload on port 8771 (API_PORT); docs at /api/docs
 	uv run uvicorn api.core.asgi:app --reload --port $(API_PORT)
@@ -78,10 +99,10 @@ docs: ## Check that docs/system/ cites every module and that nothing cited is go
 
 test: test-back test-web ## Backend and frontend test suites with coverage floors
 
-test-back: ## pytest with coverage (floor: fail_under in pyproject.toml)
-	timeout 180 uv run pytest -q --cov
+test-back: ## pytest with coverage (floor: fail_under in pyproject.toml); needs the test database (make db, make db-test)
+	TEST_DATABASE_URL=$(TEST_DATABASE_URL) timeout 180 uv run pytest -q --cov
 
-test-unit: ## Backend unit tests only, no in-process app (about a second): fast feedback while coding
+test-unit: ## Backend unit tests only, no database, no in-process app (about a second): fast feedback while coding
 	timeout 180 uv run pytest -q -m "not integration"
 
 golden-update: ## Rewrite the golden prompt snapshots from the builders: read the diff before committing
@@ -101,6 +122,7 @@ mutation-all: ## Mutation testing on every file of [tool.mutation].paths; surviv
 test-web: ## Vitest with coverage (floors: web/vite.config.ts)
 	cd web && timeout 180 npm test -- --coverage
 
+# The API started here needs no database: it connects on the first request, and every browser test mocks /api.
 e2e: install-back ## Playwright against the build; starts the API on port 8773 and waits for /health
 	mkdir -p web/test-results
 	@set -e; \
@@ -120,8 +142,8 @@ e2e: install-back ## Playwright against the build; starts the API on port 8773 a
 build: ## Production build of the frontend (typecheck + vite build)
 	cd web && npm run build
 
-up: ## Build and start api and web with docker compose (web on port 8772)
-	docker compose up -d --build
+up: ## Build and start db, api (migrated on start) and web with docker compose (web on port 8772)
+	docker compose up -d --build --wait
 
 down: ## Stop the compose containers
 	docker compose down
@@ -131,4 +153,4 @@ logs: ## Follow the logs of every service
 
 # --- Everything CI runs -----------------------------------------------------
 
-check: lint types types-check docs test build e2e ## Everything CI runs, in one command
+check: lint types types-check docs test build e2e ## Everything CI runs, in one command (test needs make db)

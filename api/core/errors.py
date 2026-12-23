@@ -20,7 +20,15 @@ GENERIC_TEXT = ("Erro na requisição", "Erro na requisição.")
 class AppError(Exception):
     """An error the API turns into a problem+json. `title` and `detail` are product text."""
 
-    def __init__(self, *, status_code: int, title: str, detail: str, kind: str = "about:blank") -> None:
+    def __init__(
+        self,
+        *,
+        status_code: int,
+        title: str,
+        detail: str,
+        kind: str = "about:blank",
+        headers: dict[str, str] | None = None,
+    ) -> None:
         if not detail.strip():
             raise ValueError(f"error `{kind}` without a readable detail")
         super().__init__(detail)
@@ -28,6 +36,7 @@ class AppError(Exception):
         self.title = title
         self.detail = detail
         self.kind = kind
+        self.headers = headers or {}
 
 
 def _problem(
@@ -49,10 +58,21 @@ def _problem(
     return JSONResponse(body, status_code=status_code, media_type=MEDIA_TYPE)
 
 
+def error_response(request: Request, error: AppError) -> JSONResponse:
+    """The problem+json of `error`, returned rather than raised: the unit of work then commits what was
+    written.
+
+    Used where the request must keep its own write even though it fails (a failed login is recorded).
+    """
+    response = _problem(request, error.status_code, error.title, error.detail, error.kind)
+    response.headers.update(error.headers)
+    return response
+
+
 def register_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
-        return _problem(request, exc.status_code, exc.title, exc.detail, exc.kind)
+        return error_response(request, exc)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:

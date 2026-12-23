@@ -1,4 +1,5 @@
 import { freshState } from "../../src/lib/store";
+import type { Account, AdminUser } from "../../src/api/accounts-types";
 import type {
   CuratedReference,
   DrillFeedback,
@@ -122,3 +123,51 @@ export function version1Copy(): Record<string, unknown> {
   delete copy.drillResults;
   return copy;
 }
+
+/** The person signed in by default in the tests: an ordinary user, with no forced password change. */
+export const ACCOUNT: Account = {
+  id: 2,
+  name: "Maria Teste",
+  email: "maria@example.com",
+  role: "user",
+  mustChangePassword: false,
+};
+
+export const ADMIN_ACCOUNT: Account = {
+  id: 1,
+  name: "Inácio Admin",
+  email: "admin@example.com",
+  role: "admin",
+  mustChangePassword: false,
+};
+
+/** The users an admin sees: the admin himself, an active user who has signed in, and a deactivated one. */
+export const ADMIN_USERS: AdminUser[] = [
+  {
+    id: 1,
+    name: "Inácio Admin",
+    email: "admin@example.com",
+    role: "admin",
+    active: true,
+    lastLoginAt: "2026-12-23T10:00:00Z",
+    mustChangePassword: false,
+  },
+  {
+    id: 2,
+    name: "Maria Teste",
+    email: "maria@example.com",
+    role: "user",
+    active: true,
+    lastLoginAt: null,
+    mustChangePassword: true,
+  },
+  {
+    id: 3,
+    name: "Ana Desligada",
+    email: "ana@example.com",
+    role: "user",
+    active: false,
+    lastLoginAt: "2026-12-01T08:30:00Z",
+    mustChangePassword: false,
+  },
+];

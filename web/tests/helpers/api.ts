@@ -13,7 +13,8 @@ import type {
   StudyGuide,
 } from "../../src/api/models";
 import type { Evaluation, PanelQuestion, PromptResponse, Stats2018Row, Subject } from "../../src/api/models";
-import { STATS, SUBJECTS } from "./data";
+import { ACCOUNT, STATS, SUBJECTS } from "./data";
+import type { Account, AdminUser } from "../../src/api/accounts-types";
 
 export type Call = { method: string; path: string; body: unknown };
 
@@ -67,6 +68,14 @@ export interface Endpoints {
   "GET /api/subjects/*/references": CuratedReference[];
   "POST /api/panel/drill-feedback": DrillFeedback;
   "POST /api/panel/drill-question": DrillQuestion;
+  "GET /api/auth/me": Account;
+  "POST /api/auth/login": Account;
+  "POST /api/auth/logout": null;
+  "POST /api/auth/password": null;
+  "GET /api/admin/users": AdminUser[];
+  "POST /api/admin/users": AdminUser;
+  "PATCH /api/admin/users/*": AdminUser;
+  "POST /api/admin/users/*/password": null;
 }
 
 export type EndpointKey = keyof Endpoints & string;
@@ -81,6 +90,8 @@ export type Routes = { [K in EndpointKey]?: Reply<Endpoints[K]> };
 const DEFAULTS: Routes = {
   "GET /api/subjects": SUBJECTS,
   "GET /api/stats-2018": STATS,
+  // A signed-in person (not an admin, no forced change): the guard lets every screen through.
+  "GET /api/auth/me": ACCOUNT,
 };
 
 /** Unanswered calls of the whole run: `setup.ts` fails the test that made one. */

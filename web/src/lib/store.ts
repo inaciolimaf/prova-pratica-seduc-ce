@@ -240,10 +240,36 @@ export function parseState(raw: unknown): RehearsalState | null {
   };
 }
 
+/**
+ * The signed-in person whose copy the screens read and write. The route guard sets it (`openStoreFor`); with no
+ * owner (signed out, or a test that did not set one) nothing is read or written: fresh state, no save.
+ */
+let owner: string | null = null;
+
+/** The localStorage key of one person's copy: two people on the same computer do not mix their drafts. */
+export function storeKeyFor(userId: string | number): string {
+  return `${STORE_KEY}:${userId}`;
+}
+
+export function setStoreOwner(userId: string | number | null): void {
+  owner = userId === null ? null : String(userId);
+}
+
+/**
+ * Makes `userId` the owner and adopts the old un-namespaced copy (`STORE_KEY`, written before accounts existed) into
+ * that person's key, once: the first person who signs in on this browser takes it, and the old key is removed.
+ */
+export function openStoreFor(userId: string | number): void {
+  owner = String(userId);
+  storage.adopt(STORE_KEY, storeKeyFor(userId));
+}
+
 export function loadState(): RehearsalState {
-  return storage.read(STORE_KEY, STORE_VERSION, parseState) ?? freshState();
+  if (owner === null) return freshState();
+  return storage.read(storeKeyFor(owner), STORE_VERSION, parseState) ?? freshState();
 }
 
 export function saveState(state: RehearsalState): void {
-  storage.write(STORE_KEY, STORE_VERSION, state);
+  if (owner === null) return;
+  storage.write(storeKeyFor(owner), STORE_VERSION, state);
 }

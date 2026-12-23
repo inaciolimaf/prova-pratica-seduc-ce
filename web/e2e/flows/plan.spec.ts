@@ -3,7 +3,7 @@ import { mockApi } from "../api-mock";
 
 /** One real path: draw a theme on the Simulado, fill the plan, and have the panel review it. */
 test("sortear um tema e revisar o plano com a banca", async ({ page }) => {
-  await mockApi(page, "O plano está coerente com o tema.");
+  await mockApi(page, { reviewText: "O plano está coerente com o tema." });
   await page.goto("/simulado");
 
   await page.getByRole("button", { name: "Sortear tema de 2018" }).click();

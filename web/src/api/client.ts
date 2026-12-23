@@ -1,18 +1,46 @@
+import { loginUrl, sendsToLogin } from "../lib/session";
 import type { ProblemDetails } from "./models";
 
 /**
  * An answer that is not 2xx. `detail` is the Portuguese text the API sent, when it sent one. `kind` is the stable
- * name of the error (the problem's `type`, for example `not-generated`), when the API sent one.
+ * name of the error (the problem's `type`, for example `not-generated`), when the API sent one. `retryAfter` is the
+ * seconds a `Retry-After` header asked for (a 429), when there is one.
  */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly detail: string | undefined,
     readonly kind: string | undefined = undefined,
+    readonly retryAfter: number | undefined = undefined,
   ) {
     super(detail ?? `HTTP ${status}`);
     this.name = "ApiError";
   }
+}
+
+/** Sent on every request: the API refuses a state-changing call that lacks it (a cross-site form cannot set it). */
+export const SESSION_HEADERS = { "X-Requested-With": "ensaio" } as const;
+
+/** Where a 401 sends the person. The app sets it to a full navigation; the tests replace it. */
+let unauthorizedHandler: (target: string) => void = (target) => window.location.assign(target);
+
+export function setUnauthorizedHandler(handler: (target: string) => void): void {
+  unauthorizedHandler = handler;
+}
+
+/** A `fetch` with the session cookie and the CSRF header on every call. */
+function send(path: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(path, {
+    ...init,
+    credentials: "include",
+    headers: { ...(init.headers ?? {}), ...SESSION_HEADERS },
+  });
+}
+
+function checkUnauthorized(path: string, response: Response): void {
+  if (response.status !== 401) return;
+  const here = window.location.pathname + window.location.search;
+  if (sendsToLogin(path, window.location.pathname)) unauthorizedHandler(loginUrl(here));
 }
 
 const DEFAULT_DETAIL: Record<number, string> = {
@@ -40,7 +68,13 @@ async function readProblem(response: Response): Promise<ApiError> {
   } catch {
     detail = undefined;
   }
-  return new ApiError(response.status, detail, kind);
+  const seconds = Number(response.headers.get("Retry-After"));
+  return new ApiError(
+    response.status,
+    detail,
+    kind,
+    Number.isFinite(seconds) && seconds > 0 ? seconds : undefined,
+  );
 }
 
 /** A JSON request. Throws `ApiError` for a non-2xx answer; a network failure throws the `TypeError` of `fetch`. */
@@ -48,12 +82,17 @@ export async function requestJson<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
-  const response = await fetch(path, {
+  const response = await send(path, {
     method: init.method ?? (init.body === undefined ? "GET" : "POST"),
     headers: init.body === undefined ? undefined : { "Content-Type": "application/json" },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
-  if (!response.ok) throw await readProblem(response);
+  if (!response.ok) {
+    checkUnauthorized(path, response);
+    throw await readProblem(response);
+  }
+  // A 204 (no content) has no body to read.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -70,13 +109,16 @@ export async function requestStream(
   onText: (textSoFar: string) => void,
   signal?: AbortSignal,
 ): Promise<string> {
-  const response = await fetch(path, {
+  const response = await send(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal,
   });
-  if (!response.ok) throw await readProblem(response);
+  if (!response.ok) {
+    checkUnauthorized(path, response);
+    throw await readProblem(response);
+  }
   if (!response.body) {
     const text = await response.text();
     onText(text);

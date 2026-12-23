@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { version1Copy } from "../helpers/data";
+import { ACCOUNT, version1Copy } from "../helpers/data";
 import {
   freshState,
   loadState,
@@ -8,7 +8,7 @@ import {
   parseStartingDone,
   parseState,
   saveState,
-  STORE_KEY,
+  storeKeyFor,
 } from "../../src/lib/store";
 
 describe("estado do ensaio", () => {
@@ -24,12 +24,12 @@ describe("estado do ensaio", () => {
   });
 
   it("uma cópia corrompida é descartada: estado novo", () => {
-    localStorage.setItem(STORE_KEY, "{quebrado");
+    localStorage.setItem(storeKeyFor(ACCOUNT.id), "{quebrado");
     expect(loadState()).toEqual(freshState());
   });
 
   it("uma cópia de outra versão é descartada", () => {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ version: 0, data: freshState() }));
+    localStorage.setItem(storeKeyFor(ACCOUNT.id), JSON.stringify({ version: 0, data: freshState() }));
     expect(loadState()).toEqual(freshState());
   });
 
@@ -67,7 +67,7 @@ describe("estado do ensaio", () => {
 describe("migração: cópia da versão 1 sem os campos novos", () => {
   it("carrega, com os passos e os treinos vazios (não é cópia corrompida)", () => {
     localStorage.setItem(
-      STORE_KEY,
+      storeKeyFor(ACCOUNT.id),
       JSON.stringify({ version: 1, data: { ...version1Copy(), subject: "Matemática" } }),
     );
     const loaded = loadState();

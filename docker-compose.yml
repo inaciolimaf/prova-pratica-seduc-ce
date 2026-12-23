@@ -1,5 +1,5 @@
-# Local environment: api and web. Ports go to the host: 8771 (api) and 8772 (web), chosen so they do not
-# clash with other projects on this machine. Override with API_PORT / WEB_PORT in .env.
+# Local environment: database, api and web. Ports go to the host: 5438 (db), 8771 (api) and 8772 (web), chosen
+# so they do not clash with other projects on this machine. Override with DB_PORT / API_PORT / WEB_PORT in .env.
 name: prova-pratica-seduc-ce
 
 x-api-env: &api-env
@@ -7,14 +7,38 @@ x-api-env: &api-env
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
   LLM_MODEL: ${LLM_MODEL:-deepseek/deepseek-v4-flash}
   LLM_PROVIDER: ${LLM_PROVIDER:-deepinfra}
+  # Local only: the password is the one of the `db` service below (production builds it from Coolify's magic variable).
+  DATABASE_URL: postgresql+asyncpg://ensaio:ensaio@db:5432/ensaio
+  MIGRATE_ON_START: "true"
   TZ: ${TZ:-America/Fortaleza}
 
 services:
+  db:
+    restart: unless-stopped
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ensaio
+      POSTGRES_PASSWORD: ensaio
+      POSTGRES_DB: ensaio
+      TZ: ${TZ:-America/Fortaleza}
+    ports:
+      - "${DB_PORT:-5438}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ensaio -d ensaio"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   api:
     restart: unless-stopped
     build:
       context: .
       dockerfile: docker/api.Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       <<: *api-env
     ports:
@@ -47,6 +71,7 @@ services:
 
 volumes:
   api-cache:
+  db-data:
 
 # Explicit subnet: this machine's docker default pools are already used by other projects' networks.
 networks:

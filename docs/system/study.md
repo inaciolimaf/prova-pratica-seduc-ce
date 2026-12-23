@@ -35,7 +35,7 @@ rubric. Both are made by the model once, cached on the server, and read back for
 
 ## Data
 
-The cache is the only storage (no database). One JSON file per item under `CONTENT_CACHE_PATH` (default
+The cache is the only storage of the generated content (the accounts are the database's; see `auth.md`). One JSON file per item under `CONTENT_CACHE_PATH` (default
 `var/content-cache`, a directory git-ignored; a named volume in both compose files, see `operations.md`):
 
 - key: `study/<sha1>` for the guide and `model-lesson/<sha1>` for the lesson, where the sha1 is over

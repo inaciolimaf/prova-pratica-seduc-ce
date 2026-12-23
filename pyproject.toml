@@ -10,6 +10,10 @@ dependencies = [
     "httpx>=0.27",
     "structlog>=24.4",
     "uvicorn[standard]>=0.32",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
 ]
 
 [dependency-groups]
@@ -109,6 +113,14 @@ type = "protected"
 protected_modules = ["api.modules.panel.*"]
 allowed_importers = ["api.modules.panel", "api.core.main"]
 
+# auth is the accounts module (spec 03): the rest of the code, and the CLI, import only its public interface.
+[[tool.importlinter.contracts]]
+id = "interface-auth"
+name = "auth: other code imports only its public interface (api.modules.auth)"
+type = "protected"
+protected_modules = ["api.modules.auth.*"]
+allowed_importers = ["api.modules.auth", "api.core.main"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
@@ -139,13 +151,15 @@ show_missing = true
 # `make docs`: every module, core file, infra package, route and screen module must be cited in docs/system/,
 # and every path cited there must exist. Adjust `require` when a folder is added.
 docs = "docs/system"
-roots = ["api", "tests", "tools", "web", "docker", "docs", "specs", "data", "legacy"]
+roots = ["api", "tests", "tools", "web", "docker", "docs", "specs", "data", "legacy", "migrations"]
 require = [
     "api/core/*.py",
     "api/infra/*/",
     "api/infra/llm/*.py",
     "api/infra/cache/*.py",
+    "api/cli.py",
     "api/modules/*/",
+    "migrations/versions/*.py",
     "web/src/routes/*.tsx",
     "web/src/modules/*/",
     "web/src/lib/*.ts",
@@ -176,6 +190,8 @@ paths = [
     "api/modules/catalog/references/load.py",
     "api/modules/catalog/topics.py",
     "api/infra/cache/store.py",
+    # Accounts and sessions (spec 03): the attempt limit, the session length and sliding, the lock-out guard, CSRF.
+    "api/modules/auth/rules.py",
 ]
 # The tests mutmut runs (tests/unit/): they must finish in `max-test-seconds` in one process.
 test-selection = ""
@@ -188,5 +204,6 @@ tiers = [
         "api/modules/catalog/*",
         "api/infra/cache/*",
         "api/infra/llm/json_answer.py",
+        "api/modules/auth/*",
     ] },
 ]
