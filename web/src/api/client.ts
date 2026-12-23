@@ -1,10 +1,14 @@
 import type { ProblemDetails } from "./models";
 
-/** An answer that is not 2xx. `detail` is the Portuguese text the API sent, when it sent one. */
+/**
+ * An answer that is not 2xx. `detail` is the Portuguese text the API sent, when it sent one. `kind` is the stable
+ * name of the error (the problem's `type`, for example `not-generated`), when the API sent one.
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly detail: string | undefined,
+    readonly kind: string | undefined = undefined,
   ) {
     super(detail ?? `HTTP ${status}`);
     this.name = "ApiError";
@@ -28,13 +32,15 @@ export function errorMessage(error: unknown): string {
 
 async function readProblem(response: Response): Promise<ApiError> {
   let detail: string | undefined;
+  let kind: string | undefined;
   try {
     const body = (await response.json()) as ProblemDetails;
     detail = typeof body.detail === "string" ? body.detail : undefined;
+    kind = typeof body.type === "string" && body.type !== "about:blank" ? body.type : undefined;
   } catch {
     detail = undefined;
   }
-  return new ApiError(response.status, detail);
+  return new ApiError(response.status, detail, kind);
 }
 
 /** A JSON request. Throws `ApiError` for a non-2xx answer; a network failure throws the `TypeError` of `fetch`. */

@@ -4,10 +4,28 @@
  * A call with no canned answer gets a 404 and fails the test (`setup.ts`): nothing is answered silently.
  */
 import { vi } from "vitest";
+import type {
+  CuratedReference,
+  DrillFeedback,
+  DrillQuestion,
+  ModelLesson,
+  PlanStepSuggestion,
+  StudyGuide,
+} from "../../src/api/models";
 import type { Evaluation, PanelQuestion, PromptResponse, Stats2018Row, Subject } from "../../src/api/models";
 import { STATS, SUBJECTS } from "./data";
 
 export type Call = { method: string; path: string; body: unknown };
+
+/** The 404 of a topic whose text has not been generated yet (the kind `not-generated`). */
+export function notGenerated(): HttpFailure {
+  return new HttpFailure(404, {
+    type: "not-generated",
+    title: "Ainda não gerado",
+    status: 404,
+    detail: "Ainda não gerado.",
+  });
+}
 
 /** An error answer: the status and the `problem+json` body the API sends. */
 export class HttpFailure {
@@ -41,6 +59,14 @@ export interface Endpoints {
   "POST /api/panel/questions": PanelQuestion[];
   "POST /api/panel/evaluation": Evaluation;
   "POST /api/panel/evaluation-prompt": PromptResponse;
+  "GET /api/topics/*/*/*/study": StudyGuide;
+  "POST /api/topics/*/*/*/study": StudyGuide;
+  "GET /api/topics/*/*/*/model-lesson": ModelLesson;
+  "POST /api/topics/*/*/*/model-lesson": ModelLesson;
+  "POST /api/coach/plan-step": PlanStepSuggestion;
+  "GET /api/subjects/*/references": CuratedReference[];
+  "POST /api/panel/drill-feedback": DrillFeedback;
+  "POST /api/panel/drill-question": DrillQuestion;
 }
 
 export type EndpointKey = keyof Endpoints & string;
@@ -107,9 +133,13 @@ export function fakeApi(routes: Routes = {}): FakeApi {
   return { fetch: vi.fn(fetch) as FakeApi["fetch"], calls };
 }
 
+/** `*` in a key matches one whole path segment (a topic's subject, kind or index). */
 function matches(key: string, method: string, path: string): boolean {
   const space = key.indexOf(" ");
-  return key.slice(0, space) === method && key.slice(space + 1) === path;
+  if (key.slice(0, space) !== method) return false;
+  const want = key.slice(space + 1).split("/");
+  const got = path.split("/");
+  return want.length === got.length && want.every((part, i) => part === "*" || part === got[i]);
 }
 
 function json(status: number, body: unknown): Response {

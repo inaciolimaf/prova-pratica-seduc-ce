@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/subjects/{subject}/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Curated references a generated item of this subject may cite */
+        get: operations["subject_references_api_subjects__subject__references_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/panel/plan-review": {
         parameters: {
             query?: never;
@@ -106,6 +123,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/panel/drill-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Feedback on one drill */
+        post: operations["drill_feedback_route_api_panel_drill_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/panel/drill-question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One question for the answer drill */
+        post: operations["drill_question_route_api_panel_drill_question_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/panel/evaluation-prompt": {
         parameters: {
             query?: never;
@@ -123,10 +174,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/topics/{subject}/{kind}/{index}/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The cached study guide */
+        get: operations["read_guide_api_topics__subject___kind___index__study_get"];
+        put?: never;
+        /** Makes the study guide (or returns the cached one) */
+        post: operations["create_guide_api_topics__subject___kind___index__study_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/{subject}/{kind}/{index}/model-lesson": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The cached model lesson */
+        get: operations["read_lesson_api_topics__subject___kind___index__model_lesson_get"];
+        put?: never;
+        /** Makes the model lesson (or returns the cached one) */
+        post: operations["create_lesson_api_topics__subject___kind___index__model_lesson_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coach/plan-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A suggestion for one plan field */
+        post: operations["plan_step_route_api_coach_plan_step_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BoardDto */
+        BoardDto: {
+            /** Left */
+            left: string;
+            /** Center */
+            center: string;
+            /** Right */
+            right: string;
+        };
+        /** DrillFeedbackDto */
+        DrillFeedbackDto: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "bom" | "quase" | "refazer";
+            /** Strengths */
+            strengths: string[];
+            /** Fixes */
+            fixes: components["schemas"]["DrillFixDto"][];
+            /** Nexttry */
+            nextTry: string;
+        };
+        /**
+         * DrillFeedbackRequest
+         * @description One drill: `question` is the panel question answered (required for the `answer` drill).
+         */
+        DrillFeedbackRequest: {
+            context: components["schemas"]["LessonContext"];
+            /**
+             * Drill
+             * @enum {string}
+             */
+            drill: "intro" | "concept" | "closing" | "answer";
+            /**
+             * Transcript
+             * @default
+             */
+            transcript?: string;
+            /**
+             * Durationsec
+             * @default 0
+             */
+            durationSec?: number;
+            /**
+             * Question
+             * @default
+             */
+            question?: string;
+        };
+        /** DrillFixDto */
+        DrillFixDto: {
+            /** Problem */
+            problem: string;
+            /** How */
+            how: string;
+        };
+        /** DrillQuestionDto */
+        DrillQuestionDto: {
+            /** Who */
+            who: string;
+            /** Question */
+            question: string;
+        };
         /** EvaluationDto */
         EvaluationDto: {
             /** Offtopic */
@@ -203,6 +371,27 @@ export interface components {
             /** Comment */
             comment: string;
         };
+        /** GuideDto */
+        GuideDto: {
+            topic: components["schemas"]["TopicDto"];
+            /** Essentials */
+            essentials: string[];
+            /** Keyconcepts */
+            keyConcepts: components["schemas"]["KeyConceptDto"][];
+            /** Everydayexample */
+            everydayExample: string;
+            /** Commonmistakes */
+            commonMistakes: string[];
+            /** Likelyquestions */
+            likelyQuestions: components["schemas"]["LikelyQuestionDto"][];
+            /** References */
+            references: components["schemas"]["ReferenceDto"][];
+            /**
+             * Generatedat
+             * Format: date-time
+             */
+            generatedAt: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -214,6 +403,13 @@ export interface components {
             problem: string;
             /** Fix */
             fix: string;
+        };
+        /** KeyConceptDto */
+        KeyConceptDto: {
+            /** Term */
+            term: string;
+            /** Meaning */
+            meaning: string;
         };
         /** LessonContext */
         LessonContext: {
@@ -232,6 +428,25 @@ export interface components {
              */
             cut?: string;
             plan?: components["schemas"]["Plan"];
+        };
+        /** LessonDto */
+        LessonDto: {
+            topic: components["schemas"]["TopicDto"];
+            /** Cut */
+            cut: string;
+            plan: components["schemas"]["PlanDto"];
+            /** Script */
+            script: components["schemas"]["ScriptSegmentDto"][];
+            board: components["schemas"]["BoardDto"];
+            /** Whyitworks */
+            whyItWorks: string[];
+        };
+        /** LikelyQuestionDto */
+        LikelyQuestionDto: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
         };
         /** Metrics */
         Metrics: {
@@ -272,6 +487,42 @@ export interface components {
              * @default
              */
             references?: string;
+        };
+        /** PlanDto */
+        PlanDto: {
+            /** Objectives */
+            objectives: string;
+            /** Content */
+            content: string;
+            /** Methodology */
+            methodology: string;
+            /** Assessment */
+            assessment: string;
+            /** References */
+            references: string;
+        };
+        /** PlanStepDto */
+        PlanStepDto: {
+            /** Suggestion */
+            suggestion: string;
+            /** Tips */
+            tips: string[];
+            /** Options */
+            options?: string[];
+        };
+        /** PlanStepRequest */
+        PlanStepRequest: {
+            context: components["schemas"]["LessonContext"];
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "cut" | "objectives" | "content" | "methodology" | "assessment" | "references";
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
         };
         /** PromptDto */
         PromptDto: {
@@ -320,6 +571,32 @@ export interface components {
              */
             transcript?: string;
         };
+        /**
+         * ReferenceDto
+         * @description A curated reference: the id the generated content cites, and its citation as written.
+         */
+        ReferenceDto: {
+            /** Id */
+            id: string;
+            /** Citation */
+            citation: string;
+        };
+        /** ScriptSegmentDto */
+        ScriptSegmentDto: {
+            /** Frommin */
+            fromMin: number;
+            /** Tomin */
+            toMin: number;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "abertura" | "introdução" | "desenvolvimento" | "atividade" | "síntese";
+            /** Say */
+            say: string;
+            /** Board */
+            board: string;
+        };
         /** Stat2018Dto */
         Stat2018Dto: {
             /** Subject */
@@ -348,6 +625,23 @@ export interface components {
             themes2018: string[];
             /** Syllabus2026 */
             syllabus2026: string[];
+        };
+        /**
+         * TopicDto
+         * @description A topic of a subject: the list it is in (`kind`), its position in that list and its text.
+         */
+        TopicDto: {
+            /** Subject */
+            subject: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "t2018" | "p2026";
+            /** Index */
+            index: number;
+            /** Text */
+            text: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -429,6 +723,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Stat2018Dto"][];
+                };
+            };
+        };
+    };
+    subject_references_api_subjects__subject__references_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceDto"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -532,6 +857,72 @@ export interface operations {
             };
         };
     };
+    drill_feedback_route_api_panel_drill_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrillFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillFeedbackDto"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drill_question_route_api_panel_drill_question_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonContext"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillQuestionDto"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     evaluation_request_api_panel_evaluation_prompt_post: {
         parameters: {
             query?: never;
@@ -552,6 +943,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromptDto"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_guide_api_topics__subject___kind___index__study_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject: string;
+                kind: "t2018" | "p2026";
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideDto"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_guide_api_topics__subject___kind___index__study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject: string;
+                kind: "t2018" | "p2026";
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideDto"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_lesson_api_topics__subject___kind___index__model_lesson_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject: string;
+                kind: "t2018" | "p2026";
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDto"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_lesson_api_topics__subject___kind___index__model_lesson_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject: string;
+                kind: "t2018" | "p2026";
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDto"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_step_route_api_coach_plan_step_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanStepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStepDto"];
                 };
             };
             /** @description Validation Error */

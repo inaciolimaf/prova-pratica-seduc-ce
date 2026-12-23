@@ -1,0 +1,134 @@
+import { useQuery } from "@tanstack/react-query";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import type { ModelLesson, StudyGuide } from "../../api/models";
+import {
+  generateModelLesson,
+  generateStudy,
+  fetchModelLesson,
+  fetchStudy,
+  TopicKey,
+} from "../../api/training";
+import { fetchSubjects, subjectsKey } from "../../api/catalog";
+import { Empty, Loading, QueryView } from "../../components/States";
+import { Button, buttonClass } from "../../components/ui";
+import { sendToRehearsal } from "../../lib/handoff";
+import { Generated } from "./Generated";
+import { LessonView } from "./LessonView";
+import { StudyView } from "./StudyView";
+import { lessonKey, parseTopicKey, studyKey, themeLabelFor, topicTextOf } from "./topic";
+import { useGenerated } from "./useGenerated";
+
+const route = getRouteApi("/temas/$subject/$kind/$index");
+
+/** "Estudar" and "Aula modelo" of one topic: the URL names the topic, `?view=` names the tab. */
+export function TopicScreen() {
+  const params = route.useParams();
+  const { view } = route.useSearch();
+  const key = parseTopicKey(params.subject, params.kind, params.index);
+  const subjects = useQuery({ queryKey: subjectsKey, queryFn: fetchSubjects });
+  return (
+    <div className="flex flex-col gap-4">
+      <Link to="/temas" className="w-fit text-[0.92rem] font-bold text-muted hover:text-ink">
+        ← Voltar aos temas
+      </Link>
+      <QueryView query={subjects} loading={<Loading text="Carregando o tema…" />}>
+        {(list) => {
+          const text = key ? topicTextOf(list, key) : null;
+          if (!key || text === null) {
+            return (
+              <>
+                <h1 className="text-[clamp(1.5rem,4vw,2rem)] font-extrabold">Tema não encontrado</h1>
+                <Empty title="Este tema não existe no banco de temas." />
+              </>
+            );
+          }
+          return <TopicBody topic={key} text={text} view={view} />;
+        }}
+      </QueryView>
+    </div>
+  );
+}
+
+function TopicBody({ topic, text, view }: { topic: TopicKey; text: string; view: "estudo" | "aula" }) {
+  const navigate = useNavigate();
+  const label = themeLabelFor(topic.kind, topic.index);
+  const params = { subject: topic.subject, kind: topic.kind, index: String(topic.index) };
+  const rehearse = () => {
+    sendToRehearsal({ subject: topic.subject, themeLabel: label, theme: text });
+    void navigate({ to: "/simulado" });
+  };
+  const useLesson = (lesson: ModelLesson) => {
+    sendToRehearsal({
+      subject: topic.subject,
+      themeLabel: label,
+      theme: text,
+      cut: lesson.cut,
+      plan: { ...lesson.plan },
+    });
+    void navigate({ to: "/simulado" });
+  };
+  return (
+    <>
+      <span className="text-[0.74rem] font-bold tracking-[0.09em] text-muted uppercase">
+        {topic.subject} · {label}
+      </span>
+      <h1 className="text-[clamp(1.5rem,4vw,2.2rem)] font-extrabold tracking-tight">{text}</h1>
+      <div className="flex flex-wrap gap-2.5">
+        <Button variant="primary" onClick={rehearse}>
+          Ensaiar este tema
+        </Button>
+      </div>
+      <nav aria-label="Estudo do tema" className="flex flex-wrap gap-2">
+        {(["estudo", "aula"] as const).map((option) => (
+          <Link
+            key={option}
+            to="/temas/$subject/$kind/$index"
+            params={params}
+            search={{ view: option }}
+            aria-current={view === option ? "page" : undefined}
+            className={buttonClass(view === option ? "primary" : "outline")}
+          >
+            {option === "estudo" ? "Estudo" : "Aula modelo"}
+          </Link>
+        ))}
+      </nav>
+      {view === "aula" ? <LessonPanel topic={topic} onUse={useLesson} /> : <StudyPanel topic={topic} />}
+    </>
+  );
+}
+
+function StudyPanel({ topic }: { topic: TopicKey }) {
+  const { query, mutation } = useGenerated<StudyGuide>(
+    studyKey(topic),
+    () => fetchStudy(topic),
+    () => generateStudy(topic),
+  );
+  return (
+    <Generated
+      query={query}
+      mutation={mutation}
+      buttonLabel="Gerar explicação"
+      explanation="A explicação traz o essencial do tema, conceitos, um exemplo do dia a dia, erros comuns, perguntas prováveis e onde estudar. Depois de gerada, fica guardada e não é gerada de novo."
+    >
+      {(guide) => <StudyView guide={guide} />}
+    </Generated>
+  );
+}
+
+function LessonPanel({ topic, onUse }: { topic: TopicKey; onUse: (lesson: ModelLesson) => void }) {
+  const { query, mutation } = useGenerated<ModelLesson>(
+    lessonKey(topic),
+    () => fetchModelLesson(topic),
+    () => generateModelLesson(topic),
+  );
+  return (
+    <Generated
+      query={query}
+      mutation={mutation}
+      buttonLabel="Gerar aula modelo"
+      explanation="A aula modelo mostra um recorte do tema em 20 minutos, com o plano, a fala de cada momento, o quadro no fim e por que cada escolha pesa na nota."
+    >
+      {(lesson) => <LessonView lesson={lesson} onUse={() => onUse(lesson)} />}
+    </Generated>
+  );
+}

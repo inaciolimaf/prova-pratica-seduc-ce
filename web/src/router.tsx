@@ -11,12 +11,35 @@ import { rootRoute } from "./routes/root";
 const parent = { getParentRoute: () => rootRoute };
 const page = <P extends string>(path: P) => createRoute({ ...parent, path });
 
-export const ROUTE_PATHS = ["/", "/temas", "/simulado", "/historico"] as const;
+/** One concrete URL per screen; the topic screen has a sample (subject, kind, index) for the browser tests. */
+export const ROUTE_PATHS = [
+  "/comecar",
+  "/",
+  "/temas",
+  "/temas/Língua%20Portuguesa/t2018/0",
+  "/simulado",
+  "/treinos",
+  "/historico",
+] as const;
+
+/** The topic screen's tab: "estudo" (the study guide) or "aula" (the model lesson). */
+export type TopicView = "estudo" | "aula";
+
+const topicRoute = createRoute({
+  ...parent,
+  path: "/temas/$subject/$kind/$index",
+  validateSearch: (search: Record<string, unknown>): { view: TopicView } => ({
+    view: search.view === "aula" ? "aula" : "estudo",
+  }),
+});
 
 export const ROUTES = [
+  page("/comecar").lazy(() => import("./routes/start").then((m) => m.Screen)),
   page("/").lazy(() => import("./routes/guide").then((m) => m.Screen)),
   page("/temas").lazy(() => import("./routes/themes").then((m) => m.Screen)),
+  topicRoute.lazy(() => import("./routes/topic").then((m) => m.Screen)),
   page("/simulado").lazy(() => import("./routes/rehearsal").then((m) => m.Screen)),
+  page("/treinos").lazy(() => import("./routes/drills").then((m) => m.Screen)),
   page("/historico").lazy(() => import("./routes/history").then((m) => m.Screen)),
 ];
 

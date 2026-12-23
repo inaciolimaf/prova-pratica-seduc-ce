@@ -1,7 +1,8 @@
 # Frontend
 
-The web app is the whole product the candidate sees: four tabs (how it works, themes, the rehearsal, the
-history), in pt-BR, with the look of the legacy page. It is a Vite + React 19 + TypeScript strict single page
+The web app is the whole product the candidate sees: six tabs (the starting path, how it works, themes, the
+rehearsal, the drills, the history), in pt-BR, with the look of the legacy page. Spec of the training
+features: `specs/02-from-zero.md`. It is a Vite + React 19 + TypeScript strict single page
 app with Tailwind v4, TanStack Router (one lazy chunk per screen) and TanStack Query (only for the
 catalog). It has no login and no database: the candidate's drafts and history live in this browser's
 `localStorage`. Spec: `specs/01-architecture.md`, section "Frontend".
@@ -18,9 +19,12 @@ catalog). It has no login and no database: the candidate's drafts and history li
 | `web/src/modules/themes/` | "Temas": subject picker, the 2018 themes and the 2026 syllabus, "Ensaiar" |
 | `web/src/modules/rehearsal/` | "Simulado": the five-step rehearsal and its hook |
 | `web/src/modules/history/` | "Histórico": the saved rehearsals of this browser |
-| `web/src/api/` | The HTTP client, the typed calls and the generated types (`types.ts`) |
+| `web/src/modules/start/` | "Primeiros passos": the seven-step path with checks, and the static mini-lessons |
+| `web/src/modules/topics/` | The topic page (`/temas/$subject/$kind/$index`): the study guide and the model lesson, generated on demand |
+| `web/src/modules/drills/` | "Treinos": one part of the lesson at a time, with the clock, dictation and the panel's feedback |
+| `web/src/api/` | The HTTP client, the typed calls and the generated types (`types.ts`); `training.ts` holds the training calls (study, model lesson, plan coach, references, drills); the types come from `models.ts` |
 | `web/src/components/` | Shared pieces: `States.tsx` (loading, empty, error, `QueryView`), `ui/` (Button, Card, Table, fields, Note) |
-| `web/src/lib/` | Browser adapters and pure helpers: storage, store, speech, voice, sound, download, scoring, formatting, fonts, screen |
+| `web/src/lib/` | Browser adapters and pure helpers: storage, store, handoff, speech, voice, sound, download, scoring, formatting, fonts, screen |
 | `web/src/styles.css` | Design tokens (light and dark), fonts, the `dark` variant |
 | `web/tests/` | Vitest + Testing Library suites (see "Tests") |
 | `web/e2e/` | Playwright: flows, the routes smoke test, the 390 px check (see "Tests") |
@@ -30,10 +34,17 @@ catalog). It has no login and no database: the candidate's drafts and history li
 
 | Path | Screen (`routes/`) | Module | Tab title (document title) |
 |---|---|---|---|
+| `/comecar` | `web/src/routes/start.tsx` | `modules/start` (`StartScreen`) | Primeiros passos |
 | `/` | `web/src/routes/guide.tsx` | `modules/guide` (`GuideScreen`) | Como funciona |
 | `/temas` | `web/src/routes/themes.tsx` | `modules/themes` (`ThemesScreen`) | Temas por disciplina |
+| `/temas/$subject/$kind/$index` | `web/src/routes/topic.tsx` | `modules/topics` (`TopicScreen`) | Estudo do tema (not a tab; `?view=estudo` or `?view=aula`) |
 | `/simulado` | `web/src/routes/rehearsal.tsx` | `modules/rehearsal` (`RehearsalScreen`) | Simulado |
+| `/treinos` | `web/src/routes/drills.tsx` | `modules/drills` (`DrillsScreen`) | Treinos de fala |
 | `/historico` | `web/src/routes/history.tsx` | `modules/history` (`HistoryScreen`) | Seus ensaios |
+
+The header tabs are `TABS` in `shell/Shell.tsx` (six, in that order); the row wraps on a narrow screen. The router
+(`web/src/router.tsx`) lists the concrete URLs in `ROUTE_PATHS` for the browser tests; the topic screen has a sample
+URL (`/temas/Língua%20Portuguesa/t2018/0`) and no tab.
 
 `web/src/routes/root.tsx` is the root route: it renders `Shell` and `NotFound` for unknown paths
 (`notFoundMode: "root"`). The router's `defaultErrorComponent` is `RouteError` (the product's error
@@ -54,8 +65,31 @@ read with `useQuery` from `/api/stats-2018`). Static copy, except the statistics
 ### `themes`
 `ThemesScreen` keeps the chosen subject in `localStorage` (through `loadState`/`saveState`), reads the
 subjects from `/api/subjects` with `useQuery`, and renders `ThemeList`: the ten 2018 themes (numbered) and
-the 2026 syllabus, each with an "Ensaiar" button. `useRehearse` saves the subject, the theme label and the
+the 2026 syllabus, each with "Estudar" and "Aula modelo" (links to the topic page, `?view=estudo` or `?view=aula`)
+and "Ensaiar". `useRehearse` saves the subject, the theme label and the
 theme text into the stored state, then navigates to `/simulado`. AEE has no 2018 list: the screen says so.
+
+### `start`
+`StartScreen` (`/comecar`, the first tab): seven steps in order (`steps.ts`, `STARTING_STEPS`), each with a checkbox
+saved in `startingDone` (`setStepDone` keeps the order of the steps; `nextStep` names the next one). Every step
+links to its screen. Below the steps, the static mini-lessons of `lessons.ts` (the plan, the observable verbs, the
+board in three areas, voice and posture, the 20 minutes, how to answer the panel). No model call.
+
+### `topics`
+`TopicScreen` (`/temas/$subject/$kind/$index`) reads the topic from the URL (`parseTopicKey`: a kind `t2018` or
+`p2026` and a whole-number index; `topicTextOf` finds the text in the catalogue, else "Tema não encontrado"). Two
+tabs, "Estudo" and "Aula modelo", are links that set `?view=`, validated by the route (`validateSearch` in
+`web/src/router.tsx`). The screen reads the route params with `getRouteApi`, not `useParams({ from })`.
+
+Each tab is `Generated` (`Generated.tsx`), fed by `useGenerated` (`useGenerated.ts`): the cached text is read first
+(`GET`), and a 404 whose kind is `not-generated` (`isNotGenerated`, the `kind` that `ApiError` keeps) is read as
+"not generated yet": the screen then offers "Gerar explicação" or "Gerar aula modelo". While the model works it
+says "A IA está preparando… leva até 1 minuto"; a failure is the Portuguese `detail` with "Tentar de novo". A
+generated text goes into the query cache. `StudyView.tsx` shows the study guide (essentials, key concepts as a
+definition list, the everyday example, common mistakes, likely questions with the answer behind a `<details>`,
+references); `LessonView.tsx` shows the cut, the plan, the minute-by-minute script as a list with the phase, the
+board in three areas, and why it works. "Usar este plano no simulado" and "Ensaiar este tema" hand the theme over
+with `sendToRehearsal` (`lib/handoff.ts`) and go to `/simulado`.
 
 ### `rehearsal`
 The simulado is a single screen with five steps, rendered in order by `RehearsalScreen`:
@@ -63,7 +97,13 @@ The simulado is a single screen with five steps, rendered in order by `Rehearsal
 1. `ThemeStep`: subject, draw of a 2018 theme or of a 2026 topic (`draw.ts`, which takes an injected
    `random` for the tests), or a typed theme; the candidate's cut (`recorte`).
 2. `PlanStep`: the five plan fields; "Revisar o plano com a banca" streams the panel's plan review (`usePlanReview`);
-   "Baixar plano (.doc, Verdana 9)" saves the plan as a `.doc` (`download.ts`).
+   "Baixar plano (.doc, Verdana 9)" saves the plan as a `.doc` (`download.ts`). Two modes above the fields:
+   "Escrever livremente" (the fields) and "Montar com ajuda" (`PlanWizard.tsx`): one question at a time (`WIZARD_STEPS`
+   in `wizardSteps.ts`: the cut, objectives, content, methodology, assessment, references), each with a short
+   explanation and an example. The answer box is the plan field itself, so both modes show the same text.
+   "Pedir sugestão" posts `/api/coach/plan-step` (`WizardSuggestion.tsx`) with what is written in the box as
+   `notes`; "Usar sugestão" and "Usar esta" fill the field. The references question lists
+   `GET /api/subjects/{subject}/references` (`WizardReferences.tsx`) and "Adicionar" appends a citation on its own line.
 3. `LessonStep`: the lesson with the 20-minute clock (`useLessonTimer`), the dictation (`useDictation`),
    the transcript field, the optional 15-minute beep, and the end of the lesson with its duration.
 4. `QuestionsStep`: after the lesson, the three panel questions (`/api/panel/questions`), read aloud with
@@ -79,7 +119,19 @@ that one object. The state is saved to `localStorage` on each change (an effect 
 Files: `context.ts` (builds the request bodies: `lessonContext`, `questionsRequest`, `evaluationRequest`,
 and the transcript limits), `metrics.ts` (words, words per minute, fillers), `transcript.ts` (run
 separators and stamps), `timer.ts` (clock text and constants), `evaluation.ts` (the summary the screen
-shows and the history line), `draw.ts`, `StepFrame.tsx` (the common frame of each step).
+shows and the history line), `draw.ts`, `StepFrame.tsx` (the common frame of each step). `index.ts` exports the dictation, the countdown, `draw`, `formatClock` and
+`lessonContext` for the drills (the other modules import nothing from inside this one).
+
+### `drills`
+`DrillsScreen` (`/treinos`): the four drills of `DRILLS` (`drills.ts`: intro 3 min, concept 5, closing 3, answer 2),
+the last result of each (kept in `drillResults`), and the topic: the saved rehearsal's theme, or "Sortear um tema"
+(`drawableTopics`, the 2018 themes and the 2026 syllabus). `DrillWorkspace` (keyed by drill and topic, so a change
+starts clean) runs `useDrillSession`: the clock (`useCountdown`), the dictation (`useDictation`, with the typing
+fallback: the transcript is always editable and a notice says when the browser has no dictation), the stop at the end
+(the microphone stops with the clock, the status says "Tempo esgotado"), the question of the "answer" drill
+(`POST /api/panel/drill-question`, asked before the feedback), and "Receber retorno" (`POST /api/panel/drill-feedback`
+with the context, the drill, the transcript and the spoken seconds). `FeedbackCard.tsx` shows the verdict (Bom,
+Quase, Refazer), the strengths, the fixes with their ready sentence, the next try, and "Tentar de novo".
 
 ### `history`
 `HistoryScreen` lists `history` from the stored state, newest first. Each entry is a `HistoryEntry`
@@ -89,6 +141,9 @@ entries (`MAX_HISTORY`).
 ### `shell`
 `Shell` (header, tabs, `<Outlet/>`), `Errors.tsx` (`RouteError`, `NotFound`).
 
+Shared by the modules: `components/States.tsx` (`Loading`, `Empty`, `ErrorView`, `QueryView`) and `components/ui/`.
+Live regions are used sparingly: the end of a drill (`role="status"`), the suggestion when it arrives, the plan review.
+
 ## Browser adapters (`web/src/lib/`)
 
 These are the only places that touch browser APIs today, so the tests can replace them. No lint rule enforces
@@ -96,6 +151,7 @@ that; it is a convention checked by review.
 
 | File | What it wraps | Behaviour |
 |---|---|---|
+| `web/src/lib/handoff.ts` | the rehearsal's saved state | `sendToRehearsal(patch)`: writes the theme, the cut and the plan a page hands to `/simulado`, keeping the rest of the copy. |
 | `web/src/lib/speech.ts` | Web Speech API (`SpeechRecognition` or `webkitSpeechRecognition`) | `createDictation` returns `null` where the API is missing (Firefox, most phones); continuous, with interim results; restarts itself when the browser ends a silent session while the candidate still listens; maps the errors `not-allowed` and `service-not-allowed` to `denied`, `language-not-supported` to `unavailable`, others to `failed`; `no-speech` and `aborted` are ignored. When the browser reports `language-not-supported` for a language other than `FALLBACK_LANGUAGE` (`pt-BR`), it retries once in `pt-BR`; a `start()` that arrives while the previous session is still ending waits for `onend` (Chrome throws otherwise).  `languageFor(subject)`: `Língua Inglesa` → `en-US`, `Língua Espanhola` → `es-ES`, everything else `pt-BR`. |
 | `web/src/lib/voice.ts` | `speechSynthesis` | `speak(text, language)` cancels the previous utterance and reads the new one; silent when the API is missing. |
 | `web/src/lib/sound.ts` | `AudioContext` | `beep(frequency, durationMs)`: a short tone for the 15-minute warning; silent when audio is not available. `unlockAudio()` creates and resumes the context inside the click that starts the lesson, because Safari and iOS keep a context created later suspended. |
@@ -115,10 +171,16 @@ One key holds everything the candidate typed or saved:
 - **Envelope:** `{ "version": 1, "data": <RehearsalState> }`.
 - **`RehearsalState`:** `subject` (string), `themeLabel`, `theme`, `cut` (strings), `plan` (the five plan
   strings), `transcript` (string), `questions` (`[{ who, question, answer }]`), `showTimer` and `beep15`
-  (booleans), `durationSec` (number or `null`), `history` (`HistoryEntry[]`, at most 50).
+  (booleans), `durationSec` (number or `null`), `history` (`HistoryEntry[]`, at most 50), `lastEvaluation`
+  (the last evaluation or `null`), `startingDone` (the checked steps of "Primeiros passos": ids of `STARTING_STEP_IDS`,
+  in their order) and `drillResults` (per drill: `{ when, verdict, nextTry, durationSec }`, the last one).
+- **Version 1 stays.** `startingDone` and `drillResults` were added without a version change, so a copy saved before
+  them still loads (`web/tests/modules/start.test.tsx`, "uma cópia antiga, sem os campos novos"). Those two fields
+  are read leniently: an unknown step id is dropped and a wrong drill result is skipped, the others are kept. A new
+  field that is required must bump `STORE_VERSION` and bring its own migration.
 - **`HistoryEntry`:** `when` (ISO date), `subject`, `theme` (cut to 140 characters), `score`, `pedagogical`,
   `specific` (numbers, two decimals), `focus` (the panel's next-rehearsal text, cut to 240 characters).
-- **Reading:** `parseState` checks every field. One wrong field makes the whole copy invalid and the screen
+- **Reading:** `parseState` checks every field of version 1. One wrong field makes the whole copy invalid and the screen
   starts from `freshState()` (subject `Língua Portuguesa`, everything else empty).
 - **Writing:** the rehearsal writes the whole object on each state change; the themes screen writes the
   same object when the subject changes or a theme is sent to "Simulado".
@@ -144,13 +206,18 @@ that old copy is not imported (see "Points of attention").
 
 ## API client (`web/src/api/`)
 
-- `client.ts`: `requestJson` (JSON in and out; a non-2xx answer throws `ApiError` with the status and the
-  problem's `detail`), `requestStream` (reads the text stream and calls `onText` with the whole text so far),
+- `client.ts`: `requestJson` (JSON in and out; a non-2xx answer throws `ApiError` with the status, the problem's
+  `detail` and its `kind`, the problem's `type` when it is not `about:blank`, e.g. `not-generated`), `requestStream` (reads the text stream and calls `onText` with the whole text so far),
   `errorMessage` (the message shown to the candidate: the API's `detail`, else a default for 429, 502 and 503,
   else a generic text, else "Não foi possível falar com o servidor" for a network failure).
 - `panel.ts`: `requestPlanReview` (streamed), `requestQuestions`, `requestEvaluation`,
   `requestEvaluationPrompt`.
 - `catalog.ts`: `fetchSubjects`, `fetchStats2018` and their TanStack Query keys (`subjectsKey`, `stats2018Key`).
+- `training.ts`: the calls of `specs/02-from-zero.md`: the topic study and model lesson (`fetchStudy`/`generateStudy`,
+  `fetchModelLesson`/`generateModelLesson`, key `TopicKey`), the plan coach (`requestPlanStep`), the curated references
+  (`fetchSubjectReferences`) and the drills (`requestDrillFeedback`, `requestDrillQuestion`). `NOT_GENERATED` is the
+  kind `not-generated`. The types are the generated ones, re-exported by `models.ts` (`StudyGuide`, `ModelLesson`,
+  `DrillFeedback`, `PlanStepSuggestion`...).
 - `models.ts`: names for the API's shapes, read from the generated `types.ts` (`Subject`, `LessonContext`,
   `EvaluationRequest`, `Evaluation`, `ProblemDetails`...). The app imports from here, not from `types.ts`.
 - `types.ts`: **generated** by `make web-types` (`openapi-typescript` over `openapi.json`). It is committed,
@@ -179,14 +246,15 @@ in both themes.
 
 ## Tests
 
-- **Unit and component (Vitest, jsdom):** 20 files under `web/tests/` (`lib/`, `rehearsal/`, `modules/`,
+- **Unit and component (Vitest, jsdom):** 31 files under `web/tests/` (`lib/`, `rehearsal/`, `modules/`, `start/`, `topics/`, `drills/`,
   `api/`, `router.test.ts`). `web/tests/helpers/screen.tsx` (`renderScreen`) renders a screen through the real
   `createAppRouter` with an in-memory history; `web/tests/helpers/api.ts` (`fakeApi`) answers the API calls. The
   speech tests run against a fake recogniser; `voice.ts` and `sound.ts` have no test file. `vite.config.ts` runs them in threads, with
   coverage floors of 60% (lines, statements, functions, branches) over `src/`, excluding `web/src/api/types.ts`,
   `main.tsx` and `.d.ts` files.
 - **E2E (Playwright):** `web/e2e/`. `routes.spec.ts` checks that every route of the router answers, in both themes, and runs axe on it (serious and critical failures fail); `mobile.spec.ts`
-  checks that no screen scrolls sideways at 390 × 844; `flows/plan.spec.ts` drives the plan flow. The API is mocked
+  checks that no screen scrolls sideways at 390 × 844; `flows/plan.spec.ts` drives the plan flow; `flows/topic.spec.ts` opens a topic and generates its study guide (the API is
+  mocked with `page.route`; the `not-generated` answer comes from `api-mock.ts`). The API is mocked
   per test with `page.route` (`e2e/api-mock.ts`), so the browser tests need no backend and no model. The
   Playwright config builds and serves the app on port 4173; `make e2e` also starts the real API on 8773 and
   waits for `/health`.
@@ -205,6 +273,23 @@ Guarantees with the test that checks each one:
 - **The evaluation shows the server's score and totals, without recalculating them.** `web/tests/rehearsal/evaluation.test.ts` ("mostra a nota e os totais que o servidor mandou, sem recalcular").
 - **Each grade stays inside its aspect's range, with two decimals.** `web/tests/rehearsal/evaluation.test.ts` ("cada nota fica dentro da faixa do aspecto e tem duas casas").
 - **Every screen fits 390 px wide.** `web/e2e/mobile.spec.ts`.
+- **A topic not generated yet is offered, not fetched again.** The 404 with the kind `not-generated` becomes "Gerar
+  explicação" (`web/tests/modules/topics.test.tsx`, "sem explicação gerada: oferece gerar, gera e mostra o guia").
+  An error from the model is shown with its Portuguese `detail` (`web/tests/modules/topics.test.tsx`, "falha ao gerar").
+- **A generated guide is read from the cache, never generated twice.** `web/tests/modules/topics.test.tsx`, "guia já
+  gerado abre direto, sem gerar de novo".
+- **The plan wizard fills the same fields as the free form.** `web/tests/modules/wizard.test.tsx`, "pede sugestão,
+  usa a sugestão e preenche o recorte" and "a resposta escrita vai como 'notas' e uma opção preenche o objetivo".
+- **The drill clock stops by itself at the end, and the feedback is kept.** `web/tests/modules/drills.test.tsx`,
+  "o relógio para sozinho ao fim do treino, e o retorno é mostrado e guardado".
+- **A short answer to a drill is refused with the server's message.** `web/tests/modules/drills.test.tsx`, "a banca
+  recusa uma fala curta (422)".
+- **A copy saved before the training fields still loads.** `web/tests/lib/store.test.ts`, "migração: cópia da versão 1
+  sem os campos novos", and `web/tests/modules/start.test.tsx`, "uma cópia antiga, sem os campos novos".
+- **The starting path keeps its checks in this browser.** `web/tests/modules/start.test.tsx`, "marcar um passo fica
+  salvo neste navegador e muda o próximo".
+- **The series field stays out of the plan wizard and the drills.** `web/tests/modules/rehearsal.test.tsx`, "não há
+  campo de série nem de foto do quadro" (it checks the labels of the simulado, including the wizard's group).
 
 ## Rules and guarantees
 
@@ -250,6 +335,9 @@ settings or by the tests named. A rule without a guarantee is not written here.
   gzip of the scripts that `dist/index.html` loads.
 - **The axe check of the route smoke was added after the last e2e run.** `web/e2e/routes.spec.ts` now runs axe
   (serious and critical, WCAG 2.2 AA) on every route in both themes; `make e2e` must be run to confirm it.
+- **Drills switch on a change of drill or topic.** Switching the drill or the topic drops the transcript and the
+  feedback of the current try (the workspace starts clean) and stops the microphone; the last result of each drill
+  stays in `drillResults`.
 - **Dictation depends on the browser.** Firefox and most phones have no Web Speech API: the screen says so and
   the candidate types the transcript. The browser decides the recognition language; `languageFor` sets it.
 - **Speech synthesis reads the question aloud** with the subject's language; the candidate can also read it

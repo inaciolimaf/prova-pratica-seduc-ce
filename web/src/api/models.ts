@@ -28,3 +28,25 @@ export interface ProblemDetails {
   status?: number;
   detail?: string;
 }
+
+/* Training (specs/02-from-zero.md): study guide, model lesson, plan coach, drills and references. */
+export type StudyGuide = Schemas["GuideDto"];
+export type TopicInfo = Schemas["TopicDto"];
+export type TopicKind = TopicInfo["kind"];
+export type KeyConcept = Schemas["KeyConceptDto"];
+export type LikelyQuestion = Schemas["LikelyQuestionDto"];
+export type CuratedReference = Schemas["ReferenceDto"];
+export type ModelLesson = Schemas["LessonDto"];
+export type LessonPlanText = Schemas["PlanDto"];
+export type ScriptBlock = Schemas["ScriptSegmentDto"];
+export type LessonPhase = ScriptBlock["phase"];
+export type BoardAreas = Schemas["BoardDto"];
+export type PlanStepRequest = Schemas["PlanStepRequest"];
+export type PlanStepId = PlanStepRequest["step"];
+export type PlanStepSuggestion = Schemas["PlanStepDto"];
+export type DrillFeedbackRequest = Schemas["DrillFeedbackRequest"];
+export type DrillId = DrillFeedbackRequest["drill"];
+export type DrillFeedback = Schemas["DrillFeedbackDto"];
+export type DrillFix = Schemas["DrillFixDto"];
+export type Verdict = DrillFeedback["verdict"];
+export type DrillQuestion = Schemas["DrillQuestionDto"];

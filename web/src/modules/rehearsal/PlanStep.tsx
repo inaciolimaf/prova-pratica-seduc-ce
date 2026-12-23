@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { Button, TextAreaField } from "../../components/ui";
 import { downloadPlan } from "../../lib/download";
 import { EMPTY_PLAN, type PlanFields } from "../../lib/store";
 import { lessonContext } from "./context";
 import { StepFrame } from "./StepFrame";
 import type { RehearsalSession } from "./useRehearsalSession";
+import { PlanWizard } from "./PlanWizard";
 import { usePlanReview } from "./usePlanReview";
+
+type PlanMode = "free" | "help";
 
 const FIELDS: { key: keyof PlanFields; label: string; hint?: string; rows: number }[] = [
   {
@@ -22,6 +26,7 @@ const FIELDS: { key: keyof PlanFields; label: string; hint?: string; rows: numbe
 /** Step 2: the lesson plan in the CEV model, the panel's review of it and the Word file. */
 export function PlanStep({ session }: { session: RehearsalSession }) {
   const { state, update } = session;
+  const [mode, setMode] = useState<PlanMode>("free");
   const review = usePlanReview(() => lessonContext(state));
   const hasTheme = state.theme.trim() !== "";
   const setField = (key: keyof PlanFields, value: string) =>
@@ -29,16 +34,33 @@ export function PlanStep({ session }: { session: RehearsalSession }) {
 
   return (
     <StepFrame number={2} title="Plano de aula" aside="modelo da CEV/UECE">
-      {FIELDS.map((field) => (
-        <TextAreaField
-          key={field.key}
-          label={field.label}
-          hint={field.hint}
-          rows={field.rows}
-          value={state.plan[field.key] ?? EMPTY_PLAN[field.key]}
-          onChange={(event) => setField(field.key, event.target.value)}
-        />
-      ))}
+      <div role="group" aria-label="Como preencher" className="flex flex-wrap gap-2">
+        {(["free", "help"] as const).map((option) => (
+          <Button
+            key={option}
+            variant={mode === option ? "primary" : "outline"}
+            aria-pressed={mode === option}
+            onClick={() => setMode(option)}
+            className="min-h-9 px-3 py-1.5 text-[0.88rem]"
+          >
+            {option === "free" ? "Escrever livremente" : "Montar com ajuda"}
+          </Button>
+        ))}
+      </div>
+      {mode === "help" ? (
+        <PlanWizard session={session} onDone={() => setMode("free")} />
+      ) : (
+        FIELDS.map((field) => (
+          <TextAreaField
+            key={field.key}
+            label={field.label}
+            hint={field.hint}
+            rows={field.rows}
+            value={state.plan[field.key] ?? EMPTY_PLAN[field.key]}
+            onChange={(event) => setField(field.key, event.target.value)}
+          />
+        ))
+      )}
       <div className="flex flex-wrap gap-2.5">
         <Button onClick={review.review} loading={review.loading} disabled={!hasTheme}>
           {review.loading ? "A banca está lendo o plano…" : "Revisar o plano com a banca"}

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { freshState, loadState, MAX_HISTORY, parseState, saveState, STORE_KEY } from "../../src/lib/store";
+import { version1Copy } from "../helpers/data";
+import {
+  freshState,
+  loadState,
+  MAX_HISTORY,
+  parseDrillResults,
+  parseStartingDone,
+  parseState,
+  saveState,
+  STORE_KEY,
+} from "../../src/lib/store";
 
 describe("estado do ensaio", () => {
   it("sem nada guardado, começa do zero com a disciplina padrão", () => {
@@ -51,5 +61,32 @@ describe("estado do ensaio", () => {
       history: Array.from({ length: MAX_HISTORY + 5 }, () => entry),
     });
     expect(parsed?.history).toHaveLength(MAX_HISTORY);
+  });
+});
+
+describe("migração: cópia da versão 1 sem os campos novos", () => {
+  it("carrega, com os passos e os treinos vazios (não é cópia corrompida)", () => {
+    localStorage.setItem(
+      STORE_KEY,
+      JSON.stringify({ version: 1, data: { ...version1Copy(), subject: "Matemática" } }),
+    );
+    const loaded = loadState();
+    expect(loaded.subject).toBe("Matemática");
+    expect(loaded.startingDone).toEqual([]);
+    expect(loaded.drillResults).toEqual({});
+  });
+
+  it("um passo desconhecido ou repetido sai da lista; a ordem é a dos passos", () => {
+    expect(parseStartingDone(["lesson", "explain", "nope", "lesson"])).toEqual(["lesson", "explain"]);
+    expect(parseStartingDone("explain")).toEqual([]);
+  });
+
+  it("um resultado de treino inválido é ignorado, os outros ficam", () => {
+    const parsed = parseDrillResults({
+      intro: { when: "2026-12-23T10:00:00Z", verdict: "bom", nextTry: "Siga.", durationSec: 180 },
+      concept: { verdict: "ótimo" },
+    });
+    expect(Object.keys(parsed)).toEqual(["intro"]);
+    expect(parsed.intro?.verdict).toBe("bom");
   });
 });

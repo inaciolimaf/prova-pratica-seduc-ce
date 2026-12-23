@@ -3,11 +3,16 @@ import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 
 const APP_NAME = "Ensaio da Prova Prática SEDUC-CE";
 
-/** The four tabs, in the order of the legacy header. The titles are the document titles of each tab. */
+/**
+ * The tabs of the header: the starting path first, then the legacy four and "Treinos". The titles are the document
+ * titles of each tab. The row wraps on a narrow screen (no sideways scroll).
+ */
 export const TABS = [
+  { to: "/comecar", label: "Primeiros passos", title: "Primeiros passos" },
   { to: "/", label: "Como funciona", title: "Como funciona" },
   { to: "/temas", label: "Temas", title: "Temas por disciplina" },
   { to: "/simulado", label: "Simulado", title: "Simulado" },
+  { to: "/treinos", label: "Treinos", title: "Treinos de fala" },
   { to: "/historico", label: "Histórico", title: "Seus ensaios" },
 ] as const;
 

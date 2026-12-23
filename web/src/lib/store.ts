@@ -1,4 +1,5 @@
 import type { Evaluation } from "../api/models";
+import type { DrillId, Verdict } from "../api/models";
 import { storage } from "./storage";
 
 /**
@@ -8,6 +9,18 @@ import { storage } from "./storage";
 export const STORE_KEY = "ensaio-seduc-ce";
 export const STORE_VERSION = 1;
 export const MAX_HISTORY = 50;
+
+/** The seven steps of "Primeiros passos", in order. A saved check of an unknown id is dropped. */
+export const STARTING_STEP_IDS = ["explain", "choose", "study", "model", "plan", "drills", "lesson"] as const;
+export type StartingStepId = (typeof STARTING_STEP_IDS)[number];
+
+/** The last result of a drill, kept per drill (the screen "Treinos" shows it). */
+export interface DrillRecord {
+  when: string;
+  verdict: Verdict;
+  nextTry: string;
+  durationSec: number;
+}
 
 export interface PlanFields {
   objectives: string;
@@ -49,6 +62,10 @@ export interface RehearsalState {
   history: HistoryEntry[];
   /** The panel's last evaluation, kept so that a reload does not lose the result shown on the screen. */
   lastEvaluation: Evaluation | null;
+  /** Checked steps of "Primeiros passos". Added after version 1: a copy without it starts with none checked. */
+  startingDone: StartingStepId[];
+  /** The last feedback of each drill. Added after version 1: a copy without it has none. */
+  drillResults: Partial<Record<DrillId, DrillRecord>>;
 }
 
 export const EMPTY_PLAN: PlanFields = {
@@ -75,6 +92,8 @@ export function freshState(): RehearsalState {
     durationSec: null,
     history: [],
     lastEvaluation: null,
+    startingDone: [],
+    drillResults: {},
   };
 }
 
@@ -133,6 +152,47 @@ function parseHistory(raw: unknown): HistoryEntry[] | null {
     : null;
 }
 
+const VERDICTS: Verdict[] = ["bom", "quase", "refazer"];
+const isStartingStep = (value: unknown): value is StartingStepId =>
+  STARTING_STEP_IDS.includes(value as StartingStepId);
+
+/**
+ * The fields added after version 1 are read leniently: a missing or wrong one gets its default, so an old copy
+ * still loads and a bad value cannot make the whole copy fresh.
+ */
+export function parseStartingDone(raw: unknown): StartingStepId[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter(isStartingStep))];
+}
+
+function parseDrillRecord(raw: unknown): DrillRecord | null {
+  if (!isObject(raw)) return null;
+  const ok =
+    isString(raw.when) &&
+    isString(raw.nextTry) &&
+    isNumber(raw.durationSec) &&
+    VERDICTS.includes(raw.verdict as Verdict);
+  if (!ok) return null;
+  return {
+    when: raw.when as string,
+    verdict: raw.verdict as Verdict,
+    nextTry: raw.nextTry as string,
+    durationSec: raw.durationSec as number,
+  };
+}
+
+const DRILL_KEYS: DrillId[] = ["intro", "concept", "closing", "answer"];
+
+export function parseDrillResults(raw: unknown): Partial<Record<DrillId, DrillRecord>> {
+  if (!isObject(raw)) return {};
+  const out: Partial<Record<DrillId, DrillRecord>> = {};
+  for (const key of DRILL_KEYS) {
+    const record = parseDrillRecord(raw[key]);
+    if (record) out[key] = record;
+  }
+  return out;
+}
+
 /** Every field checked; a single wrong one makes the whole copy invalid (the caller starts fresh). */
 export function parseState(raw: unknown): RehearsalState | null {
   if (!isObject(raw)) return null;
@@ -167,6 +227,8 @@ export function parseState(raw: unknown): RehearsalState | null {
     durationSec: raw.durationSec as number | null,
     history,
     lastEvaluation: isObject(raw.lastEvaluation) ? (raw.lastEvaluation as unknown as Evaluation) : null,
+    startingDone: parseStartingDone(raw.startingDone),
+    drillResults: parseDrillResults(raw.drillResults),
   };
 }
 
