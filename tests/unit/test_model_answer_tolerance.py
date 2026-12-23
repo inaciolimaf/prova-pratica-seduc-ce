@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from structlog.testing import capture_logs
 
+from api.infra.llm.json_answer import _text
 from api.modules.catalog import ReferenceDto, TopicDto
 from api.modules.study.guide import parse_guide
 from api.modules.study.lesson import parse_lesson
@@ -157,3 +158,10 @@ def test_an_answer_without_json_is_logged_as_no_json() -> None:
     with capture_logs() as logs:
         assert parse_guide("sem json", TOPIC, ALLOWED, NOW) is None
     assert logs[0]["problems"] == ["no-json"]
+
+
+def test_a_list_of_sentences_is_joined_without_doubled_marks() -> None:
+    assert (
+        _text(["Identificar a respiração.", "Explicar a equação."])
+        == "Identificar a respiração; Explicar a equação"
+    )

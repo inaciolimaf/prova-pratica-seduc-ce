@@ -87,7 +87,8 @@ def _text(value: object) -> str:
     if isinstance(value, int | float):
         return str(value)
     if isinstance(value, list):
-        return "; ".join(_text(item) for item in value)
+        # "a." + "b." would read "a.; b.": drop the item's own end mark before joining.
+        return "; ".join(_text(item).rstrip(" ;.") for item in value)
     raise ValueError("texto esperado na resposta do modelo")
 
 
