@@ -7,6 +7,7 @@
 #  5. restart: unless-stopped on every service.
 #  6. start_period on the healthchecks: the first start is slow and must not be marked as failed.
 #  7. web starts only when api is healthy.
+#  8. A named volume (api-cache) keeps the generated study material across deploys.
 # The list of variables to configure on the server is in docs/deploy-coolify.md.
 name: prova-pratica-seduc-ce
 
@@ -24,6 +25,9 @@ services:
       TZ: ${TZ:-America/Fortaleza}
     expose:
       - "8000"
+    volumes:
+      # Generated study guides and model lessons (the cache of CONTENT_CACHE_PATH): kept across deploys.
+      - api-cache:/app/var/content-cache
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
@@ -49,3 +53,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+volumes:
+  api-cache:

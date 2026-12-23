@@ -1,4 +1,4 @@
-from api.modules.panel.calls.json_answer import find_json
+from api.infra.llm.json_answer import find_json
 
 
 def test_plain_json_list() -> None:

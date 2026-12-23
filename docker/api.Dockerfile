@@ -6,7 +6,9 @@ ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/usr/local \
-    DATA_PATH=/app/data/themes-and-syllabus.json
+    DATA_PATH=/app/data/themes-and-syllabus.json \
+    REFERENCES_PATH=/app/data/references.json \
+    CONTENT_CACHE_PATH=/app/var/content-cache
 
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
 
@@ -20,9 +22,12 @@ COPY api/ ./api/
 COPY data/ ./data/
 RUN uv sync --frozen --no-dev
 
-# The process runs without privileges: nothing it needs is written to the image's filesystem.
+# The process runs without privileges. The only place it writes is the generated-content cache: its directory
+# belongs to the app user (a named volume copies this ownership when it is created for the first time).
 RUN groupadd --gid 10001 app \
-    && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+    && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
+    && mkdir -p /app/var/content-cache \
+    && chown -R app:app /app/var
 USER app
 
 EXPOSE 8000

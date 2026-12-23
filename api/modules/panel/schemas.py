@@ -1,6 +1,8 @@
 """Panel DTOs: the lesson the candidate gave (the shared `LessonContext`) and the answers of the panel."""
 
-from pydantic import Field
+from typing import Literal
+
+from pydantic import Field, model_validator
 
 from api.core.schema import CamelModel, Trimmed
 
@@ -51,6 +53,42 @@ class QuestionDto(CamelModel):
 
 class PromptDto(CamelModel):
     prompt: str
+
+
+DrillName = Literal["intro", "concept", "closing", "answer"]
+
+
+class DrillFeedbackRequest(CamelModel):
+    """One drill: `question` is the panel question answered (required for the `answer` drill)."""
+
+    context: LessonContext
+    drill: DrillName
+    transcript: Trimmed = ""
+    duration_sec: int = Field(default=0, ge=0)
+    question: Trimmed = ""
+
+    @model_validator(mode="after")
+    def _answer_needs_the_question(self) -> "DrillFeedbackRequest":
+        if self.drill == "answer" and not self.question:
+            raise ValueError("the answer drill needs the panel question")
+        return self
+
+
+class DrillFixDto(CamelModel):
+    problem: str
+    how: str
+
+
+class DrillFeedbackDto(CamelModel):
+    verdict: Literal["bom", "quase", "refazer"]
+    strengths: list[str]
+    fixes: list[DrillFixDto]
+    next_try: str
+
+
+class DrillQuestionDto(CamelModel):
+    who: str
+    question: str
 
 
 class GradeDto(CamelModel):

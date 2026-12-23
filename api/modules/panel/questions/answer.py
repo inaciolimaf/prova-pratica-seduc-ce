@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from api.modules.panel.calls.json_answer import ModelText, find_json
+from api.infra.llm.json_answer import ModelText, find_json
 from api.modules.panel.schemas import QuestionDto
 
 QUESTION_COUNT = 3

@@ -70,6 +70,7 @@ ignored_imports = [
     # main is the composition root: it gathers every module's router and builds the model client.
     "api.core.main -> api.modules.**",
     "api.core.main -> api.infra.llm",
+    "api.core.main -> api.infra.cache",
 ]
 
 [[tool.importlinter.contracts]]
@@ -84,6 +85,22 @@ name = "catalog: other code imports only its public interface (api.modules.catal
 type = "protected"
 protected_modules = ["api.modules.catalog.*"]
 allowed_importers = ["api.modules.catalog", "api.core.main"]
+
+# study and coach are new modules: other code (main, and the tests of their own package) imports them only
+# through their public interface, the package `__init__.py`.
+[[tool.importlinter.contracts]]
+id = "interface-study"
+name = "study: other code imports only its public interface (api.modules.study)"
+type = "protected"
+protected_modules = ["api.modules.study.*"]
+allowed_importers = ["api.modules.study", "api.core.main"]
+
+[[tool.importlinter.contracts]]
+id = "interface-coach"
+name = "coach: other code imports only its public interface (api.modules.coach)"
+type = "protected"
+protected_modules = ["api.modules.coach.*"]
+allowed_importers = ["api.modules.coach", "api.core.main"]
 
 [[tool.importlinter.contracts]]
 id = "interface-panel"
@@ -127,6 +144,7 @@ require = [
     "api/core/*.py",
     "api/infra/*/",
     "api/infra/llm/*.py",
+    "api/infra/cache/*.py",
     "api/modules/*/",
     "web/src/routes/*.tsx",
     "web/src/modules/*/",
@@ -149,11 +167,26 @@ do_not_mutate_patterns = ['_log\.', 'raise \w+\(']
 paths = [
     "api/modules/panel/evaluation/*.py",
     "api/modules/panel/questions/answer.py",
-    "api/modules/panel/calls/json_answer.py",
+    "api/infra/llm/json_answer.py",
+    "api/modules/panel/drills/answer.py",
+    "api/modules/study/schemas.py",
+    "api/modules/study/guide.py",
+    "api/modules/study/lesson.py",
+    "api/modules/coach/step.py",
+    "api/modules/catalog/references/load.py",
+    "api/modules/catalog/topics.py",
+    "api/infra/cache/store.py",
 ]
 # The tests mutmut runs (tests/unit/): they must finish in `max-test-seconds` in one process.
 test-selection = ""
 max-test-seconds = 5
 tiers = [
-    { name = "domain rules", min-score = 80, paths = ["api/modules/panel/*"] },
+    { name = "domain rules", min-score = 80, paths = [
+        "api/modules/panel/*",
+        "api/modules/study/*",
+        "api/modules/coach/*",
+        "api/modules/catalog/*",
+        "api/infra/cache/*",
+        "api/infra/llm/json_answer.py",
+    ] },
 ]

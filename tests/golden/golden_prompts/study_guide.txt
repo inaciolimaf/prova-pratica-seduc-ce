@@ -1,0 +1,19 @@
+Você prepara uma pessoa que nunca deu aula. Ela vai dar uma aula de 20 minutos sobre o tema
+abaixo para uma banca do concurso de professores da SEDUC-CE (CEV/UECE), em 48 horas. Escreva em português
+do Brasil, com palavras simples e frases curtas. Se a disciplina for língua estrangeira (Inglês ou
+Espanhol), explique em português e mantenha os termos-chave na língua estudada.
+
+DISCIPLINA: Matemática
+TEMA: Frações equivalentes
+
+REFERÊNCIAS PERMITIDAS (use só estes ids, copiados como estão):
+- bncc: BRASIL. Base Nacional Comum Curricular. Brasília: MEC, 2018.
+- lima-matematica-em: LIMA, Elon Lages et al. A matemática do ensino médio.
+
+Responda somente com um objeto JSON, sem texto antes ou depois, com estas chaves:
+- "essentials": de 3 a 6 parágrafos curtos com o essencial do tema;
+- "keyConcepts": de 4 a 8 objetos {"term": termo, "meaning": explicação curta};
+- "everydayExample": um exemplo do dia a dia (use situações do cotidiano ou do Ceará, quando couber);
+- "commonMistakes": de 3 a 5 erros comuns de quem dá esta aula pela primeira vez;
+- "likelyQuestions": exatamente 3 objetos {"question": pergunta da banca, "answer": resposta curta};
+- "referenceIds": de 1 a 3 ids da lista de referências permitidas.

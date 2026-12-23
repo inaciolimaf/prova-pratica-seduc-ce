@@ -19,6 +19,9 @@ services:
       <<: *api-env
     ports:
       - "${API_PORT:-8771}:8000"
+    volumes:
+      # Generated study guides and model lessons: they survive a rebuild and are not generated twice.
+      - api-cache:/app/var/content-cache
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
@@ -41,6 +44,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+volumes:
+  api-cache:
 
 # Explicit subnet: this machine's docker default pools are already used by other projects' networks.
 networks:

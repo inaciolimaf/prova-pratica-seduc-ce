@@ -53,12 +53,15 @@ api/
   core/           app factory and lifespan (main), settings, errors (problem+json), health, log, schema
   infra/llm/      the model client: protocol, OpenRouter client, FakeLLM for tests, factory, errors
   modules/catalog/   subjects and themes (loading/), 2018 statistics (statistics/), routes
-  modules/panel/     the AI panel: prompts/, calls/, review/ (plan, streamed), questions/, evaluation/
-data/             themes-and-syllabus.json, the only content source (14 subjects)
+  modules/panel/     the AI panel: prompts/, calls/, review/ (plan, streamed), questions/, evaluation/, drills/
+  modules/study/     study guide and model lesson per topic: cached, validated, references by id
+  modules/coach/     the plan wizard: one suggestion per plan field (POST /api/coach/plan-step)
+  infra/cache/      the generated-content cache: one JSON file per item, atomic, one generation per key
+data/             themes-and-syllabus.json (the subjects) and references.json (the curated references)
 docker/           api.Dockerfile, web.Dockerfile (Caddy), Caddyfile
 docs/system/      how the system works today, one file per domain
 docs/             glossary.md, deploy-coolify.md
-specs/            01-architecture.md
+specs/            01-architecture.md, 02-from-zero.md
 tests/            unit/, integration/, golden/ (prompt wording), factories.py, conftest.py
 tools/            function_size.py, docs_coverage.py, openapi.py
 web/              Vite + React + TS: src/routes (the four screens), src/modules (guide, themes,
@@ -121,7 +124,12 @@ standard: `~/.claude/skills/project-standard/references/lint-and-types.md`.
 - The prompt texts are product content: do not reword them. `tests/golden/` pins them against the legacy page
   and the reviewed snapshots in `tests/golden/golden_prompts/`; a deliberate change updates those files in the
   same commit.
-- The panel's module boundary is `api/modules/panel/__init__.py`; the catalog's is `api/modules/catalog/__init__.py`.
+- The module boundaries are the `__init__.py` files: `api/modules/panel/__init__.py`, `catalog`, `study`, `coach`.
+  The coach may import the panel's public interface (`LessonContext`); `catalog` and `panel` never import each other.
+- Generated content (study guide, model lesson) cites only the ids of `data/references.json`: the model answers
+  ids, the server resolves them. A cached item is keyed by its prompt version (`GUIDE_VERSION`,
+  `LESSON_VERSION`): change the prompt, bump the version. `api/infra/cache` writes atomically, one generation
+  per key. The tests write the cache in a temporary directory (`CONTENT_CACHE_PATH` in `tests/conftest.py`).
 
 **Frontend** (`web/eslint.config.js` enforces most of it; see `docs/system/frontend.md`, "Rules and guarantees"):
 - Modules are imported through their `index.ts`; `components/`, `lib/` and `api/` import no module.

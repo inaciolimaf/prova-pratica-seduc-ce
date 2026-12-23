@@ -20,6 +20,8 @@ SETTINGS_VARIABLES = (
     "LLM_MODEL",
     "LLM_PROVIDER",
     "DATA_PATH",
+    "REFERENCES_PATH",
+    "CONTENT_CACHE_PATH",
 )
 
 
@@ -31,6 +33,8 @@ def isolated_environment(
         monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path_factory.mktemp("cwd"))  # no `.env` in the working directory
     monkeypatch.setenv("ENVIRONMENT", "test")
+    # The generated-content cache of every test lives in its own temporary directory, never in the repository.
+    monkeypatch.setenv("CONTENT_CACHE_PATH", str(tmp_path_factory.mktemp("content-cache")))
     settings.cache_clear()
     yield
     settings.cache_clear()

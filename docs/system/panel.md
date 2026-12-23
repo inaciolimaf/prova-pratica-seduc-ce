@@ -21,22 +21,28 @@ the model as they are. Spec: `specs/01-architecture.md`, section "panel". Glossa
 | `api/modules/panel/prompts/builders.py` | Builds the prompt of each call and the transcript limits |
 | `api/modules/panel/calls/ask.py` | `complete_text` and `ask_json`: one call, LLM errors as product errors, one retry on invalid JSON |
 | `api/modules/panel/calls/errors.py` | The panel's failures as `AppError` with product text (pt-BR) and a stable `kind` |
-| `api/modules/panel/calls/json_answer.py` | `find_json`: the first JSON value in a model answer, tolerant to fences and prose |
 | `api/modules/panel/review/stream.py` | `start_review`: the plan review streamed as text |
 | `api/modules/panel/questions/generate.py` | `generate_questions`: the three questions |
 | `api/modules/panel/questions/answer.py` | `parse_questions`: maps the model's keys to `who` / `question` |
+| `api/modules/panel/drills/feedback.py` | `drill_feedback` and `parse_feedback`: the feedback on one drill (`/treinos`) |
+| `api/modules/panel/drills/question.py` | `drill_question` and `parse_drill_question`: one question for the answer drill |
+| `api/modules/panel/drills/answer.py` | `ModelFeedback`, `ModelQuestion`: the drill answers of the model, checked before they leave |
+| `api/modules/panel/prompts/drills.py` | The drills' prompts (new product text, not in `texts.py`), `DRILL_LIMITS_SEC` |
 | `api/modules/panel/evaluation/run.py` | `evaluate`: one grading call through `ask_json` |
 | `api/modules/panel/evaluation/answer.py` | `ModelEvaluation`: the legacy Portuguese keys the model answers with |
 | `api/modules/panel/evaluation/build.py` | `to_evaluation`: clamps the grades, computes totals and the score, maps to the API fields |
 | `api/modules/panel/evaluation/score.py` | The rubric constants, `clamp_grade`, `round2`, `as_number` |
+| `api/infra/llm/json_answer.py` | `find_json`: the first JSON value in a model answer, tolerant to fences and prose; `ModelText`, `ModelFlag` |
 | `api/infra/llm/protocol.py` | `LLMClient`: `stream(prompt)` and `complete(prompt)` |
 | `api/infra/llm/openrouter.py` | `OpenRouterClient`: the real client (OpenRouter, OpenAI-compatible chat completions) |
 | `api/infra/llm/fake.py` | `FakeLLM`: a scripted model for the tests; the suite never reaches the network |
 | `api/infra/llm/factory.py` | `build_llm`: a client when there is a key, `None` otherwise |
 | `api/infra/llm/errors.py` | `LLMError`, `LLMUnavailableError`, `LLMRateLimitedError` |
-| `tests/golden/test_prompt_text.py` | Pins the prompt wording against the legacy page and against snapshots |
+| `tests/golden/test_prompt_text.py` | Pins the prompt wording against the legacy page and against snapshots (`tests/golden/snapshots.py` lists every pinned prompt) |
 | `tests/unit/test_score.py`, `tests/unit/test_json_answer.py`, `tests/unit/test_questions_answer.py`, `tests/unit/test_openrouter.py` | Unit tests of the scoring, the JSON reading, the questions and the client |
 | `tests/integration/test_panel_routes.py` | The four routes against `FakeLLM` |
+| `tests/integration/test_drill_routes.py` | The two drill routes against `FakeLLM`: shapes, the 25-word minimum, the answer drill's question |
+| `tests/unit/test_coach_and_drill_parsing.py` | `parse_feedback`, `parse_drill_question`: verdict normalised, empty or unknown values refused |
 
 ## Routes
 
@@ -46,6 +52,8 @@ the model as they are. Spec: `specs/01-architecture.md`, section "panel". Glossa
 | `POST /api/panel/questions` | Three questions about what the candidate said | `[{ who, question }]` | 503, 429, 502 `invalid-answer` |
 | `POST /api/panel/evaluation` | The panel grades the lesson | `EvaluationDto` (camelCase) | 503, 429, 502 |
 | `POST /api/panel/evaluation-prompt` | The grading request as text, for "Copiar pedido para outra IA" | `{ prompt }` | none: no model is called, so it works without a key |
+| `POST /api/panel/drill-feedback` | The feedback on one drill (`intro`, `concept`, `closing`, `answer`) | `{ verdict, strengths, fixes, nextTry }` | 422 `transcript-too-short` (under 25 words) and `validation` (an `answer` drill without `question`); 503, 429, 502 |
+| `POST /api/panel/drill-question` | One question of the panel, for the answer drill | `{ who, question }` | 503, 429, 502 |
 
 Every body is validated by Pydantic. A body that does not validate gets 422 `validation` (see
 `docs/system/operations.md`, "Errors"). A blank `subject` or `theme` (after trimming) is refused the same way.
@@ -151,6 +159,7 @@ Every failure of the panel is an `AppError` with product text in Portuguese (`ap
 | Provider answers 429 | 429 | `rate-limited` | Muitos pedidos seguidos. Espere um minuto e tente de novo. |
 | Two invalid answers in a row | 502 | `invalid-answer` | A resposta veio num formato inesperado. Clique de novo. |
 | Body does not validate | 422 | `validation` | Campos inválidos: ... |
+| Drill transcript under 25 words | 422 | `transcript-too-short` | A transcrição precisa ter pelo menos 25 palavras. |
 
 The title of the 503 errors is "Banca IA indisponível"; the 429 title is "Muitos pedidos"; the 502
 title is "Resposta inesperada". The upstream message (for example `OpenRouter answered 502`) goes to
@@ -168,6 +177,18 @@ looks for the marker in the text it receives; when it finds it, it keeps the tex
 cancels the reader and throws `ApiError(502, message)`. Changing the marker means changing both files
 (`ERROR_MARK` in `api/modules/panel/review/stream.py` and `STREAM_ERROR_MARK` in the client) and the
 tests `test_plan_review_error_after_the_first_chunk_is_marked_inline` and `web/tests/api/client.test.ts`.
+
+### Drills (`/treinos`)
+
+The drill is a short practice of one part of the lesson. `drill-feedback` takes `{ context, drill, transcript,
+durationSec, question }`: `drill` is `intro` (3 min), `concept` (5 min), `closing` (3 min) or `answer` (2 min,
+answering the panel's `question`, which is then required). The transcript needs at least 25 words (422, before
+any model call). The prompt is `RULES`, `BAREMA`, the lesson context, the drill's title, the duration against
+its limit and the transcript; the answer is `verdict` (`bom`, `quase` or `refazer`, read in any case), 1–3
+`strengths`, 1–3 `fixes` (`{problem, how}`) and `nextTry`, each checked by `ModelFeedback`. `drill-question`
+takes the lesson context and returns one `{who, question}` from the panel (`ModelQuestion`). Both retry once
+on an invalid answer, then 502. The drills' prompts are not in `texts.py` (the golden tests pin that file to
+the legacy page); they are pinned by `tests/golden/golden_prompts/drill_feedback_answer.txt` and `drill_question.txt`.
 
 ## The model client
 
@@ -196,6 +217,8 @@ tests `test_plan_review_error_after_the_first_chunk_is_marked_inline` and `web/t
 - **The transcript limits are the legacy ones**: `test_questions_prompt_keeps_only_the_last_30000_characters`,
   `test_evaluation_prompt_keeps_only_the_last_60000_characters`.
 - **A timed-out lesson and an overrun are written differently to the model**: `test_evaluation_prompt_wording_for_timeless_and_overrun_lessons`.
+- **The drills need 25 words and the answer drill its question**: `tests/integration/test_drill_routes.py::test_a_short_transcript_is_refused_before_any_model_call`, `::test_the_answer_drill_needs_the_panel_question`.
+- **A drill verdict is `bom`, `quase` or `refazer`, in any case**: `tests/integration/test_drill_routes.py::test_the_verdict_is_read_in_any_case`.
 - **The score is computed on the server**: `tests/integration/test_panel_routes.py::test_evaluation_computes_the_score_on_the_server`,
   `tests/unit/test_score.py::test_average_of_the_two_examiners`, `::test_below_elimination_score_or_off_topic_is_eliminated`,
   `::test_perfect_lesson_scores_25`.

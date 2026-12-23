@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from api.modules.panel.calls.json_answer import ModelFlag, ModelText, find_json
+from api.infra.llm.json_answer import ModelFlag, ModelText, find_json
 from api.modules.panel.evaluation.score import ASPECTS
 
 

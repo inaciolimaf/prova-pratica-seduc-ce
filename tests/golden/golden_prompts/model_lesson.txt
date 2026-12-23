@@ -1,0 +1,25 @@
+Você prepara uma pessoa que nunca deu aula. Ela vai dar uma aula de 20 minutos sobre o tema
+abaixo para uma banca do concurso de professores da SEDUC-CE (CEV/UECE), em 48 horas. Escreva em português
+do Brasil, com palavras simples e frases curtas. Se a disciplina for língua estrangeira (Inglês ou
+Espanhol), explique em português e mantenha os termos-chave na língua estudada.
+
+DISCIPLINA: Matemática
+TEMA: Frações equivalentes
+
+REFERÊNCIAS PERMITIDAS (use só estes ids, copiados como estão):
+- bncc: BRASIL. Base Nacional Comum Curricular. Brasília: MEC, 2018.
+- lima-matematica-em: LIMA, Elon Lages et al. A matemática do ensino médio.
+
+Monte uma aula modelo de 20 minutos sobre o tema acima. Cada parte tem uma fala (o que a pessoa diz em voz
+alta) e o que ela escreve no quadro. Responda somente com um objeto JSON, sem texto antes ou depois, com estas
+chaves:
+- "cut": a parte do tema que cabe em 20 minutos;
+- "plan": objeto com "objectives" (verbos observáveis: identificar, explicar, comparar, resolver,
+  classificar), "content", "methodology" e "assessment" (textos curtos);
+- "referenceIds": de 1 a 3 ids da lista de referências permitidas;
+- "script": lista de partes que cubram de 0 a 20 minutos, sem buracos e sem sobreposição. Cada parte é
+  {"fromMin": minuto inicial inteiro, "toMin": minuto final inteiro, "phase": uma de "abertura", "introdução",
+  "desenvolvimento", "atividade" ou "síntese", "say": a fala, "board": o que escrever no quadro}. A primeira
+  parte começa no minuto 0 e a última termina no minuto 20;
+- "board": objeto com "left", "center" e "right": como fica o quadro, de cada lado, ao final da aula;
+- "whyItWorks": de 2 a 4 frases dizendo quais itens do barema cada escolha atende.

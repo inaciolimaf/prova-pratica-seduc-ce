@@ -1,0 +1,24 @@
+DISCIPLINA: Matemática
+TEMA SORTEADO (Tema 1 (2018)): Frações equivalentes
+RECORTE ESCOLHIDO: Frações equivalentes com quadro e exercícios
+
+PLANO DE AULA
+Objetivos: Identificar frações equivalentes. Representar frações no quadro.
+Conteúdo programático: Frações equivalentes: multiplicação e divisão do numerador e do denominador.
+Metodologia e recursos: Exposição dialogada com o quadro branco e exercícios em duplas.
+Avaliação: Três exercícios no quadro ao final da aula.
+Indicações bibliográficas: DANTE, Luiz Roberto. Matemática: contexto e aplicações. São Paulo: Ática, 2016.
+
+Você é um coach paciente para uma pessoa que nunca deu aula. Ela está montando o plano de aula e precisa de
+ajuda com UM campo: os OBJETIVOS: o que a turma vai conseguir fazer ao fim da aula, com verbos observáveis (identificar, explicar, comparar, resolver, classificar).
+
+O QUE ELA JÁ ESCREVEU NESTE CAMPO: Identificar frações
+
+Regras: frases curtas e palavras simples; tudo precisa caber em 20 minutos e no tema sorteado; a sugestão é
+texto simples, sem markdown.
+
+Responda somente com um objeto JSON, sem texto antes ou depois, com estas chaves:
+- "suggestion": a sugestão do campo, pronta para copiar;
+- "tips": de 2 a 3 frases curtas explicando por que a sugestão funciona;
+- "options": de 0 a 3 alternativas, cada uma um texto pronto para copiar;
+- "referenceIds": só no campo de referências, de 1 a 3 ids da lista permitida; nos outros campos, [].

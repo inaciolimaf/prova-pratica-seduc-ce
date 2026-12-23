@@ -1,0 +1,19 @@
+Contexto: Prova Prática (Aula) do concurso para Professor da SEDUC-CE, banca CEV/UECE. Aula de 20 minutos (o tempo inclui arrumar o material) + 5 minutos de arguição. Recurso permitido: só quadro branco e pincel; proibido multimídia. A banca tem 1 pedagogo e 2 professores da disciplina. A candidata não tem experiência em sala. Se a disciplina for Língua Inglesa ou Espanhola, plano e aula devem ser no idioma.
+
+DISCIPLINA: Matemática
+TEMA SORTEADO (Tema 1 (2018)): Frações equivalentes
+RECORTE ESCOLHIDO: Frações equivalentes com quadro e exercícios
+
+PLANO DE AULA
+Objetivos: Identificar frações equivalentes. Representar frações no quadro.
+Conteúdo programático: Frações equivalentes: multiplicação e divisão do numerador e do denominador.
+Metodologia e recursos: Exposição dialogada com o quadro branco e exercícios em duplas.
+Avaliação: Três exercícios no quadro ao final da aula.
+Indicações bibliográficas: DANTE, Luiz Roberto. Matemática: contexto e aplicações. São Paulo: Ática, 2016.
+Você faz parte da banca (pedagogo ou professor da área) de um concurso de professores da SEDUC-CE. Faça UMA
+pergunta de arguição sobre o que a pessoa vai ensinar, em português do Brasil, com frases curtas, como se
+fosse dita numa sala. A pergunta deve caber no tema e no plano acima.
+
+Responda somente com um objeto JSON, sem texto antes ou depois, com estas chaves:
+- "who": quem pergunta: "Pedagogo", "Professor da área 1" ou "Professor da área 2";
+- "question": a pergunta, em uma frase.

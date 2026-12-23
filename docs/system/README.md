@@ -7,9 +7,11 @@ here, and that every path cited here exists (`tools/docs_coverage.py`).
 
 | File | Domain | Covers |
 |---|---|---|
-| [catalog.md](catalog.md) | Catalog | the 14 subjects, the 2018 themes, the 2026 syllabus, the 2018 statistics (`api/modules/catalog/`, `data/`) |
-| [panel.md](panel.md) | Examining panel | the four model routes, prompts, rubric, scoring, error mapping, streaming marker, the model client (`api/modules/panel/`, `api/infra/llm/`) |
+| [catalog.md](catalog.md) | Catalog | the 14 subjects, the 2018 themes, the 2026 syllabus, the 2018 statistics, topics and the curated references (`api/modules/catalog/`, `data/`) |
+| [panel.md](panel.md) | Examining panel | the four model routes, the two drill routes, prompts, rubric, scoring, error mapping, streaming marker, the model client (`api/modules/panel/`, `api/infra/llm/`) |
 | [frontend.md](frontend.md) | Frontend | routes, screens, browser adapters, localStorage schema, API client, tokens, tests, lint rules (`web/`) |
+| [study.md](study.md) | Study | the study guide and the model lesson of a topic, made once and cached; the cache itself (`api/modules/study/`, `api/infra/cache/`) |
+| [coach.md](coach.md) | Coach | the plan wizard: one suggestion, reasons and alternatives per plan field (`api/modules/coach/`) |
 | [operations.md](operations.md) | Operations | the API core (app, settings, errors, logs), environment variables, Docker and Compose, Makefile, quality configuration, CI, deploy pointer (`api/core/`, `docker/`, `Makefile`, `.github/`) |
 
 Spec of the system: [specs/01-architecture.md](../../specs/01-architecture.md). Domain terms (product

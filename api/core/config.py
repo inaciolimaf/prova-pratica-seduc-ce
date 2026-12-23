@@ -16,6 +16,8 @@ Environment = Literal["development", "production", "test"]
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_PATH = REPO_ROOT / "data" / "themes-and-syllabus.json"
+DEFAULT_REFERENCES_PATH = REPO_ROOT / "data" / "references.json"
+DEFAULT_CONTENT_CACHE_PATH = REPO_ROOT / "var" / "content-cache"
 
 #: Minimum length of the OpenRouter key in production.
 MIN_KEY_LENGTH = 32
@@ -43,8 +45,12 @@ class Settings(BaseSettings):
     llm_provider: str = "deepinfra"
     #: The subjects and themes file (the only content source).
     data_path: Path = DEFAULT_DATA_PATH
+    #: Curated references the generated content may cite (the only source of citations).
+    references_path: Path = DEFAULT_REFERENCES_PATH
+    #: Where generated study guides and model lessons are kept (one JSON file per item, git-ignored).
+    content_cache_path: Path = DEFAULT_CONTENT_CACHE_PATH
 
-    @field_validator("data_path")
+    @field_validator("data_path", "references_path", "content_cache_path")
     @classmethod
     def _relative_to_repo(cls, value: Path) -> Path:
         return value if value.is_absolute() else REPO_ROOT / value

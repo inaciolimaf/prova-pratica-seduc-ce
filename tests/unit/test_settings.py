@@ -72,3 +72,19 @@ def test_data_path_can_be_moved(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     target = tmp_path / "data.json"
     monkeypatch.setenv("DATA_PATH", str(target))
     assert Settings().data_path == target
+
+
+def test_references_and_cache_paths_default_to_the_repository(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("REFERENCES_PATH", raising=False)
+    monkeypatch.delenv("CONTENT_CACHE_PATH", raising=False)
+    cfg = Settings()
+    assert cfg.references_path == REPO_ROOT / "data" / "references.json"
+    assert cfg.content_cache_path == REPO_ROOT / "var" / "content-cache"
+
+
+def test_references_and_cache_paths_can_be_moved(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("REFERENCES_PATH", "data/other.json")
+    monkeypatch.setenv("CONTENT_CACHE_PATH", str(tmp_path / "cache"))
+    cfg = Settings()
+    assert cfg.references_path == REPO_ROOT / "data" / "other.json"
+    assert cfg.content_cache_path == tmp_path / "cache"

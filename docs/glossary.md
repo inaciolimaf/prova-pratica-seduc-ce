@@ -31,3 +31,10 @@ Product terms (Portuguese, what the user reads) → names in code (English).
 | Histórico | history | past rehearsals saved in the browser |
 | Como funciona | guide | the explanatory page |
 | Eliminação / alerta de eliminação | elimination alert | off-topic lesson, missing plan, score < 12.5 |
+| Estudar o tema | study guide (`study` module, `GuideDto`) | the explanation of a theme for someone who knows nothing: essentials, key concepts, an example, mistakes, likely questions |
+| Aula modelo | model lesson (`study` module, `LessonDto`) | a complete 20-minute lesson on the theme: cut, plan, minute-by-minute script, board, why it works |
+| Montar com ajuda | plan wizard / coach (`coach` module, `PlanStepDto`) | one suggestion per plan field, with reasons and alternatives |
+| Treinos | drills (`panel` module: `drill-feedback`, `drill-question`) | short practice of one part of the lesson (intro, concept, closing, answer) with feedback |
+| Primeiros passos | starting path (frontend only: `/comecar`) | the ordered first steps of someone who never taught |
+| Referências curadas | curated references (`data/references.json`, `ReferenceDto`) | the only citations the generated material may use: an id and its citation |
+| Tema (de 2018 ou do programa de 2026) | topic (`TopicDto`: `subject`, `kind`, `index`) | one theme or syllabus topic, addressed by its list and position |

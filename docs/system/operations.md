@@ -12,6 +12,8 @@ deployment steps are in `docs/deploy-coolify.md`. Spec: `specs/01-architecture.m
 | `api/core/main.py` | The application factory `create_app`, the lifespan, the routers. Nothing is built at import, so tests build their own app with isolated settings. |
 | `api/core/asgi.py` | The served instance: `app = create_app()`. Entry point for uvicorn and the Docker image (`api.core.asgi:app`). |
 | `api/core/config.py` | `Settings` (pydantic-settings), `settings()` read once |
+| `api/infra/cache/` | The generated-content cache: `ContentCache` (atomic JSON files, one generation per key) and `content_key`; see `study.md` |
+| `api/infra/llm/json_answer.py` | `find_json` and the tolerant field types of the model's answers (shared by the panel, the study module and the coach) |
 | `api/core/health.py` | `GET /health` |
 | `api/core/errors.py` | `AppError` and the problem+json handlers |
 | `api/core/schema.py` | `CamelModel` (camelCase on the wire) and `Trimmed` |
@@ -47,6 +49,8 @@ variables are matched case-insensitively. A `.env` file in the working directory
 | `LLM_MODEL` | `deepseek/deepseek-v4-flash` | no | The model of the panel |
 | `LLM_PROVIDER` | `deepinfra` | no | Preferred OpenRouter provider; empty lets OpenRouter choose |
 | `DATA_PATH` | `data/themes-and-syllabus.json` | no | The subjects file; a relative path starts at the repository root |
+| `REFERENCES_PATH` | `data/references.json` | no | The curated references the generated study material cites (same rule) |
+| `CONTENT_CACHE_PATH` | `var/content-cache` | no | Where the generated study guides and model lessons are kept, one JSON file each (same rule; git-ignored) |
 
 **No secret has a default value.** With `ENVIRONMENT=production` the process refuses to start (before any
 port opens) when the key is missing, shorter than 32 characters, or equal to the placeholder of
@@ -127,6 +131,7 @@ web/node_modules, web/dist and the frontend's build and test outputs out of the 
   (10 s interval, 10 retries, 20 s start period), `restart: unless-stopped`. Its environment comes from the
   `x-api-env` block: `ENVIRONMENT` (default development), `OPENROUTER_API_KEY` (default empty), `LLM_MODEL`,
   `LLM_PROVIDER`, `TZ`.
+- `api` also mounts the named volume `api-cache` at `/app/var/content-cache` (the generated study material).
 - `web`: built from `docker/web.Dockerfile`, port `${WEB_PORT:-8772}` → 80, starts after `api` is healthy
   (`depends_on: condition: service_healthy`), healthcheck with `wget` on `/`.
 - A fixed subnet `10.89.40.0/24` for the default network: other projects on this machine already use the
@@ -141,6 +146,7 @@ web/node_modules, web/dist and the frontend's build and test outputs out of the 
 5. `restart: unless-stopped` on both services.
 6. `start_period` on the healthchecks (40 s for `api`, 15 s for `web`).
 7. `web` starts only when `api` is healthy.
+8. The same `api-cache` volume, kept across deploys.
 
 Local `make up` / `make down` / `make logs` use the local file.
 
@@ -176,12 +182,13 @@ Local `make up` / `make down` / `make logs` use the local file.
 - **Function size** (`tools/function_size.py`, `[tool.function-size]`): 30 useful lines per function, 300 per
   file, in `api`, `tests` and `tools`.
 - **Import boundaries** (import-linter, `[[tool.importlinter.contracts]]`): the layers `api.modules` →
-  `api.infra` → `api.core`; the modules `catalog` and `panel` do not import each other; other code imports
-  each module only through its `__init__.py`. `api.core.main` is the composition root and may import every
-  module and `api.infra.llm`.
+  `api.infra` → `api.core`; the modules `catalog` and `panel` do not import each other; `study`, `coach` and
+  `panel` are imported only through their `__init__.py` (other code, and `api.core.main`); the coach may import
+  the panel's public interface (`LessonContext`, `lesson_context`), the one allowed edge between domain modules.
+  `api.core.main` is the composition root and may import every module, `api.infra.llm` and `api.infra.cache`.
 - **mypy:** `strict`, `warn_unreachable`, the pydantic plugin, over `api`, `tests` and `tools`.
 - **pytest:** `asyncio_mode = "auto"`; a `DeprecationWarning` raised from `api` is an error.
-- **Coverage:** source `api`; `fail_under = 85` (the floor, rounded down from the measured total).
+- **Coverage:** source `api`; `fail_under = 99` (the floor, rounded down from the measured total).
 - **Docs coverage** (`[tool.docs-coverage]`): `docs = "docs/system"`; `require` lists the backend core files,
   the infra packages and their `llm` files, the API modules, the frontend routes, the frontend screen
   modules and the browser adapters; `roots` lists the folders whose paths the docs may cite.
@@ -222,11 +229,15 @@ Deployment is manual and prepared, never run by the repository. The production s
 `docker-compose-coolify.yml` on Coolify; the step-by-step is `docs/deploy-coolify.md`.
 
 Variables that the server (Coolify's Environment Variables tab) must have: `OPENROUTER_API_KEY` (required);
-`LLM_MODEL` and `LLM_PROVIDER` (optional, the compose defaults apply). `ENVIRONMENT`, `DATA_PATH` and the
+`LLM_MODEL` and `LLM_PROVIDER` (optional, the compose defaults apply). `REFERENCES_PATH` and `CONTENT_CACHE_PATH`
+keep their defaults (the image's `data/references.json` and the `api-cache` volume). `ENVIRONMENT`, `DATA_PATH` and the
 ports are fixed by the compose file and must not be set there. A variable set on the server is never
 renamed or removed (the project's operations rule).
 
-There is no database, no volume and no backup: the app keeps nothing on the server.
+There is no database. The one volume is the generated-content cache: `api-cache` (a named volume mounted at
+`/app/var/content-cache` in both compose files). Losing it only means that the study guides and model lessons
+are generated again on the next request. The API image creates that directory owned by the app user (uid
+10001), so the process can write there without privileges.
 
 ## Points of attention
 
@@ -235,8 +246,10 @@ There is no database, no volume and no backup: the app keeps nothing on the serv
 
 - **Mutation testing.** `make mutation` mutates the functions changed against `MUTATION_BASE` (default
   `origin/main`; use `MUTATION_BASE=HEAD` locally before the first push) and `make mutation-all` the whole scope
-  (`api/modules/panel/evaluation`, `questions/answer.py`, `calls/json_answer.py`), tier minimum 80%. Configured
-  in `[tool.mutmut]` / `[tool.mutation]` of `pyproject.toml`, driver in `tools/mutation.py`.
+  (the panel's evaluation and questions parsing, `api/infra/llm/json_answer.py`, the drills' answers, the study
+  schemas, guide and lesson parsing, the coach's step parsing, the references loader, the topic resolution and
+  the cache store), tier minimum 80%. Configured in `[tool.mutmut]` / `[tool.mutation]` of `pyproject.toml`,
+  driver in `tools/mutation.py`. The mutated code is covered by the unit tests only (`tests/unit/`, 5 s).
 - **Port 8772 in two places.** `make dev-web` passes `--port 8772`; `web/vite.config.ts` defaults to 5173
   when run without the Makefile. Use `make dev-web`.
 - **The coverage floors are floors.** `fail_under = 85` and the 60% of the frontend are the measured numbers

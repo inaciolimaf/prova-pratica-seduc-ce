@@ -16,6 +16,7 @@ from api.modules.panel.schemas import (
     QuestionsRequest,
 )
 from tests.factories import evaluation_body, lesson
+from tests.golden.snapshots import snapshots
 
 LEGACY = REPO_ROOT / "legacy" / "src" / "template.html"
 GOLDEN = Path(__file__).parent / "golden_prompts"
@@ -123,3 +124,10 @@ def test_question_answers_are_listed_in_order() -> None:
         "ARGUIÇÃO:\n1. Pedagogo: Q1\n   Resposta: A1\n2. Professor da área 2: Q2\n   Resposta: (sem resposta)"
         in (evaluation_prompt(body))
     )
+
+
+def test_every_pinned_prompt_matches_its_reviewed_snapshot() -> None:
+    for name, build in snapshots().items():
+        assert build() == (GOLDEN / name).read_text(encoding="utf-8"), (
+            f"{name} changed: review, then golden-update"
+        )
