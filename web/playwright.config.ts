@@ -21,6 +21,9 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // CI uses the Google Chrome already on the runner image, so no browser download per run (test-speed #10).
+    // Locally, the Chromium from `make e2e-browsers`.
+    channel: process.env.CI ? "chrome" : undefined,
   },
   webServer: {
     command: "npm run build && npm run preview",

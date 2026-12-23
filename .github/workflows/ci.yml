@@ -82,7 +82,6 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: make install
-      - run: make e2e-browsers
       # Starts the API and waits for /health in a loop (Makefile target `e2e`), then runs Playwright.
       - run: make e2e
 

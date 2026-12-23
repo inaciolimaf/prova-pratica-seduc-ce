@@ -219,7 +219,7 @@ side by side, each with a six-minute timeout:
 | `check` | `make install`, `make lint`, `make types`, `make types-check`, `make docs`, `make build` |
 | `back` | `make install-back`, `make test-back` |
 | `web` | `make install-web`, `make test-web` |
-| `e2e` | `make install`, `make e2e-browsers`, `make e2e` |
+| `e2e` | `make install`, `make e2e` (Playwright runs the runner image's Google Chrome, `channel: "chrome"` when `CI` is set, so no browser download) |
 | `gate` | Needs the four jobs. Fails when any of them failed or was cancelled, and when the run took more than 180 s (read from the run's start time through the GitHub API). |
 
 The steps are Makefile targets; the workflow has no step that the Makefile does not run.
