@@ -107,7 +107,7 @@ trusted forwarders (the Coolify proxy and the web container).
 ### Web image (`docker/web.Dockerfile`)
 
 Two stages: `node:24-alpine` runs `npm ci` and `npm run build` (typecheck and `vite build`); `caddy:2-alpine`
-serves `web/dist` from `/srv`. `docker/Caddyfile`:
+serves the built SPA (web/dist, created by the build) from `/srv`. `docker/Caddyfile`:
 
 - `/api/*` and `/health` → `reverse_proxy api:8000`;
 - every other path → the file if it exists, else `index.html` (the single page app);
@@ -117,7 +117,7 @@ serves `web/dist` from `/srv`. `docker/Caddyfile`:
 ### `.dockerignore`
 
 Keeps `.git`, `.venv`, `legacy`, `docs`, `specs`, `tests`, `tools`, the caches, `.env*`, `openapi.json`,
-`web/node_modules`, `web/dist` and the frontend's build and test outputs out of the build context.
+web/node_modules, web/dist and the frontend's build and test outputs out of the build context.
 
 ## Compose
 
