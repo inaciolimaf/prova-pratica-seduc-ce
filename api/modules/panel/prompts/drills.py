@@ -25,6 +25,9 @@ PERGUNTA DA BANCA (só no treino de resposta): {question}
 O QUE A PESSOA DISSE (transcrição automática):
 {transcript}
 
+Você só tem o texto da fala. Não comente postura, gestos, olhar, contato visual, tom ou volume de voz:
+isso você não vê nem ouve. Elogie e corrija só o que está nas palavras ditas.
+
 Responda somente com um objeto JSON, sem texto antes ou depois, com estas chaves:
 - "verdict": "bom" (pronto para a banca), "quase" (falta pouco) ou "refazer" (precisa começar de novo);
 - "strengths": de 1 a 3 pontos fortes, em frases curtas;

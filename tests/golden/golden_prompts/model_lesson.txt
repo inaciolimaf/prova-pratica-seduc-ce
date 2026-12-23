@@ -10,10 +10,14 @@ REFERÊNCIAS PERMITIDAS (use só estes ids, copiados como estão):
 - bncc: BRASIL. Base Nacional Comum Curricular. Brasília: MEC, 2018.
 - lima-matematica-em: LIMA, Elon Lages et al. A matemática do ensino médio.
 
-Monte uma aula modelo de 20 minutos sobre o tema acima. Cada parte tem uma fala (o que a pessoa diz em voz
-alta) e o que ela escreve no quadro. Responda somente com um objeto JSON, sem texto antes ou depois, com estas
-chaves:
-- "cut": a parte do tema que cabe em 20 minutos;
+Monte uma aula modelo de 20 minutos sobre o tema acima. Primeiro faça um RECORTE: escolha UMA parte pequena
+do tema, que dê para explicar com calma em 20 minutos (por exemplo, um único conceito com um exemplo). Não
+tente cobrir o tema inteiro: a banca aceita o recorte, desde que a aula tenha introdução, desenvolvimento e
+conclusão. Toda a aula trata só do recorte. Na fase "atividade" a turma faz algo (responde uma questão,
+resolve um exemplo, compara casos); conteúdo novo não entra nessa fase. Cada parte tem uma fala (o que a
+pessoa diz em voz alta) e o que ela escreve no quadro. Responda somente com um objeto JSON, sem texto antes
+ou depois, com estas chaves:
+- "cut": o recorte escolhido, em uma frase curta;
 - "plan": objeto com "objectives" (verbos observáveis: identificar, explicar, comparar, resolver,
   classificar), "content", "methodology" e "assessment" (textos curtos);
 - "referenceIds": de 1 a 3 ids da lista de referências permitidas;
