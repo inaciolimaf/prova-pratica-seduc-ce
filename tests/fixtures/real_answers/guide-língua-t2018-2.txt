@@ -1,0 +1,36 @@
+{
+  "essentials": "Os modais (can, could, should, must, may) são verbos auxiliares que modificam o sentido do verbo principal. Eles indicam possibilidade, permissão, obrigação, conselho ou habilidade. Não mudam de forma (não recebem -s na terceira pessoa) e são seguidos do verbo principal sem 'to'. Can expressa habilidade ou permissão no presente. Could é o passado de can ou forma mais polida. Should dá conselho ou sugestão. Must indica obrigação forte ou dedução. May expressa permissão ou possibilidade mais formal. Na BNCC e no DCRC do Ceará, o trabalho com modais valoriza o uso contextualizado e comunicativo, não a memorização de regras isoladas. O professor deve criar situações autênticas de fala e escrita, como pedir permissão (May I go to the bathroom?) ou dar conselhos (You should study more). A avaliação, conforme Luckesi, deve ser formativa: observar se o aluno usa o modal certo no contexto certo, não apenas em exercícios estruturais. Harmer (2015) reforça que o ensino de gramática deve ser significativo, partindo de exemplos reais e promovendo prática interativa. A aula de 20 minutos precisa ser dinâmica: apresentar cada modal com um exemplo visual ou gestual, praticar em pares e fechar com um jogo rápido (ex.: 'Modal Bingo'). Evite explicações longas em português; use o inglês sempre que possível.",
+  "keyConcepts": [
+    {"term": "Can", "meaning": "Usado para habilidade (I can swim) ou permissão informal (Can I sit here?)."},
+    {"term": "Could", "meaning": "Passado de can (I could run fast) ou forma educada (Could you help me?)."},
+    {"term": "Should", "meaning": "Dá conselho ou sugestão (You should rest). Indica o que é certo ou esperado."},
+    {"term": "Must", "meaning": "Obrigação forte (You must wear a seatbelt) ou dedução (She must be tired)."},
+    {"term": "May", "meaning": "Permissão formal (May I come in?) ou possibilidade (It may rain later)."},
+    {"term": "Modal verb", "meaning": "Verbo auxiliar que nunca muda de forma e vem antes do verbo principal sem 'to'."},
+    {"term": "Negative form", "meaning": "Para negar, adiciona-se 'not' (cannot / can't, must not / mustn't, etc.)."},
+    {"term": "Polite requests", "meaning": "May e Could são mais educados que Can para pedidos (May I? / Could you?)."}
+  ],
+  "everydayExample": "Em Fortaleza, um motorista de aplicativo diz ao passageiro: 'You must wear a mask inside the car.' (obrigação). O passageiro responde: 'Can I open the window?' (permissão). O motorista sugere: 'You should drink water, it's very hot.' (conselho). Mais tarde, o passageiro pensa: 'I may be late for my appointment.' (possibilidade).",
+  "commonMistakes": [
+    "Falar que 'can' tem futuro (I can go tomorrow está correto, mas muitos querem 'will can' – o certo é 'will be able to').",
+    "Usar 'to' depois do modal (ex.: 'I can to swim' – o correto é 'I can swim').",
+    "Achar que 'must' é sempre obrigação externa; na verdade 'must' pode expressar dedução (He must be at home).",
+    "Confundir 'may' e 'might' como sinônimos perfeitos – 'may' é mais provável que 'might'.",
+    "Ignorar o contexto cultural: em sala de aula, 'May I go to the bathroom?' é mais formal que 'Can I?' – mas ambos são aceitos."
+  ],
+  "likelyQuestions": [
+    {
+      "question": "Como você ensinaria a diferença entre 'must' e 'should' para alunos do Ensino Médio?",
+      "answer": "Mostraria exemplos visuais: placa de trânsito com 'must' (You must stop) e conselho de amigo com 'should' (You should study). Depois, alunos criam frases para situações reais: regras da escola (must) e dicas para a prova (should)."
+    },
+    {
+      "question": "Qual a importância de trabalhar modais com foco comunicativo, segundo Harmer (2015)?",
+      "answer": "Harmer defende que o ensino de gramática deve ser contextualizado. Modais só fazem sentido quando o aluno os usa para pedir, sugerir, obrigar ou deduzir em situações reais, e não em exercícios mecânicos."
+    },
+    {
+      "question": "Cite uma atividade de 5 minutos para fixar 'can' e 'could' em uma turma com pouca fluência.",
+      "answer": "Jogo 'Ability Chain': cada aluno diz uma habilidade com 'can' (I can play soccer), o próximo repete a anterior e acrescenta a sua. Na segunda rodada, troca 'can' por 'could' (indicando passado ou possibilidade)."
+    }
+  ],
+  "referenceIds": ["bncc", "dcrc", "harmer-practice"]
+}

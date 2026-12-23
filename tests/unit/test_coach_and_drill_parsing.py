@@ -33,9 +33,18 @@ def test_the_references_step_without_an_allowed_id_is_not_accepted() -> None:
     assert parse_step(text, "references", ALLOWED) is None
 
 
-def test_a_non_list_option_is_not_accepted() -> None:
+def test_a_text_where_the_options_list_goes_is_read_as_one_option() -> None:
     text = json.dumps(plan_step_answer(options="uma string"))
-    assert parse_step(text, "cut", ALLOWED) is None
+    step = parse_step(text, "cut", ALLOWED)
+    assert step is not None
+    assert step.options == ["uma string"]
+
+
+def test_a_plan_step_with_four_tips_keeps_three_and_is_not_refused() -> None:
+    text = json.dumps(plan_step_answer(tips=["um", "dois", "três", "quatro"]))
+    step = parse_step(text, "cut", ALLOWED)
+    assert step is not None
+    assert step.tips == ["um", "dois", "três"]
 
 
 def test_feedback_is_read_and_its_verdict_is_normalised() -> None:

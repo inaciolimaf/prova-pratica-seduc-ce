@@ -52,7 +52,7 @@ def drill_feedback_prompt(body: DrillFeedbackRequest) -> str:
         + lesson_context(body.context)
         + DRILL_FEEDBACK_TASK.format(
             title=DRILL_TITLES[body.drill],
-            duration=_clock(body.duration_sec),
+            duration=_clock(body.duration_sec) if body.duration_sec else "não medida",
             limit=_clock(DRILL_LIMITS_SEC[body.drill]),
             question=body.question or "(não se aplica)",
             transcript=body.transcript,

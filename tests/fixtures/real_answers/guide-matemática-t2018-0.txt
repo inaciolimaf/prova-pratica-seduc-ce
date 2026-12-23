@@ -1,0 +1,33 @@
+{
+  "essentials": "Os números inteiros são os números positivos, negativos e o zero. Eles não têm casas decimais. A divisibilidade ajuda a saber se um número pode ser dividido por outro sem sobrar resto. Por exemplo: 15 é divisível por 3, pois 15 ÷ 3 = 5 com resto zero. Os números racionais são todos que podem ser escritos como fração de inteiros (ex.: 1/2, 0,75, -3). Já os números irracionais não podem ser escritos como fração; têm infinitas casas decimais sem padrão, como π e √2. O conjunto dos números reais é a união dos racionais com os irracionais. Na prática, quase todos os números que usamos na vida são reais.",
+  "keyConcepts": [
+    {"term": "Números inteiros (ℤ)", "meaning": "Conjunto formado pelos números positivos, negativos e o zero. Ex.: -5, 0, 12."},
+    {"term": "Divisibilidade", "meaning": "Regra que indica se um número é múltiplo de outro. Ex.: um número é divisível por 2 se for par."},
+    {"term": "Números racionais (ℚ)", "meaning": "Números que podem ser escritos na forma a/b, com a e b inteiros e b ≠ 0. Ex.: 0,5 = 1/2."},
+    {"term": "Números irracionais (I)", "meaning": "Números com infinitas casas decimais não periódicas. Ex.: π (3,14159…), √2 (1,41421…)."},
+    {"term": "Números reais (ℝ)", "meaning": "União de todos os números racionais e irracionais. É o conjunto mais completo da reta numérica."},
+    {"term": "Reta numérica", "meaning": "Representação visual dos números reais em uma linha contínua, com ordem crescente da esquerda para a direita."}
+  ],
+  "everydayExample": "Imagine que você vai à feira em Fortaleza e compra 2,5 kg de caju. Esse número (2,5) é racional, porque pode ser escrito como 25/10. O preço pode ser R$ 7,50, que também é racional. Já a medida do comprimento de uma mesa, como 1,4142… m (que é √2), é irracional. No dia a dia, usamos números reais para medir, contar e fazer troco.",
+  "commonMistakes": [
+    "Achar que todo número com vírgula é irracional. Errado: 0,33333… é racional, pois repete e pode ser escrito como 1/3.",
+    "Confundir divisibilidade com divisão exata. Um número é divisível por outro quando o resto da divisão é zero, não quando o quociente é inteiro.",
+    "Esquecer que o zero é inteiro e não é positivo nem negativo. Ele é neutro.",
+    "Pensar que números irracionais são raros. Eles aparecem em geometria e medidas exatas, como a diagonal de um quadrado."
+  ],
+  "likelyQuestions": [
+    {
+      "question": "Explique a diferença entre números racionais e irracionais e dê um exemplo de cada.",
+      "answer": "Racionais podem ser escritos como fração de inteiros, como 0,5 = 1/2. Irracionais não podem, como π ou √2, porque têm infinitas casas decimais sem repetição."
+    },
+    {
+      "question": "Como a divisibilidade é usada para determinar se um número é múltiplo de outro?",
+      "answer": "Divide-se o número pelo outro. Se o resto for zero, ele é divisível, ou seja, é múltiplo. Ex.: 20 é divisível por 5, pois 20 ÷ 5 = 4 com resto zero."
+    },
+    {
+      "question": "O número 0,777… (com 7 repetido) é racional ou irracional? Justifique.",
+      "answer": "É racional. Ele pode ser escrito como 7/9. Decimais que se repetem (periódicos) são sempre racionais."
+    }
+  ],
+  "referenceIds": ["bncc", "dcrc", "iezzifundamentos"]
+}

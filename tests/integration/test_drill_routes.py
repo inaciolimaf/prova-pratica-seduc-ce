@@ -69,7 +69,7 @@ async def test_the_answer_drill_sends_the_question_to_the_model() -> None:
         response = await client.post("/api/panel/drill-feedback", json=body)
     assert response.status_code == 200
     assert "PERGUNTA DA BANCA (só no treino de resposta): Como verifica a aprendizagem?" in fake.prompts[0]
-    assert "DURAÇÃO: 00:00 (limite 02:00)" in fake.prompts[0]
+    assert "DURAÇÃO: não medida (limite 02:00)" in fake.prompts[0]
 
 
 async def test_an_invalid_feedback_is_asked_again_then_502() -> None:

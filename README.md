@@ -61,7 +61,7 @@ With Docker instead: `make up` builds and starts both services (web on port 8772
 ## Tests
 
 ```bash
-make test          # backend (pytest, coverage floor 85%) and frontend (Vitest, floors 60%)
+make test          # backend (pytest, coverage floor 99%) and frontend (Vitest, floors 60%)
 make e2e-browsers  # once per machine: the Chromium of Playwright
 make e2e           # browser tests against the production build; starts the API on port 8773
 make check         # everything CI runs: lint, types, docs, tests, build, e2e

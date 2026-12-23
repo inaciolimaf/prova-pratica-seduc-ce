@@ -12,7 +12,8 @@ deployment steps are in `docs/deploy-coolify.md`. Spec: `specs/01-architecture.m
 | `api/core/main.py` | The application factory `create_app`, the lifespan, the routers. Nothing is built at import, so tests build their own app with isolated settings. |
 | `api/core/asgi.py` | The served instance: `app = create_app()`. Entry point for uvicorn and the Docker image (`api.core.asgi:app`). |
 | `api/core/config.py` | `Settings` (pydantic-settings), `settings()` read once |
-| `api/infra/cache/` | The generated-content cache: `ContentCache` (atomic JSON files, one generation per key) and `content_key`; see `study.md` |
+| `api/infra/cache/` | The generated-content cache: `ContentCache` (JSON files written, flushed and renamed, one generation per key) and `content_key`; see `study.md` |
+| `api/infra/llm/` | The model client, the shared `ask_json` (`ask.py`) and the lenient readers of the answers (`json_answer.py`); see `panel.md` and `study.md` |
 | `api/infra/llm/json_answer.py` | `find_json` and the tolerant field types of the model's answers (shared by the panel, the study module and the coach) |
 | `api/core/health.py` | `GET /health` |
 | `api/core/errors.py` | `AppError` and the problem+json handlers |
@@ -252,7 +253,7 @@ are generated again on the next request. The API image creates that directory ow
   driver in `tools/mutation.py`. The mutated code is covered by the unit tests only (`tests/unit/`, 5 s).
 - **Port 8772 in two places.** `make dev-web` passes `--port 8772`; `web/vite.config.ts` defaults to 5173
   when run without the Makefile. Use `make dev-web`.
-- **The coverage floors are floors.** `fail_under = 85` and the 60% of the frontend are the measured numbers
+- **The coverage floors are floors.** `fail_under = 99` (the backend) and the 60% of the frontend are the measured numbers
   rounded down; raise them when the real figure rises.
 - **The CI gate measures the whole run,** not each job: a slow `e2e` job can fail `gate` even when every
   job is green.

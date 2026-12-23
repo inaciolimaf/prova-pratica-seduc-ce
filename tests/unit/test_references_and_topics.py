@@ -85,3 +85,12 @@ def test_cite_keeps_only_allowed_ids_in_order_without_repeats() -> None:
     chosen = cite(allowed, ["iezzi", "nao-existe", "bncc", "iezzi"])
     assert [item.id for item in chosen] == ["iezzi", "bncc"]
     assert cite(allowed, []) == []
+
+
+def test_a_subject_key_that_the_catalog_does_not_have_is_refused_at_startup() -> None:
+    from api.modules.catalog import ReferenceBook, check_reference_subjects
+
+    book = ReferenceBook(common=(), subjects={"Lingua Inglesa": ()})
+    with pytest.raises(ValueError, match="Lingua Inglesa"):
+        check_reference_subjects(book, ["Língua Inglesa"])
+    check_reference_subjects(ReferenceBook(common=(), subjects={"Física": ()}), ["Física"])

@@ -51,12 +51,13 @@ documentation) applies in both places: here and in the skill.
 ```
 api/
   core/           app factory and lifespan (main), settings, errors (problem+json), health, log, schema
-  infra/llm/      the model client: protocol, OpenRouter client, FakeLLM for tests, factory, errors
+  infra/llm/      the model client: protocol, OpenRouter client, FakeLLM for tests, factory, errors, `ask_json`
+                  (`ask.py`, the one way to ask for a JSON answer) and the lenient readers (`json_answer.py`)
   modules/catalog/   subjects and themes (loading/), 2018 statistics (statistics/), routes
   modules/panel/     the AI panel: prompts/, calls/, review/ (plan, streamed), questions/, evaluation/, drills/
   modules/study/     study guide and model lesson per topic: cached, validated, references by id
   modules/coach/     the plan wizard: one suggestion per plan field (POST /api/coach/plan-step)
-  infra/cache/      the generated-content cache: one JSON file per item, atomic, one generation per key
+  infra/cache/      the generated-content cache: one JSON file per item, flushed and renamed, one generation per key
 data/             themes-and-syllabus.json (the subjects) and references.json (the curated references)
 docker/           api.Dockerfile, web.Dockerfile (Caddy), Caddyfile
 docs/system/      how the system works today, one file per domain
@@ -84,7 +85,7 @@ legacy/           the frozen Claude-artifact version (reference only)
 | `make openapi` / `make web-types` | writes `openapi.json` / also regenerates `web/src/api/types.ts` |
 | `make types-check` | fails when `web/src/api/types.ts` is out of date with the backend |
 | `make docs` | `tools/docs_coverage.py`: `docs/system/` covers the modules and cites only paths that exist |
-| `make test` | `test-back` (pytest with coverage, 85% floor) and `test-web` (Vitest with 60% floors) |
+| `make test` | `test-back` (pytest with coverage, 99% floor) and `test-web` (Vitest with 60% floors) |
 | `make test-back` / `make test-web` | one side only |
 | `make build` | typecheck and `vite build` of the frontend |
 | `make e2e` | Playwright; starts the API on port 8773 and waits for `/health` (needs `make e2e-browsers` once) |
@@ -128,7 +129,9 @@ standard: `~/.claude/skills/project-standard/references/lint-and-types.md`.
   The coach may import the panel's public interface (`LessonContext`); `catalog` and `panel` never import each other.
 - Generated content (study guide, model lesson) cites only the ids of `data/references.json`: the model answers
   ids, the server resolves them. A cached item is keyed by its prompt version (`GUIDE_VERSION`,
-  `LESSON_VERSION`): change the prompt, bump the version. `api/infra/cache` writes atomically, one generation
+  `LESSON_VERSION`): change the prompt, bump the version (a change of topic text or references needs no bump: the
+  key holds their digest). A model answer is read leniently (`api/infra/llm/json_answer.py`) and refused with a log
+  line that names the rule, never the text. `api/infra/cache` writes atomically, one generation
   per key. The tests write the cache in a temporary directory (`CONTENT_CACHE_PATH` in `tests/conftest.py`).
 
 **Frontend** (`web/eslint.config.js` enforces most of it; see `docs/system/frontend.md`, "Rules and guarantees"):

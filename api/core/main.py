@@ -15,7 +15,7 @@ from api.core.errors import register_handlers
 from api.core.log import configure_log, log
 from api.infra.cache import ContentCache
 from api.infra.llm import LLMClient, build_llm
-from api.modules.catalog import load_catalog, load_references
+from api.modules.catalog import check_reference_subjects, load_catalog, load_references
 from api.modules.catalog import routes as catalog_routes
 from api.modules.coach import router as coach_router
 from api.modules.panel import router as panel_router
@@ -48,6 +48,7 @@ def create_app(llm: LLMClient | None = None) -> FastAPI:
     )
     app.state.subjects = load_catalog(cfg.data_path)
     app.state.references = load_references(cfg.references_path)
+    check_reference_subjects(app.state.references, (subject.name for subject in app.state.subjects))
     app.state.cache = ContentCache(cfg.content_cache_path)
     app.state.llm = llm if llm is not None else build_llm(cfg)
     register_handlers(app)

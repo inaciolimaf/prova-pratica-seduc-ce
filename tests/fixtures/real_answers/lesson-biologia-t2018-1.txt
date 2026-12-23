@@ -1,0 +1,67 @@
+{
+  "cut": "Funções celulares: síntese (proteínas), transporte (membrana), eliminação de substâncias e processos de obtenção de energia (fermentação, fotossíntese e respiração celular).",
+  "plan": {
+    "objectives": "Identificar as principais funções celulares; explicar as etapas básicas da síntese de proteínas; comparar os tipos de transporte através da membrana; classificar os processos de obtenção de energia.",
+    "content": "Síntese de proteínas (transcrição e tradução); transporte passivo e ativo; eliminação de substâncias (exocitose); fermentação, fotossíntese e respiração celular.",
+    "methodology": "Aula expositiva dialogada com uso de quadro e exemplos do cotidiano; atividade de associação entre processo e função em duplas.",
+    "assessment": "Durante a atividade, observar se os alunos relacionam corretamente cada processo à sua função; ao final, retomar os conceitos com perguntas orais."
+  },
+  "referenceIds": ["amabis-biologia", "campbell-biologia", "bncc"],
+  "script": [
+    {
+      "fromMin": 0,
+      "toMin": 2,
+      "phase": "abertura",
+      "say": "Bom dia! Hoje vamos falar sobre as funções celulares. A célula é a unidade básica da vida. Ela precisa produzir substâncias, trocar materiais, eliminar resíduos e obter energia. Vou dividir a aula em quatro partes.",
+      "board": "FUNÇÕES CELULARES\n1. Síntese\n2. Transporte\n3. Eliminação\n4. Energia"
+    },
+    {
+      "fromMin": 2,
+      "toMin": 5,
+      "phase": "introdução",
+      "say": "Primeiro, síntese de proteínas. As proteínas são fabricadas nos ribossomos. O DNA dá a receita, o RNA mensageiro leva a ordem até o ribossomo, e os aminoácidos são encaixados. Esse processo chama-se tradução.",
+      "board": "SÍNTESE DE PROTEÍNAS\nDNA → RNA mensageiro → Ribossomo → Proteína\n(tradução)"
+    },
+    {
+      "fromMin": 5,
+      "toMin": 9,
+      "phase": "desenvolvimento",
+      "say": "Agora, transporte de substâncias. A membrana plasmática controla a entrada e saída. Se a substância vai a favor do gradiente, sem gastar energia, é transporte passivo (difusão simples, difusão facilitada, osmose). Contra o gradiente, com gasto de ATP, é transporte ativo (bomba de sódio e potássio).",
+      "board": "TRANSPORTE\nPassivo: → favor do gradiente, sem ATP\n  - Difusão simples, difusão facilitada, osmose\nAtivo: ← contra o gradiente, com ATP\n  - Bomba de Na⁺/K⁺"
+    },
+    {
+      "fromMin": 9,
+      "toMin": 11,
+      "phase": "desenvolvimento",
+      "say": "Eliminação de substâncias: a célula elimina resíduos ou secreta produtos por exocitose. Vesículas se fundem com a membrana e jogam o conteúdo para fora. Exemplo: liberação de hormônios ou neurotransmissores.",
+      "board": "ELIMINAÇÃO\nExocitose: vesícula → membrana → liberação para fora"
+    },
+    {
+      "fromMin": 11,
+      "toMin": 16,
+      "phase": "desenvolvimento",
+      "say": "Processos de obtenção de energia. A célula usa ATP como moeda energética. Três processos principais: fermentação (sem oxigênio, produz ATP e ácido lático ou etanol), respiração celular (com oxigênio, muita ATP) e fotossíntese (usada por vegetais para produzir glicose a partir de luz, CO₂ e água).",
+      "board": "ENERGIA\nFermentação: sem O₂, pouco ATP (lática ou alcoólica)\nRespiração celular: com O₂, muito ATP (glicólise → ciclo Krebs → cadeia respiratória)\nFotossíntese: CO₂ + H₂O + luz → glicose + O₂"
+    },
+    {
+      "fromMin": 16,
+      "toMin": 18,
+      "phase": "atividade",
+      "say": "Agora, em duplas: cada dupla recebe uma ficha com um processo (síntese, transporte passivo, ativo, exocitose, fermentação, respiração, fotossíntese). Vocês devem escrever uma frase explicando a função daquele processo e um exemplo. Vou fiscalizar e ajudar.",
+      "board": "ATIVIDADE EM DUPLAS\nFicha: [nome do processo]\nEscreva: função + exemplo"
+    },
+    {
+      "fromMin": 18,
+      "toMin": 20,
+      "phase": "síntese",
+      "say": "Muito bem! Revisando: vimos síntese de proteínas, transporte através da membrana, eliminação por exocitose e três formas de obter energia. Essas funções mantêm a célula viva e funcionando. Qualquer dúvida? Agradeço a atenção.",
+      "board": "RESUMO\nSíntese → Proteínas\nTransporte → Membrana\nEliminação → Exocitose\nEnergia → Fermentação, Respiração, Fotossíntese"
+    }
+  ],
+  "board": {
+    "left": "FUNÇÕES CELULARES\n1. Síntese\n2. Transporte\n3. Eliminação\n4. Energia",
+    "center": "SÍNTESE DE PROTEÍNAS\nDNA → RNAm → Ribossomo → Proteína\nTRANSPORTE: Passivo (difusão, osmose) / Ativo (bomba Na⁺/K⁺)\nELIMINAÇÃO: Exocitose\nENERGIA: Fermentação, Respiração, Fotossíntese",
+    "right": "RESUMO\nSíntese → Proteínas\nTransporte → Membrana\nEliminação → Exocitose\nEnergia → Fermentação, Respiração, Fotossíntese"
+  },
+  "whyItWorks": "A aula atende ao domínio do conteúdo (Funções celulares) ao abordar síntese, transporte, eliminação e energia de forma clara e sequencial. A metodologia dialogada e a atividade em duplas promovem participação ativa, conforme Libâneo (didática) e Freire (autonomia). O plano de avaliação permite verificar a compreensão durante a atividade, alinhado à BNCC e ao DCRC do Ceará. O tempo de 20 minutos é respeitado com transições bem definidas."
+}

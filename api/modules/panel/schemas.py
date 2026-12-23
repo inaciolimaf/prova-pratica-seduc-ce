@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from api.core.schema import CamelModel, Trimmed
+from api.core.schema import CamelModel, DrillTranscript, NonEmpty, PanelQuestion, Trimmed
 
 
 class Plan(CamelModel):
@@ -63,9 +63,9 @@ class DrillFeedbackRequest(CamelModel):
 
     context: LessonContext
     drill: DrillName
-    transcript: Trimmed = ""
+    transcript: DrillTranscript = ""
     duration_sec: int = Field(default=0, ge=0)
-    question: Trimmed = ""
+    question: PanelQuestion = ""
 
     @model_validator(mode="after")
     def _answer_needs_the_question(self) -> "DrillFeedbackRequest":
@@ -75,20 +75,20 @@ class DrillFeedbackRequest(CamelModel):
 
 
 class DrillFixDto(CamelModel):
-    problem: str
-    how: str
+    problem: NonEmpty
+    how: NonEmpty
 
 
 class DrillFeedbackDto(CamelModel):
     verdict: Literal["bom", "quase", "refazer"]
-    strengths: list[str]
-    fixes: list[DrillFixDto]
-    next_try: str
+    strengths: list[NonEmpty] = Field(min_length=1, max_length=3)
+    fixes: list[DrillFixDto] = Field(min_length=1, max_length=3)
+    next_try: NonEmpty
 
 
 class DrillQuestionDto(CamelModel):
-    who: str
-    question: str
+    who: NonEmpty
+    question: NonEmpty
 
 
 class GradeDto(CamelModel):

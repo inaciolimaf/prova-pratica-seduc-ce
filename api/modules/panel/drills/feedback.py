@@ -1,30 +1,32 @@
-"""The feedback on one drill: the model's answer checked by `ModelFeedback`, one retry, then 502."""
+"""The feedback on one drill: the model's answer read leniently, checked by `ModelFeedback` and the DTO.
+One retry, then 502."""
 
 from pydantic import ValidationError
 
-from api.infra.llm import LLMClient
-from api.infra.llm.json_answer import find_json
-from api.modules.panel.calls.ask import ask_json
+from api.infra.llm import LLMClient, ask_json
+from api.infra.llm.json_answer import model_object, rejected
+from api.modules.panel.calls.errors import LLM_ERRORS
 from api.modules.panel.drills.answer import ModelFeedback
 from api.modules.panel.prompts.drills import drill_feedback_prompt
-from api.modules.panel.schemas import DrillFeedbackDto, DrillFeedbackRequest
+from api.modules.panel.schemas import DrillFeedbackDto, DrillFeedbackRequest, DrillFixDto
 
 
 def parse_feedback(text: str) -> DrillFeedbackDto | None:
-    raw = find_json(text, dict)
+    raw = model_object(text, "drill-feedback")
     if raw is None:
         return None
     try:
         answer = ModelFeedback.model_validate(raw)
-    except ValidationError:
+        return DrillFeedbackDto(
+            verdict=answer.verdict,
+            strengths=answer.strengths,
+            fixes=[DrillFixDto.model_validate(fix.model_dump()) for fix in answer.fixes],
+            next_try=answer.next_try,
+        )
+    except ValidationError as error:
+        rejected("drill-feedback", error)
         return None
-    return DrillFeedbackDto(
-        verdict=answer.verdict,
-        strengths=answer.strengths,
-        fixes=answer.fixes,
-        next_try=answer.next_try,
-    )
 
 
 async def drill_feedback(llm: LLMClient, body: DrillFeedbackRequest) -> DrillFeedbackDto:
-    return await ask_json(llm, drill_feedback_prompt(body), parse_feedback)
+    return await ask_json(llm, drill_feedback_prompt(body), parse_feedback, LLM_ERRORS)

@@ -1,5 +1,6 @@
 """Reads `data/references.json` once at startup. Ids are unique: the model cites them by id."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,3 +39,13 @@ def load_references(path: Path) -> ReferenceBook:
     if len(book.ids()) != len(set(book.ids())):
         raise ValueError("data/references.json repeats a reference id")
     return book
+
+
+def check_reference_subjects(book: ReferenceBook, subject_names: Iterable[str]) -> None:
+    """Every subject key of the curated file is a catalog subject: a typo would drop its references."""
+    known = set(subject_names)
+    unknown = sorted(name for name in book.subjects if name not in known)
+    if unknown:
+        raise ValueError(
+            f"data/references.json names subjects the catalog does not have: {', '.join(unknown)}"
+        )

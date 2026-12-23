@@ -1,0 +1,62 @@
+{
+  "cut": "O Romantismo no Brasil: contexto histórico, principais autores e características da primeira e segunda geração.",
+  "plan": {
+    "objectives": [
+      "identificar as principais características do Romantismo no Brasil",
+      "explicar o contexto histórico do movimento",
+      "comparar as gerações românticas (indianista e ultrarromântica)",
+      "classificar exemplos literários de acordo com a geração"
+    ],
+    "content": "Contexto histórico do Romantismo brasileiro (Independência, nacionalismo). Características da 1ª geração (indianista, nacionalista, Gonçalves Dias) e da 2ª geração (ultrarromântica, subjetiva, Álvares de Azevedo).",
+    "methodology": "Aula expositiva dialogada com leitura de pequenos trechos poéticos; uso do quadro para esquematizar as diferenças entre as gerações.",
+    "assessment": "Pergunta oral final: 'Cite uma característica da primeira geração e um autor que a representa.'"
+  },
+  "referenceIds": [
+    "bosi-literatura",
+    "bncc",
+    "freire-autonomia"
+  ],
+  "script": [
+    {
+      "fromMin": 0,
+      "toMin": 2,
+      "phase": "abertura",
+      "say": "Bom dia a todos e a todas. Hoje vamos conversar sobre o Romantismo no Brasil. Ao final da aula, vocês serão capazes de identificar suas principais características e comparar duas gerações desse movimento. Vamos começar?",
+      "board": "O Romantismo no Brasil\nAula de hoje: contexto, 1ª e 2ª gerações."
+    },
+    {
+      "fromMin": 2,
+      "toMin": 6,
+      "phase": "introdução",
+      "say": "O Romantismo chegou ao Brasil em meados do século XIX, logo após a Independência. Havia um desejo de construir uma identidade nacional. Os escritores românticos buscavam valorizar o índio, a natureza e o sentimento. O marco inicial é a publicação de 'Suspiros Poéticos e Saudades', de Gonçalves de Magalhães, em 1836.",
+      "board": "Contexto:\n- Pós-Independência (1822)\n- Busca de identidade nacional\n- Marco: 1836, Gonçalves de Magalhães"
+    },
+    {
+      "fromMin": 6,
+      "toMin": 12,
+      "phase": "desenvolvimento",
+      "say": "Vamos falar da primeira geração. Ela é chamada de indianista ou nacionalista. Os autores exaltavam o índio como herói nacional, a natureza exuberante e o amor puro. O principal poeta é Gonçalves Dias, com 'Canção do Exílio'. Ouçam um trecho: 'Minha terra tem palmeiras, / Onde canta o Sabiá...' Percebam o orgulho da pátria. Já a segunda geração é a ultrarromântica. É marcada por um sentimentalismo exagerado, pessimismo, fuga da realidade e fascínio pela morte. O poeta principal é Álvares de Azevedo. Ele escrevia sobre amores impossíveis e angústia. Vejam: 'Se eu morrer, morrerei de amor...'.",
+      "board": "1ª Geração (Indianista):\n- Exaltação do índio\n- Natureza\n- Nacionalismo\n- Autor: Gonçalves Dias\n\n2ª Geração (Ultrarromântica):\n- Subjetivismo\n- Pessimismo\n- Morte\n- Autor: Álvares de Azevedo"
+    },
+    {
+      "fromMin": 12,
+      "toMin": 16,
+      "phase": "atividade",
+      "say": "Agora uma atividade rápida. Vou mostrar dois versos. Quero que me digam de qual geração cada um faz parte. Primeiro: 'Minha terra tem palmeiras...' (espero resposta). Isso, primeira geração. Segundo: 'Se eu morrer, morrerei de amor...' (espero resposta). Isso, segunda geração. Muito bem!",
+      "board": "Atividade:\n1. 'Minha terra tem palmeiras' → ?\n2. 'Se eu morrer, morrerei de amor' → ?\n(Respostas escritas após feedback)"
+    },
+    {
+      "fromMin": 16,
+      "toMin": 20,
+      "phase": "síntese",
+      "say": "Para finalizar, recordem: o Romantismo brasileiro começa em 1836, com duas gerações principais. A primeira é nacionalista, com Gonçalves Dias. A segunda é pessimista, com Álvares de Azevedo. Isso mostra a evolução da nossa literatura. Pergunta final: cite uma característica da primeira geração e um autor. (Aguardar respostas.) Ótimo. Obrigado pela atenção!",
+      "board": "Resumo:\n- 1ª Geração: nacionalista (Gonçalves Dias)\n- 2ª Geração: ultrarromântica (Álvares de Azevedo)\nObrigado!"
+    }
+  ],
+  "board": {
+    "left": "Contexto:\n- Pós-Independência (1822)\n- Busca de identidade nacional\n- Marco: 1836, Gonçalves de Magalhães",
+    "center": "1ª Geração (Indianista):\n- Exaltação do índio\n- Natureza\n- Nacionalismo\n- Autor: Gonçalves Dias\n\n2ª Geração (Ultrarromântica):\n- Subjetivismo\n- Pessimismo\n- Morte\n- Autor: Álvares de Azevedo",
+    "right": "Atividade:\n1. 'Minha terra tem palmeiras' → 1ª geração\n2. 'Se eu morrer, morrerei de amor' → 2ª geração\n\nResumo:\n- 1ª Geração: nacionalista (Gonçalves Dias)\n- 2ª Geração: ultrarromântica (Álvares de Azevedo)"
+  },
+  "whyItWorks": "O plano atende ao uso de referências teóricas atualizadas (BNCC e Bosi), garantindo embasamento acadêmico. A metodologia expositivo-dialogada e a atividade prática seguem os princípios de Freire sobre autonomia e participação ativa. A duração de 20 minutos é respeitada com fases bem delimitadas, o que atende ao critério de organização temporal da banca."
+}

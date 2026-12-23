@@ -99,7 +99,10 @@ Both routes have no body and no authentication. They do not call the model.
   subject)` is the common references followed by the subject's own: the only ids a generated item may cite.
   `cite(allowed, ids)` keeps the allowed ids, in order, without repeats; any other id is dropped, so a made-up
   reference never reaches a response.
+- At start, `check_reference_subjects` (called by `create_app`) refuses a subject key of the file that is not a catalog
+  subject: a typo would drop that subject's references without a sign.
 - Guarantees: `tests/unit/test_references_and_topics.py::test_a_repeated_reference_id_stops_the_startup`,
+  `::test_a_subject_key_that_the_catalog_does_not_have_is_refused_at_startup`,
   `::test_an_unknown_topic_is_a_404_in_portuguese`, `::test_cite_keeps_only_allowed_ids_in_order_without_repeats`.
 
 ## Settings

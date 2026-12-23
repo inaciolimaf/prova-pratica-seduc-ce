@@ -1,7 +1,7 @@
 """The study module's failures as product text (pt-BR) with a stable `kind`. Same mapping as the panel."""
 
 from api.core.errors import AppError
-from api.infra.llm import LLMError, LLMRateLimitedError
+from api.infra.llm import ProductErrors
 
 
 def not_generated_error() -> AppError:
@@ -49,7 +49,8 @@ def invalid_answer_error() -> AppError:
     )
 
 
-def from_llm_error(error: LLMError) -> AppError:
-    if isinstance(error, LLMRateLimitedError):
-        return rate_limited_error()
-    return unavailable_error()
+LLM_ERRORS = ProductErrors(
+    unavailable=unavailable_error,
+    rate_limited=rate_limited_error,
+    invalid_answer=invalid_answer_error,
+)

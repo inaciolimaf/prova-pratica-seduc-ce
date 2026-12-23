@@ -1,7 +1,7 @@
 """The panel's failures as product text (pt-BR). Each has a stable `kind` the frontend can branch on."""
 
 from api.core.errors import AppError
-from api.infra.llm import LLMError, LLMRateLimitedError
+from api.infra.llm import ProductErrors
 
 #: A lesson shorter than this cannot be questioned or graded (the same minimum as the frontend).
 MIN_TRANSCRIPT_WORDS = 120
@@ -54,7 +54,8 @@ def transcript_too_short_error(minimum: int = MIN_TRANSCRIPT_WORDS) -> AppError:
     )
 
 
-def from_llm_error(error: LLMError) -> AppError:
-    if isinstance(error, LLMRateLimitedError):
-        return rate_limited_error()
-    return unavailable_error()
+LLM_ERRORS = ProductErrors(
+    unavailable=unavailable_error,
+    rate_limited=rate_limited_error,
+    invalid_answer=invalid_answer_error,
+)

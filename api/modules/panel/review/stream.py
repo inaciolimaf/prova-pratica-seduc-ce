@@ -7,7 +7,7 @@ from collections.abc import AsyncGenerator
 
 from api.core.log import log
 from api.infra.llm import LLMClient, LLMError
-from api.modules.panel.calls.errors import from_llm_error, unavailable_error
+from api.modules.panel.calls.errors import LLM_ERRORS, unavailable_error
 
 _log = log(__name__)
 ERROR_MARK = "[[ERRO]]"
@@ -23,7 +23,7 @@ async def start_review(llm: LLMClient, prompt: str) -> AsyncGenerator[str, None]
         _log.warning("panel.review_empty")
         raise unavailable_error() from error
     except LLMError as error:
-        raise from_llm_error(error) from error
+        raise LLM_ERRORS.from_llm(error) from error
     return _body(first, chunks)
 
 

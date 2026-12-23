@@ -1,4 +1,6 @@
-"""The file store. Writes go to a temporary file renamed into place: a reader never sees half an item."""
+"""The file store. Writes go to a temporary file, flushed to disk, then renamed into place: a reader never
+sees half an item, and a power cut after the rename does not leave an empty one. File I/O runs in a worker
+thread so it never blocks the event loop."""
 
 import asyncio
 import os
@@ -27,16 +29,34 @@ class ContentCache:
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as file:
                 file.write(text)
+                file.flush()
+                os.fsync(file.fileno())
             os.replace(temporary, path)
         except BaseException:
             Path(temporary).unlink(missing_ok=True)
             raise
+        _sync_directory(path.parent)
 
-    async def get_or_create(self, key: str, create: Callable[[], Awaitable[str]]) -> str:
+    async def get_or_create(
+        self,
+        key: str,
+        create: Callable[[], Awaitable[str]],
+        accept: Callable[[str], bool] | None = None,
+    ) -> str:
+        """The stored item when it is there and `accept` takes it; otherwise `create`, stored in its place."""
         async with self._locks.setdefault(key, asyncio.Lock()):
-            cached = self.read(key)
-            if cached is not None:
+            cached = await asyncio.to_thread(self.read, key)
+            if cached is not None and (accept is None or accept(cached)):
                 return cached
             text = await create()
-            self.write(key, text)
+            await asyncio.to_thread(self.write, key, text)
             return text
+
+
+def _sync_directory(directory: Path) -> None:
+    """Flushes the directory entry too, so the rename survives a crash (POSIX systems)."""
+    descriptor = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)

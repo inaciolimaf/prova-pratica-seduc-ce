@@ -1,0 +1,72 @@
+{
+  "cut": "Eletromagnetismo: Carga elétrica, Lei de Coulomb e Campo elétrico – conceitos fundamentais e aplicações introdutórias.",
+  "plan": {
+    "objectives": [
+      "Identificar carga elétrica como propriedade quantizada e conservada.",
+      "Explicar os processos de eletrização (atrito, contato, indução).",
+      "Resolver problemas simples usando a Lei de Coulomb.",
+      "Comparar campo elétrico e potencial elétrico como formas de representar interações elétricas."
+    ],
+    "content": "Carga elétrica (conservação e quantização); processos de eletrização; Lei de Coulomb (F = k|q1q2|/d²); conceito de campo elétrico (E = F/q0) e potencial elétrico (V = E·d).",
+    "methodology": "Aula expositiva dialogada com uso de quadro, exemplos cotidianos e resolução de um exercício guiado em duplas (3 min).",
+    "assessment": "Observação da participação nas perguntas orais e correção do exercício no quadro, verificando aplicação da Lei de Coulomb e distinção entre campo e potencial."
+  },
+  "referenceIds": ["halliday-fundamentos", "hewitt-conceitual", "bncc"],
+  "script": [
+    {
+      "fromMin": 0,
+      "toMin": 2,
+      "phase": "abertura",
+      "say": "Bom dia! Sou [seu nome] e hoje vamos ver eletromagnetismo. O foco será carga elétrica, Lei de Coulomb e campo elétrico. Isso explica desde um choque no carro até o funcionamento de um raio. Vamos começar?",
+      "board": "Eletromagnetismo – Carga, Lei de Coulomb, Campo Elétrico"
+    },
+    {
+      "fromMin": 2,
+      "toMin": 6,
+      "phase": "introdução",
+      "say": "Carga elétrica é uma propriedade da matéria. Ela vem em dois tipos: positiva e negativa. Cargas iguais se repelem, diferentes se atraem. A carga total de um sistema isolado não muda – é a conservação. Além disso, a carga é quantizada: vem em pacotes, sempre múltiplos da carga do elétron (e = 1,6×10⁻¹⁹ C).",
+      "board": "1) Carga elétrica:\n  - Positiva (+) e negativa (−)\n  - Conservação: ΣQ inicial = ΣQ final\n  - Quantização: Q = n·e (n inteiro)\n  e = 1,6×10⁻¹⁹ C"
+    },
+    {
+      "fromMin": 6,
+      "toMin": 10,
+      "phase": "desenvolvimento",
+      "say": "Três formas de eletrizar um corpo: atrito (um corpo perde, outro ganha elétrons), contato (cargas se distribuem) e indução (aproxima-se um corpo carregado sem tocar – as cargas se separam). Exemplo: esfregar pente no cabelo – o pente atrai papel picado.",
+      "board": "Eletrização:\n  - Atrito: contato + separação\n  - Contato: transferência direta\n  - Indução: redistribuição sem contato\n  Ex.: pente x cabelo → atrai papel"
+    },
+    {
+      "fromMin": 10,
+      "toMin": 14,
+      "phase": "desenvolvimento",
+      "say": "A Lei de Coulomb calcula a força entre duas cargas: F = k·|q1·q2|/d². k = 9×10⁹ N·m²/C². A força é de atração se os sinais são opostos, repulsão se iguais. Exemplo: duas cargas de 2 µC a 0,5 m de distância. q1 = q2 = 2×10⁻⁶ C, d = 0,5 m. F = 9×10⁹·(4×10⁻¹²)/(0,25) = 0,144 N. Vou fazer no quadro.",
+      "board": "Lei de Coulomb:\n  F = k·|q1·q2| / d²\n  k = 9×10⁹ N·m²/C²\n  Ex.: q1 = q2 = 2 μC = 2×10⁻⁶ C\n  d = 0,5 m\n  F = (9×10⁹·4×10⁻¹²)/(0,25)\n  F = 0,144 N (repulsão)"
+    },
+    {
+      "fromMin": 14,
+      "toMin": 17,
+      "phase": "atividade",
+      "say": "Agora vocês. Em duplas, resolvam: duas cargas puntiformes, 5 µC e −3 µC, distam 0,3 m. Calcule o módulo da força entre elas e diga se é atração ou repulsão. Usem a fórmula. (Ando pela sala, tiro dúvidas.)",
+      "board": "Atividade (2 min):\n  q1 = +5 μC, q2 = −3 μC\n  d = 0,3 m\n  → F = ? (atração ou repulsão?)"
+    },
+    {
+      "fromMin": 17,
+      "toMin": 19,
+      "phase": "desenvolvimento",
+      "say": "Resolvendo: q1 = 5×10⁻⁶ C, q2 = −3×10⁻⁶ C, d = 0,3 m. F = 9×10⁹·(15×10⁻¹²)/(0,09) = 1,5 N. Sinais opostos → atração. Agora, campo elétrico: é a força por unidade de carga de prova. E = F/q₀. Potencial elétrico é a energia por carga, V = k·q/d. Campo e potencial representam a mesma interação de jeitos diferentes.",
+      "board": "Resolução:\n  F = (9×10⁹·15×10⁻¹²)/(0,09)\n  F = 1,5 N  (atração)\n\nCampo elétrico: E = F/q₀ (V/m)\nPotencial: V = k·q/d (Volt)"
+    },
+    {
+      "fromMin": 19,
+      "toMin": 20,
+      "phase": "síntese",
+      "say": "Resumo: carga se conserva e quantiza; triboeletrização, contato e indução; Lei de Coulomb; campo e potencial são representações da interação. Na próxima aula veremos Lei de Gauss. Obrigado!",
+      "board": "Síntese:\n- Conservação e quantização\n- Eletrização: atrito, contato, indução\n- Lei de Coulomb: F ∝ q1q2 / d²\n- Campo (E) e Potencial (V)\n\nPróxima: Lei de Gauss"
+    }
+  ],
+  "board": {
+    "left": "1) Carga elétrica:\n  - Positiva (+) e negativa (−)\n  - Conservação\n  - Quantização: Q = n·e\n  e = 1,6×10⁻¹⁹ C",
+    "center": "Eletrização: atrito, contato, indução\n\nLei de Coulomb:\nF = k·|q1·q2|/d²\nk = 9×10⁹ N·m²/C²\n\nEx.: F = 0,144 N (repulsão)\n\nCampo: E = F/q₀\nPotencial: V = k·q/d",
+    "right": "Atividade:\nq1 = +5 μC, q2 = −3 μC\nd = 0,3 m → F = 1,5 N (atração)\n\nSíntese:\n- Carga, eletrização\n- Lei de Coulomb\n- Campo e potencial"
+  },
+  "whyItWorks": "Segue a ementa (4.1 e 4.2) com exemplos concretos para facilitar a compreensão. Usa metodologia ativa (atividade em duplas) e avaliação contínua, conforme Libâneo (libaneo-didatica). Relaciona o conteúdo à realidade do aluno, alinhado à BNCC (bncc) e ao DCRC do Ceará (dcrc)."
+}

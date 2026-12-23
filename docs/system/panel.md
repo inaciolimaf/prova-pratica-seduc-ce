@@ -19,20 +19,20 @@ the model as they are. Spec: `specs/01-architecture.md`, section "panel". Glossa
 | `api/modules/panel/prompts/texts.py` | The prompt texts (RULES, BAREMA, CALIBRATION, LIMITS, task and format texts), verbatim from the legacy page |
 | `api/modules/panel/prompts/context.py` | `lesson_context`: the lesson as the legacy page wrote it for the model |
 | `api/modules/panel/prompts/builders.py` | Builds the prompt of each call and the transcript limits |
-| `api/modules/panel/calls/ask.py` | `complete_text` and `ask_json`: one call, LLM errors as product errors, one retry on invalid JSON |
-| `api/modules/panel/calls/errors.py` | The panel's failures as `AppError` with product text (pt-BR) and a stable `kind` |
+| `api/modules/panel/calls/errors.py` | The panel's failures as `AppError` with product text (pt-BR) and a stable `kind`; `LLM_ERRORS`, the product text the shared `ask_json` (`api/infra/llm/ask.py`) needs |
 | `api/modules/panel/review/stream.py` | `start_review`: the plan review streamed as text |
 | `api/modules/panel/questions/generate.py` | `generate_questions`: the three questions |
 | `api/modules/panel/questions/answer.py` | `parse_questions`: maps the model's keys to `who` / `question` |
-| `api/modules/panel/drills/feedback.py` | `drill_feedback` and `parse_feedback`: the feedback on one drill (`/treinos`) |
+| `api/modules/panel/drills/feedback.py` | `drill_feedback` and `parse_feedback`: the feedback on one drill (`/treinos`), read leniently |
 | `api/modules/panel/drills/question.py` | `drill_question` and `parse_drill_question`: one question for the answer drill |
-| `api/modules/panel/drills/answer.py` | `ModelFeedback`, `ModelQuestion`: the drill answers of the model, checked before they leave |
+| `api/modules/panel/drills/answer.py` | `ModelFeedback`, `ModelQuestion`: the drill answers of the model, read leniently (lists cut, verdict in any case, with or without accents) and checked before they leave |
 | `api/modules/panel/prompts/drills.py` | The drills' prompts (new product text, not in `texts.py`), `DRILL_LIMITS_SEC` |
 | `api/modules/panel/evaluation/run.py` | `evaluate`: one grading call through `ask_json` |
 | `api/modules/panel/evaluation/answer.py` | `ModelEvaluation`: the legacy Portuguese keys the model answers with |
 | `api/modules/panel/evaluation/build.py` | `to_evaluation`: clamps the grades, computes totals and the score, maps to the API fields |
 | `api/modules/panel/evaluation/score.py` | The rubric constants, `clamp_grade`, `round2`, `as_number` |
-| `api/infra/llm/json_answer.py` | `find_json`: the first JSON value in a model answer, tolerant to fences and prose; `ModelText`, `ModelFlag` |
+| `api/infra/llm/json_answer.py` | `find_json`: the first JSON value in a model answer, tolerant to fences and prose; `model_object` (snake_case keys), `text_list`, `bounded`, `ModelText`, `ModelFlag`, `ModelIds`, `ModelMinute`, `rejected` (the log of a refused answer) |
+| `api/infra/llm/ask.py` | `ask_json` and `ProductErrors`: the one way the modules ask for a JSON answer (study, coach and panel) |
 | `api/infra/llm/protocol.py` | `LLMClient`: `stream(prompt)` and `complete(prompt)` |
 | `api/infra/llm/openrouter.py` | `OpenRouterClient`: the real client (OpenRouter, OpenAI-compatible chat completions) |
 | `api/infra/llm/fake.py` | `FakeLLM`: a scripted model for the tests; the suite never reaches the network |
@@ -43,6 +43,7 @@ the model as they are. Spec: `specs/01-architecture.md`, section "panel". Glossa
 | `tests/integration/test_panel_routes.py` | The four routes against `FakeLLM` |
 | `tests/integration/test_drill_routes.py` | The two drill routes against `FakeLLM`: shapes, the 25-word minimum, the answer drill's question |
 | `tests/unit/test_coach_and_drill_parsing.py` | `parse_feedback`, `parse_drill_question`: verdict normalised, empty or unknown values refused |
+| `tests/unit/test_model_answer_tolerance.py` | The lenient readers of the model answers, the rules they keep, and the log of a refusal |
 
 ## Routes
 
@@ -52,7 +53,7 @@ the model as they are. Spec: `specs/01-architecture.md`, section "panel". Glossa
 | `POST /api/panel/questions` | Three questions about what the candidate said | `[{ who, question }]` | 503, 429, 502 `invalid-answer` |
 | `POST /api/panel/evaluation` | The panel grades the lesson | `EvaluationDto` (camelCase) | 503, 429, 502 |
 | `POST /api/panel/evaluation-prompt` | The grading request as text, for "Copiar pedido para outra IA" | `{ prompt }` | none: no model is called, so it works without a key |
-| `POST /api/panel/drill-feedback` | The feedback on one drill (`intro`, `concept`, `closing`, `answer`) | `{ verdict, strengths, fixes, nextTry }` | 422 `transcript-too-short` (under 25 words) and `validation` (an `answer` drill without `question`); 503, 429, 502 |
+| `POST /api/panel/drill-feedback` | The feedback on one drill (`intro`, `concept`, `closing`, `answer`) | `{ verdict, strengths, fixes, nextTry }` | 422 `transcript-too-short` (under 25 words) and `validation` (an `answer` drill without `question`, a transcript over 20 000 characters, a question over 500); 503, 429, 502 |
 | `POST /api/panel/drill-question` | One question of the panel, for the answer drill | `{ who, question }` | 503, 429, 502 |
 
 Every body is validated by Pydantic. A body that does not validate gets 422 `validation` (see
@@ -163,7 +164,7 @@ Every failure of the panel is an `AppError` with product text in Portuguese (`ap
 
 The title of the 503 errors is "Banca IA indisponível"; the 429 title is "Muitos pedidos"; the 502
 title is "Resposta inesperada". The upstream message (for example `OpenRouter answered 502`) goes to
-the log only, never to the candidate. `from_llm_error` maps `LLMRateLimitedError` to 429 and every other
+the log only, never to the candidate. `LLM_ERRORS.from_llm` maps `LLMRateLimitedError` to 429 and every other
 `LLMError` to 503.
 
 The frontend turns the `detail` into the message on screen. Its defaults for a body without `detail`
@@ -184,8 +185,11 @@ The drill is a short practice of one part of the lesson. `drill-feedback` takes 
 durationSec, question }`: `drill` is `intro` (3 min), `concept` (5 min), `closing` (3 min) or `answer` (2 min,
 answering the panel's `question`, which is then required). The transcript needs at least 25 words (422, before
 any model call). The prompt is `RULES`, `BAREMA`, the lesson context, the drill's title, the duration against
-its limit and the transcript; the answer is `verdict` (`bom`, `quase` or `refazer`, read in any case), 1–3
-`strengths`, 1–3 `fixes` (`{problem, how}`) and `nextTry`, each checked by `ModelFeedback`. `drill-question`
+its limit and the transcript; the answer is `verdict` (`bom`, `quase` or `refazer`, read in any case and with or without accents), 1–3
+`strengths`, 1–3 `fixes` (`{problem, how}`) and `nextTry`. The answer is read leniently (lists cut to their maximum,
+a text where a list goes split into items, snake_case or camelCase keys; see `study.md`), then checked by
+`ModelFeedback` and `DrillFeedbackDto`, whose texts are never empty. The duration line reads `não medida`
+when `durationSec` is 0. `drill-question`
 takes the lesson context and returns one `{who, question}` from the panel (`ModelQuestion`). Both retry once
 on an invalid answer, then 502. The drills' prompts are not in `texts.py` (the golden tests pin that file to
 the legacy page); they are pinned by `tests/golden/golden_prompts/drill_feedback_answer.txt` and `drill_question.txt`.
@@ -219,6 +223,8 @@ the legacy page); they are pinned by `tests/golden/golden_prompts/drill_feedback
 - **A timed-out lesson and an overrun are written differently to the model**: `test_evaluation_prompt_wording_for_timeless_and_overrun_lessons`.
 - **The drills need 25 words and the answer drill its question**: `tests/integration/test_drill_routes.py::test_a_short_transcript_is_refused_before_any_model_call`, `::test_the_answer_drill_needs_the_panel_question`.
 - **A drill verdict is `bom`, `quase` or `refazer`, in any case**: `tests/integration/test_drill_routes.py::test_the_verdict_is_read_in_any_case`.
+- **A drill transcript over 20 000 characters is refused (422)**: `tests/integration/test_input_limits.py::test_a_drill_transcript_longer_than_20000_characters_is_refused`.
+- **A refused model answer is logged with its rule, not its text**: `tests/unit/test_model_answer_tolerance.py::test_a_refused_answer_is_logged_with_its_rule_and_not_its_text`.
 - **The score is computed on the server**: `tests/integration/test_panel_routes.py::test_evaluation_computes_the_score_on_the_server`,
   `tests/unit/test_score.py::test_average_of_the_two_examiners`, `::test_below_elimination_score_or_off_topic_is_eliminated`,
   `::test_perfect_lesson_scores_25`.

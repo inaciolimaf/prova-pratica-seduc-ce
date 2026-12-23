@@ -1,0 +1,41 @@
+{
+  "essentials": [
+    "O saber histórico é uma construção feita por historiadores a partir de perguntas do presente. Ele não é um conjunto de verdades fixas, mas um conhecimento em constante debate.",
+    "Fontes históricas são os vestígios do passado. Podem ser documentos escritos, objetos, imagens, músicas ou relatos orais. O historiador analisa cada fonte com cuidado, pois ela não fala por si.",
+    "A temporalidade é o modo como entendemos o tempo histórico. Não é linear e único: existem ritmos diferentes (curta, média e longa duração). O presente, o passado e o futuro se relacionam o tempo todo.",
+    "Patrimônio e memória são heranças culturais e afetivas de um grupo. A oralidade é uma fonte importante para registrar memórias de quem não deixou documentos escritos. No Ceará, as histórias de mestres da cultura popular e das comunidades quilombolas mostram isso.",
+    "Novas temáticas incluem história das mulheres, dos indígenas, dos negros, da cultura material e do cotidiano. Esses temas ampliam o olhar sobre o passado e tornam a história mais plural e conectada com a realidade dos alunos.",
+    "A dinâmica historiográfica (as mudanças no modo de fazer história) influencia o currículo e o ensino. A BNCC e o DCRC do Ceará orientam que o professor trabalhe com fontes diversas, problematize o passado e valorize a história local."
+  ],
+  "keyConcepts": [
+    {"term": "Fonte histórica", "meaning": "Qualquer vestígio do passado (texto, imagem, objeto, som) usado para construir conhecimento histórico."},
+    {"term": "Temporalidade histórica", "meaning": "Forma como diferentes culturas e épocas entendem e organizam o tempo (passado, presente, futuro)."},
+    {"term": "Patrimônio cultural", "meaning": "Bens materiais ou imateriais (danças, festas, saberes) que uma sociedade considera importantes para sua identidade e memória."},
+    {"term": "Memória oral", "meaning": "Testemunho falado de pessoas sobre acontecimentos vividos ou transmitidos por gerações, usado como fonte histórica."},
+    {"term": "Historiografia", "meaning": "Conjunto de estudos e interpretações que os historiadores produzem sobre o passado; muda com o tempo e com as perguntas de cada época."},
+    {"term": "Novas temáticas", "meaning": "Assuntos recentes na história, como gênero, etnia, infância, cultura popular, que antes eram pouco estudados."}
+  ],
+  "everydayExample": "Imagine que você vai dar uma aula sobre a seca no Ceará. Você pode usar fontes oficiais (relatórios do governo), mas também pode pedir aos alunos que entrevistem seus avós sobre como era a vida na seca. Essas memórias orais são fontes históricas. O modo como os avós contam a história revela uma temporalidade vivida, diferente dos números oficiais. O patrimônio cultural da seca inclui as canções, as rezas e as formas de solidariedade que as famílias criaram. Com isso, o ensino de história fica mais próximo da realidade cearense.",
+  "commonMistakes": [
+    "Achar que as fontes históricas são sempre verdadeiras e neutras. Na verdade, cada fonte precisa ser questionada e contextualizada.",
+    "Ignorar a história local e as memórias orais. Só usar livros didáticos ou fontes tradicionais empobrece a aula e afasta o aluno.",
+    "Ensinar o tempo histórico como uma linha reta, do passado 'atrasado' para o presente 'evoluído'. O tempo histórico é múltiplo e cheio de permanências e rupturas.",
+    "Falar de patrimônio só como prédio antigo ou museu. No Ceará, patrimônio inclui o repente, a renda de bilro, a culinária e as festas juninas.",
+    "Não relacionar a historiografia com o currículo. O professor precisa mostrar que as escolhas dos conteúdos vêm de debates entre historiadores e da legislação educacional (BNCC e DCRC)."
+  ],
+  "likelyQuestions": [
+    {
+      "question": "Qual a importância da oralidade para o ensino de História, especialmente no contexto do Ceará?",
+      "answer": "A oralidade permite registrar memórias de grupos que não deixaram documentos escritos, como comunidades indígenas, quilombolas e sertanejos. No Ceará, ela valoriza saberes tradicionais e conecta o aluno com a história de sua própria comunidade."
+    },
+    {
+      "question": "Como a dinâmica historiográfica influencia a escolha dos conteúdos no currículo de História?",
+      "answer": "A historiografia muda conforme as perguntas e os métodos de cada época. Isso influencia o currículo porque temas como história das mulheres, dos negros e do cotidiano passam a ser incluídos, como orienta a BNCC e o DCRC do Ceará."
+    },
+    {
+      "question": "De que forma o professor pode usar fontes históricas em uma aula de 20 minutos?",
+      "answer": "O professor pode levar uma fonte curta (uma foto, um trecho de entrevista ou um objeto) e problematizá-la com perguntas: quem fez, para quê, o que ela diz sobre o passado? Isso desenvolve o pensamento crítico e segue o que propõe a BNCC."
+    }
+  ],
+  "referenceIds": ["bncc", "dcrc", "freire-autonomia"]
+}

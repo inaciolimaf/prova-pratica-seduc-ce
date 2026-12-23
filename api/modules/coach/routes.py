@@ -14,6 +14,6 @@ router = APIRouter(prefix="/api/coach", tags=["coach"])
 async def plan_step_route(
     body: PlanStepRequest, llm: LlmDep, subjects: SubjectsDep, book: ReferencesDep
 ) -> PlanStepDto:
-    # Only the references step cites, so only it needs the subject's curated list (and a known subject).
-    allowed = allowed_references(subjects, book, body.context.subject) if body.step == "references" else ()
-    return await plan_step(llm, body, allowed)
+    # Every step checks the subject exists (404 as on the other routes); only the references step cites.
+    allowed = allowed_references(subjects, book, body.context.subject)
+    return await plan_step(llm, body, allowed if body.step == "references" else ())
