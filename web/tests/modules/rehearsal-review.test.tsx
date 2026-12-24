@@ -56,9 +56,19 @@ describe("Simulado: falhas e avisos", () => {
     const api = fakeApi({ "POST /api/panel/evaluation-prompt": fail(503, "Modelo fora do ar.") });
     const { user } = await renderScreen("/simulado", { api });
     vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-    await user.click(screen.getByRole("button", { name: "Copiar pedido para outra IA" }));
+    await user.click(screen.getByRole("button", { name: "Copiar texto para outra IA" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Modelo fora do ar.");
     expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+
+  it("avaliar com falha do servidor mostra o erro em destaque e 'Tentar de novo', que avalia de novo", async () => {
+    const api = fakeApi({ "POST /api/panel/evaluation": fail(502, "A banca não conseguiu avaliar a aula.") });
+    saveState({ ...freshState(), transcript: Array.from({ length: 130 }, () => "palavra").join(" ") });
+    const { user } = await renderScreen("/simulado", { api });
+    await user.click(screen.getByRole("button", { name: "Avaliar minha aula" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("A banca não conseguiu avaliar a aula.");
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(api.calls("POST /api/panel/evaluation")).toHaveLength(2);
   });
 
   it("a aba escondida para o microfone e avisa, com o texto da versão legada", async () => {

@@ -37,3 +37,6 @@ mutants-run.log
 
 # Generated AI content cache (CONTENT_CACHE_PATH)
 var/
+
+# Frontend audit screenshots (make audit-shots)
+web/audit-shots/

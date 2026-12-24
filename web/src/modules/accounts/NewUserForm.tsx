@@ -48,8 +48,7 @@ export function NewUserForm({ onCreated }: { onCreated: (name: string) => void }
           autoComplete="off"
           value={values.name}
           onChange={(event) => set("name", event.target.value)}
-          aria-invalid={errors.name ? true : undefined}
-          hint={errors.name && <span className="font-bold text-red">{errors.name}</span>}
+          error={errors.name ?? null}
         />
         <TextField
           label="E-mail"
@@ -60,12 +59,11 @@ export function NewUserForm({ onCreated }: { onCreated: (name: string) => void }
           spellCheck={false}
           value={values.email}
           onChange={(event) => set("email", event.target.value)}
-          aria-invalid={errors.email ? true : undefined}
-          hint={errors.email && <span className="font-bold text-red">{errors.email}</span>}
+          error={errors.email ?? null}
         />
         <PasswordField
           label="Senha inicial"
-          hint="A pessoa troca esta senha no primeiro acesso. Você pode digitar ou gerar uma e enviar a ela."
+          hint="A pessoa troca esta senha no primeiro acesso. Digite ou gere uma senha e passe-a à pessoa por fora do sistema."
           value={values.password}
           onChange={(value) => set("password", value)}
           autoComplete="off"

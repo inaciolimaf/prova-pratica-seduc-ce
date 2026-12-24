@@ -1,10 +1,10 @@
-import { Button, CheckField, TextAreaField } from "../../components/ui";
+import { Button, Callout, CheckField, TextAreaField } from "../../components/ui";
 import { clockLabel } from "./timer";
 import { StepFrame } from "./StepFrame";
 import type { RehearsalSession } from "./useRehearsalSession";
 
 /** Step 3: the 20-minute lesson, the clock (hidden by default), the dictation and the transcript. */
-export function LessonStep({ session }: { session: RehearsalSession }) {
+export function LessonStep({ session, isNext }: { session: RehearsalSession; isNext: boolean }) {
   const { state, update, lesson, dictation, notice } = session;
   const clock = clockLabel({
     running: lesson.running,
@@ -12,7 +12,7 @@ export function LessonStep({ session }: { session: RehearsalSession }) {
     elapsedSec: lesson.elapsedSec,
     durationSec: state.durationSec,
   });
-  const micText = dictation.listening ? "ouvindo" : "microfone desligado";
+  const micText = dictation.listening ? "ouvindo" : "microfone parado";
   const live = dictation.error ?? (dictation.interim || notice || "");
 
   return (
@@ -42,7 +42,11 @@ export function LessonStep({ session }: { session: RehearsalSession }) {
       </div>
       <p className={clock.hidden ? "clock-hidden" : "clock"}>{clock.text}</p>
       <div className="flex flex-wrap gap-2.5">
-        <Button variant="primary" onClick={session.startLesson} disabled={lesson.running}>
+        <Button
+          variant={isNext ? "primary" : "outline"}
+          onClick={session.startLesson}
+          disabled={lesson.running}
+        >
           {state.durationSec === null ? "Entrar na sala e começar" : "Começar de novo"}
         </Button>
         <Button variant="danger" onClick={session.endLesson} disabled={!lesson.running}>
@@ -58,10 +62,10 @@ export function LessonStep({ session }: { session: RehearsalSession }) {
         {live}
       </p>
       {!dictation.supported && (
-        <p className="rounded-lg border-l-4 border-amber bg-amber-soft px-3 py-2 text-[0.92rem]">
+        <Callout tone="amber">
           Neste navegador o microfone não está disponível: digite a aula ou cole a transcrição de um gravador
           do celular. O microfone funciona no Chrome ou Edge e no app do Claude no computador.
-        </p>
+        </Callout>
       )}
       <TextAreaField
         label="Transcrição da aula"

@@ -22,6 +22,8 @@ import { useGenerated } from "./useGenerated";
 
 const route = getRouteApi("/temas/$subject/$kind/$index");
 
+const SELECTED_TAB = "shadow-[inset_0_-3px_0_0_var(--ink)]";
+
 /** "Estudar" and "Aula modelo" of one topic: the URL names the topic, `?view=` names the tab. */
 export function TopicScreen() {
   const params = route.useParams();
@@ -30,8 +32,11 @@ export function TopicScreen() {
   const subjects = useQuery({ queryKey: subjectsKey, queryFn: fetchSubjects });
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/temas" className="w-fit text-[0.92rem] font-bold text-muted hover:text-ink">
-        ← Voltar aos temas
+      <Link
+        to="/temas"
+        className="inline-flex min-h-11 w-fit items-center text-[0.92rem] font-bold text-muted hover:text-ink"
+      >
+        Voltar aos temas
       </Link>
       <QueryView query={subjects} loading={<Loading text="Carregando o tema…" />}>
         {(list) => {
@@ -75,14 +80,13 @@ function TopicBody({ topic, text, view }: { topic: TopicKey; text: string; view:
     );
   return (
     <>
-      <span className="text-[0.74rem] font-bold tracking-[0.09em] text-muted uppercase">
-        {topic.subject} · {label}
-      </span>
+      <p className="text-[0.95rem] text-muted">
+        {topic.subject}, {label.toLowerCase()}
+      </p>
       <h1 className="text-[clamp(1.5rem,4vw,2.2rem)] font-extrabold tracking-tight">{text}</h1>
       <div className="flex flex-wrap gap-2.5">
-        <Button variant="primary" onClick={rehearse}>
-          Ensaiar este tema
-        </Button>
+        {/* Outline, not solid: the screen's one solid action is the one that generates the text below. */}
+        <Button onClick={rehearse}>Ensaiar este tema</Button>
       </div>
       <nav aria-label="Estudo do tema" className="flex flex-wrap gap-2">
         {(["estudo", "aula"] as const).map((option) => (
@@ -92,7 +96,8 @@ function TopicBody({ topic, text, view }: { topic: TopicKey; text: string; view:
             params={params}
             search={{ view: option }}
             aria-current={view === option ? "page" : undefined}
-            className={buttonClass(view === option ? "primary" : "outline")}
+            // The selected tab is marked by an ink rule under it, not by a fill: a fill means "press me".
+            className={buttonClass("outline", view === option ? SELECTED_TAB : "")}
           >
             {option === "estudo" ? "Estudo" : "Aula modelo"}
           </Link>
@@ -116,7 +121,7 @@ function StudyPanel({ topic }: { topic: TopicKey }) {
       mutation={mutation}
       pending={pending}
       buttonLabel="Gerar explicação"
-      explanation="A explicação traz o essencial do tema, conceitos, um exemplo do dia a dia, erros comuns, perguntas prováveis e onde estudar. Depois de gerada, fica guardada e não é gerada de novo."
+      explanation="A explicação traz o essencial do tema, conceitos, um exemplo do dia a dia, erros comuns, perguntas prováveis e onde estudar. Depois de gerada, fica salva: não precisa gerar de novo."
     >
       {(guide) => <StudyView guide={guide} />}
     </Generated>

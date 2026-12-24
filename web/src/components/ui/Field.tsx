@@ -9,14 +9,21 @@ import {
 interface FieldShellProps {
   label: string;
   hint?: ReactNode;
-  children: (id: string, describedBy: string | undefined) => ReactNode;
+  /**
+   * The error of the field, under the control. `null` reserves the line with nothing in it, so the control does not
+   * jump when an error appears; `undefined` (no error prop at all) reserves nothing.
+   */
+  error?: string | null;
+  children: (id: string, describedBy: string | undefined, invalid: true | undefined) => ReactNode;
   className?: string;
 }
 
-/** A label above its control, the hint under the label and linked to it (`aria-describedby`). */
-function FieldShell({ label, hint, children, className = "" }: FieldShellProps) {
+/** A label above its control, the hint under the label and linked to it; the error under the control. */
+function FieldShell({ label, hint, error, children, className = "" }: FieldShellProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       <label htmlFor={id} className="text-[0.9rem] font-bold text-ink">
@@ -27,7 +34,12 @@ function FieldShell({ label, hint, children, className = "" }: FieldShellProps) 
           {hint}
         </span>
       )}
-      {children(id, hintId)}
+      {children(id, describedBy, error ? true : undefined)}
+      {error !== undefined && (
+        <span id={errorId} className="min-h-[1lh] text-[0.88rem] font-bold text-red">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
@@ -40,15 +52,17 @@ const CONTROL =
 export interface TextAreaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string;
   hint?: ReactNode;
+  error?: string | null;
 }
 
-export function TextAreaField({ label, hint, className, ...rest }: TextAreaFieldProps) {
+export function TextAreaField({ label, hint, error, className, ...rest }: TextAreaFieldProps) {
   return (
-    <FieldShell label={label} hint={hint}>
-      {(id, describedBy) => (
+    <FieldShell label={label} hint={hint} error={error}>
+      {(id, describedBy, invalid) => (
         <textarea
           id={id}
           aria-describedby={describedBy}
+          aria-invalid={invalid}
           rows={3}
           className={`${CONTROL} min-h-[70px] resize-y ${className ?? ""}`}
           {...rest}
@@ -61,16 +75,18 @@ export function TextAreaField({ label, hint, className, ...rest }: TextAreaField
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   hint?: ReactNode;
+  error?: string | null;
 }
 
-export function TextField({ label, hint, className, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error, className, ...rest }: TextFieldProps) {
   return (
-    <FieldShell label={label} hint={hint}>
-      {(id, describedBy) => (
+    <FieldShell label={label} hint={hint} error={error}>
+      {(id, describedBy, invalid) => (
         <input
           id={id}
           type="text"
           aria-describedby={describedBy}
+          aria-invalid={invalid}
           className={`${CONTROL} min-h-11 ${className ?? ""}`}
           {...rest}
         />
@@ -82,15 +98,17 @@ export function TextField({ label, hint, className, ...rest }: TextFieldProps) {
 export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   hint?: ReactNode;
+  error?: string | null;
 }
 
-export function SelectField({ label, hint, className, children, ...rest }: SelectFieldProps) {
+export function SelectField({ label, hint, error, className, children, ...rest }: SelectFieldProps) {
   return (
-    <FieldShell label={label} hint={hint}>
-      {(id, describedBy) => (
+    <FieldShell label={label} hint={hint} error={error}>
+      {(id, describedBy, invalid) => (
         <select
           id={id}
           aria-describedby={describedBy}
+          aria-invalid={invalid}
           className={`${CONTROL} min-h-11 ${className ?? ""}`}
           {...rest}
         >

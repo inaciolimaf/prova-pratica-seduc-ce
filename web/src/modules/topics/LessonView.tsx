@@ -43,7 +43,7 @@ export function LessonView({ lesson, onUse }: { lesson: ModelLesson; onUse: () =
           {lesson.script.map((block) => (
             <li key={`${block.fromMin}-${block.toMin}`} className="border-l-4 border-marker pl-3">
               <p className="font-bold">
-                {block.fromMin} a {block.toMin} min · <span className="capitalize">{block.phase}</span>
+                {block.fromMin} a {block.toMin} min, <span className="capitalize">{block.phase}</span>
               </p>
               <p>
                 <span className="font-bold">Fala: </span>
@@ -61,7 +61,7 @@ export function LessonView({ lesson, onUse }: { lesson: ModelLesson; onUse: () =
         <div className="grid gap-3 sm:grid-cols-3">
           {BOARD_AREAS.map(({ key, label }) => (
             <div key={key} className="rounded-lg border border-line p-3">
-              <p className="text-[0.8rem] font-bold tracking-wider text-muted uppercase">{label}</p>
+              <p className="text-[0.92rem] font-bold text-muted">{label}</p>
               <p className="font-hand text-[1.05rem]">{lesson.board[key]}</p>
             </div>
           ))}

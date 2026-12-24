@@ -95,6 +95,7 @@ legacy/           the frozen Claude-artifact version (reference only)
 | `make test-back` / `make test-web` | one side only |
 | `make build` | typecheck and `vite build` of the frontend |
 | `make e2e` | Playwright; starts the API on port 8773 and waits for `/health` (needs `make e2e-browsers` once) |
+| `make audit-shots` | Screenshots of every screen at 390/768/1280 px, light and dark, into `web/audit-shots/` (Playwright project `audit`, not in `make e2e`) |
 | `make db` / `make db-test` | the local Postgres (compose `db`, host port 5438) / create the test database `ensaio_test` |
 | `make migrate` | `alembic upgrade head` on `DATABASE_URL` (the api image migrates on start too) |
 | `make admin EMAIL=… NAME=…` | create an administrator; the password is typed twice (never an argument) |

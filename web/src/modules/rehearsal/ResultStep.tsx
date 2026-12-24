@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { requestEvaluation, requestEvaluationPrompt } from "../../api/panel";
-import { errorMessage } from "../../api/client";
 import { ErrorView } from "../../components/States";
 import { Button } from "../../components/ui";
 import { MAX_HISTORY } from "../../lib/store";
@@ -12,7 +11,7 @@ import { StepFrame } from "./StepFrame";
 import type { RehearsalSession } from "./useRehearsalSession";
 
 /** Step 5: the panel's evaluation (saved to the history), or the request to copy for another AI. */
-export function ResultStep({ session }: { session: RehearsalSession }) {
+export function ResultStep({ session, isNext }: { session: RehearsalSession; isNext: boolean }) {
   const { state, update } = session;
   const evaluation = state.lastEvaluation;
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
@@ -38,7 +37,7 @@ export function ResultStep({ session }: { session: RehearsalSession }) {
     onSuccess: async ({ prompt }) => {
       try {
         await navigator.clipboard.writeText(prompt);
-        setCopyStatus("Pedido copiado. Cole numa IA (ChatGPT, Gemini, claude.ai).");
+        setCopyStatus("Texto copiado. Cole numa IA (ChatGPT, Gemini, claude.ai).");
       } catch {
         setCopyStatus("Não deu para copiar sozinho. Selecione o texto abaixo e copie:");
         setManualPrompt(prompt);
@@ -50,15 +49,13 @@ export function ResultStep({ session }: { session: RehearsalSession }) {
     ? "A transcrição está curta demais para avaliar. Dê a aula ou cole o texto dela."
     : evaluate.isPending
       ? "A banca está avaliando. Leva de 30 segundos a 2 minutos…"
-      : evaluate.isError
-        ? errorMessage(evaluate.error)
-        : "";
+      : "";
 
   return (
     <StepFrame number={5} title="Resultado">
       <div className="flex flex-wrap gap-2.5">
         <Button
-          variant="primary"
+          variant={isNext ? "primary" : "outline"}
           loading={evaluate.isPending}
           disabled={short}
           onClick={() => evaluate.mutate()}
@@ -66,7 +63,7 @@ export function ResultStep({ session }: { session: RehearsalSession }) {
           Avaliar minha aula
         </Button>
         <Button loading={copy.isPending} onClick={() => copy.mutate()}>
-          Copiar pedido para outra IA
+          Copiar texto para outra IA
         </Button>
       </div>
       {status && (
@@ -74,6 +71,7 @@ export function ResultStep({ session }: { session: RehearsalSession }) {
           {status}
         </p>
       )}
+      {evaluate.isError && <ErrorView error={evaluate.error} onRetry={() => evaluate.mutate()} />}
       {copy.isError && <ErrorView error={copy.error} onRetry={() => copy.mutate()} />}
       {copyStatus && (
         <p aria-live="polite" className="text-[0.92rem] text-muted">

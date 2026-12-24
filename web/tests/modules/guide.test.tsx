@@ -12,7 +12,7 @@ describe("Como funciona", () => {
     const row = within(table).getByText("Língua Portuguesa").closest("tr") as HTMLElement;
     expect(within(row).getByText("3.966")).toBeInTheDocument();
     expect(within(row).getByText("5,2%")).toBeInTheDocument();
-    expect(within(row).getByText("21,3")).toBeInTheDocument();
+    expect(within(row).getByText("21,3 / 25")).toBeInTheDocument();
   });
 
   it("não mostra série nem ano do ensino médio em nenhum texto", async () => {

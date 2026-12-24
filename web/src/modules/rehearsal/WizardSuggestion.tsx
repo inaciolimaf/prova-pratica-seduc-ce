@@ -27,7 +27,7 @@ export function SuggestionPanel({
 }) {
   if (mutation.isError) {
     return (
-      <div role="alert" className="rounded-lg border-l-4 border-red bg-red-soft p-3 text-ink">
+      <div role="alert" className="rounded-lg border border-red bg-red-soft p-3 text-ink">
         <p>{errorMessage(mutation.error)}</p>
         <Button className="mt-3" onClick={onRetry}>
           Tentar de novo
@@ -42,9 +42,7 @@ export function SuggestionPanel({
       <p className="font-bold">Sugestão</p>
       <p className="whitespace-pre-line">{answer.suggestion}</p>
       <div>
-        <Button variant="primary" onClick={() => onUse(answer.suggestion)}>
-          Usar sugestão
-        </Button>
+        <Button onClick={() => onUse(answer.suggestion)}>Usar sugestão</Button>
       </div>
       {answer.tips.length > 0 && (
         <div>

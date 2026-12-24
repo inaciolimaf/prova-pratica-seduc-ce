@@ -63,7 +63,7 @@ export function UserMenu({ account }: { account: Account }) {
               </Link>
             </li>
           )}
-          <li>
+          <li className="mt-1 border-t border-line pt-1">
             <button type="button" className={ITEM} onClick={signOut} disabled={logout.isPending}>
               Sair
             </button>

@@ -13,7 +13,7 @@ E2E_PORT ?= 8773
 API_URL ?= http://localhost:$(API_PORT)
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-back install-web e2e-browsers db db-test migrate admin dev-api dev-web \
+.PHONY: help install install-back install-web e2e-browsers audit-shots db db-test migrate admin dev-api dev-web \
 	lint lint-back lint-web types types-back types-web openapi web-types types-check \
 	test test-back test-unit test-web e2e golden-update mutation mutation-all docs build check up down logs
 
@@ -121,6 +121,9 @@ mutation-all: ## Mutation testing on every file of [tool.mutation].paths; surviv
 
 test-web: ## Vitest with coverage (floors: web/vite.config.ts)
 	cd web && timeout 180 npm test -- --coverage
+
+audit-shots: ## Screenshots of every screen (390/768/1280 px, light and dark) into web/audit-shots/, for the frontend audit
+	cd web && npx playwright test --project=audit
 
 # The API started here needs no database: it connects on the first request, and every browser test mocks /api.
 e2e: install-back ## Playwright against the build; starts the API on port 8773 and waits for /health

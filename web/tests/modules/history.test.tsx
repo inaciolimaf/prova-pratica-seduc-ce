@@ -7,7 +7,8 @@ describe("Histórico", () => {
   it("sem ensaios: diz que nenhum foi avaliado ainda", async () => {
     await renderScreen("/historico");
     expect(screen.getByText("Nenhum ensaio avaliado ainda.")).toBeInTheDocument();
-    expect(screen.getByText("Faça o primeiro no Simulado.")).toBeInTheDocument();
+    expect(screen.getByText(/Faça o primeiro ensaio no Simulado/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ir para o Simulado" })).toHaveAttribute("href", "/simulado");
   });
 
   it("lista os ensaios guardados, o mais recente primeiro, com a nota", async () => {

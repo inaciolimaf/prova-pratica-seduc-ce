@@ -90,14 +90,17 @@ export function Shell() {
             </div>
           )}
           {!bare && (
-            <nav aria-label="Seções" className="ml-auto flex flex-wrap gap-1">
+            <nav
+              aria-label="Seções"
+              className="order-last -mx-1 flex w-full items-center gap-1 overflow-x-auto px-1 whitespace-nowrap sm:order-none sm:ml-auto sm:w-auto sm:overflow-visible"
+            >
               {TABS.map((tab) => (
                 <Link
                   key={tab.to}
                   to={tab.to}
                   activeOptions={{ exact: true }}
                   activeProps={{ "aria-current": "page", className: "bg-marker-soft text-marker" }}
-                  className="rounded-full px-3 py-1.5 text-[0.92rem] font-bold text-muted no-underline hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="shrink-0 rounded-full px-3 py-1.5 text-[0.92rem] font-bold text-muted no-underline hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {tab.label}
                 </Link>

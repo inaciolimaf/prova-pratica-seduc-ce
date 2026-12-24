@@ -17,7 +17,6 @@ export function StartScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <span className="text-[0.74rem] font-bold tracking-[0.09em] text-muted uppercase">Começo do zero</span>
       <h1 className="text-[clamp(1.7rem,4.5vw,2.4rem)] font-extrabold tracking-tight">Primeiros passos</h1>
       <p className="max-w-[65ch] text-[1.08rem] text-muted">
         Nunca deu aula? Tudo bem. Siga os sete passos na ordem. Marque cada um quando terminar: a marcação
@@ -62,7 +61,7 @@ export function StartScreen() {
 
       <h2 className="text-[1.4rem] font-extrabold">Aulas curtas para começar</h2>
       {MINI_LESSONS.map((lesson) => (
-        <section key={lesson.title} className={`${CARD_CLASS} flex flex-col gap-3`}>
+        <section key={lesson.title} className="flex flex-col gap-3 border-t border-line pt-5">
           <h3 className="text-[1.1rem] font-extrabold">{lesson.title}</h3>
           <p>{lesson.intro}</p>
           {lesson.items && (

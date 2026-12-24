@@ -152,21 +152,21 @@ describe("Simulado: arguição e avaliação", () => {
     expect(screen.getByText(/A transcrição está curta demais/)).toBeInTheDocument();
   });
 
-  it("copiar o pedido para a área de transferência", async () => {
+  it("copiar o texto para a área de transferência", async () => {
     const api = fakeApi({ "POST /api/panel/evaluation-prompt": { prompt: "PEDIDO" } });
     const { user } = await renderScreen("/simulado", { api });
     // user-event installs its own clipboard on `navigator`: the test spies on that one.
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-    await user.click(screen.getByRole("button", { name: "Copiar pedido para outra IA" }));
+    await user.click(screen.getByRole("button", { name: "Copiar texto para outra IA" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("PEDIDO"));
-    expect(await screen.findByText(/Pedido copiado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Texto copiado/)).toBeInTheDocument();
   });
 
   it("sem permissão para a área de transferência, mostra o pedido para copiar à mão", async () => {
     const api = fakeApi({ "POST /api/panel/evaluation-prompt": { prompt: "PEDIDO MANUAL" } });
     const { user } = await renderScreen("/simulado", { api });
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("negado"));
-    await user.click(screen.getByRole("button", { name: "Copiar pedido para outra IA" }));
+    await user.click(screen.getByRole("button", { name: "Copiar texto para outra IA" }));
     expect(await screen.findByRole("textbox", { name: "Pedido para copiar" })).toHaveValue("PEDIDO MANUAL");
   });
 });

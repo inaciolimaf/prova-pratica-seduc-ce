@@ -1,7 +1,36 @@
 import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { errorMessage } from "../api/client";
-import { Button } from "./ui";
+import { Button, Callout } from "./ui";
+
+/** Grey bars in the shape of the rows that are coming, for a list whose shape is known (never a spinner for a list). */
+export function SkeletonRows({
+  rows = 3,
+  label,
+  children,
+}: {
+  rows?: number;
+  label: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div role="status" className="grid gap-3">
+      <span className="sr-only">{label}</span>
+      <div aria-hidden className="grid gap-3">
+        {Array.from({ length: rows }, (_, index) => (
+          <div
+            key={index}
+            className="grid animate-pulse gap-2 rounded-lg border border-line p-3 motion-reduce:animate-none"
+          >
+            <div className="h-4 w-1/3 rounded bg-line" />
+            <div className="h-4 w-2/3 rounded bg-line" />
+          </div>
+        ))}
+      </div>
+      {children}
+    </div>
+  );
+}
 
 /** Three dots pulsing in turn while a screen or a region loads. */
 export function Loading({ text = "Carregando…" }: { text?: string }) {
@@ -30,14 +59,16 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 /** A failure: what went wrong, in Portuguese, and "Tentar de novo" when a retry makes sense. */
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <div role="alert" className="rounded-lg border-l-4 border-red bg-red-soft p-3 text-ink">
-      <p>{errorMessage(error)}</p>
-      {onRetry && (
-        <Button variant="outline" className="mt-3" onClick={onRetry}>
-          Tentar de novo
-        </Button>
-      )}
-    </div>
+    <Callout tone="red" role="alert">
+      <div>
+        <p>{errorMessage(error)}</p>
+        {onRetry && (
+          <Button variant="outline" className="mt-3" onClick={onRetry}>
+            Tentar de novo
+          </Button>
+        )}
+      </div>
+    </Callout>
   );
 }
 

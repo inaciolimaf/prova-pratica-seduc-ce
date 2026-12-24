@@ -15,7 +15,7 @@ import { formatClock } from "./timer";
 const QUESTION_COUNT = 3;
 
 /** Step 4: the panel's three questions about the lesson, read aloud, answered by voice or by typing. */
-export function QuestionsStep({ session }: { session: RehearsalSession }) {
+export function QuestionsStep({ session, isNext }: { session: RehearsalSession; isNext: boolean }) {
   const { state, update, countdown, dictation, target, setTarget } = session;
   const ready = currentRun(state.transcript).trim().length >= MIN_TRANSCRIPT_FOR_QUESTIONS;
   const ask = useMutation({
@@ -49,7 +49,12 @@ export function QuestionsStep({ session }: { session: RehearsalSession }) {
         A banca faz três perguntas sobre a sua aula. Ouça e responda falando.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" onClick={() => ask.mutate()} loading={ask.isPending} disabled={!ready}>
+        <Button
+          variant={isNext ? "primary" : "outline"}
+          onClick={() => ask.mutate()}
+          loading={ask.isPending}
+          disabled={!ready}
+        >
           Receber as perguntas
         </Button>
         <Countdown remaining={countdown.remaining} />
@@ -111,7 +116,7 @@ function QuestionCard({
 
   return (
     <article className="flex flex-col gap-2.5 rounded-lg border border-line bg-bg p-3">
-      <span className="text-[0.78rem] font-bold tracking-wider text-muted uppercase">{slot.who}</span>
+      <span className="text-[0.92rem] font-bold text-muted">{slot.who}</span>
       <p>{slot.question}</p>
       <div className="flex flex-wrap gap-2">
         {isSpeechSynthesisSupported() && (

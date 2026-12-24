@@ -74,7 +74,7 @@ export function RoteiroSection() {
         <tbody>
           {ROTEIRO.map(([minute, text]) => (
             <tr key={minute}>
-              <td className={`${NUM} ${TD}`}>{minute}</td>
+              <td className={NUM}>{minute}</td>
               <td className={TD}>{text}</td>
             </tr>
           ))}

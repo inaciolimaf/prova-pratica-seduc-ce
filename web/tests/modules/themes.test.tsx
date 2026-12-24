@@ -41,6 +41,28 @@ describe("Temas", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Banco de temas fora do ar.");
   });
 
+  it("sem disciplinas: diz o que falta e oferece 'Tentar de novo'", async () => {
+    const api = fakeApi({ "GET /api/subjects": [] });
+    const { user } = await renderScreen("/temas", { api });
+    expect(await screen.findByText("Nenhuma disciplina cadastrada.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(api.calls("GET /api/subjects")).toHaveLength(2);
+  });
+
+  it("cada tema tem uma ação principal ('Ensaiar') e dois links discretos, sem botão sólido extra", async () => {
+    await renderScreen("/temas");
+    const rehearse = screen.getByRole("button", { name: "Ensaiar: Tema 2 (2018)" });
+    expect(rehearse).toHaveTextContent("Coesão e coerência");
+    expect(screen.queryByRole("button", { name: "Estudar: Tema 2 (2018)" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Estudar: Tema 2 (2018)" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Aula modelo: Tema 2 (2018)" })).toBeInTheDocument();
+  });
+
+  it("o texto da tela não cita o número do subitem do edital", async () => {
+    await renderScreen("/temas");
+    expect(document.body.textContent ?? "").not.toMatch(/subitem/i);
+  });
+
   it("abre com a disciplina já escolhida antes", async () => {
     saveState({ ...freshState(), subject: "Língua Inglesa" });
     await renderScreen("/temas");

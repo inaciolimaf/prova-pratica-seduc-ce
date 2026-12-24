@@ -22,3 +22,17 @@ test("o cabeçalho com o menu da conta cabe em 390 px", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+/**
+ * The 2018 results table of the home screen scrolls inside its own wrapper (`Table`, overflow-x: auto), never the page:
+ * at 390 px the wrapper's content fits, or the page would scroll sideways.
+ */
+test("a tabela de resultados de 2018 cabe no seu bloco em 390 px", async ({ page }) => {
+  await mockApi(page, { account: ACCOUNTS.user });
+  await page.goto("/");
+  const table = page.locator('table[aria-label="Resultado de 2018 por disciplina"]');
+  await expect(table).toBeVisible();
+  const wrapper = await table.evaluateHandle((node) => node.parentElement as HTMLElement);
+  const fits = await wrapper.evaluate((node) => node.scrollWidth <= node.clientWidth);
+  expect(fits).toBe(true);
+});

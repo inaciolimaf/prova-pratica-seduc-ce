@@ -10,18 +10,26 @@ import type { RehearsalSession } from "./useRehearsalSession";
 import { StepFrame } from "./StepFrame";
 
 /** Step 1: the subject, the draw of a theme (2018 or 2026), the theme text and the candidate's cut. */
-export function ThemeStep({ session }: { session: RehearsalSession }) {
+export function ThemeStep({ session, isNext }: { session: RehearsalSession; isNext: boolean }) {
   const subjects = useQuery({ queryKey: subjectsKey, queryFn: fetchSubjects });
   return (
     <StepFrame number={1} title="Sorteio do tema">
       <QueryView query={subjects} loading={<Loading text="Carregando disciplinas…" />}>
-        {(list) => <ThemeFields list={list} session={session} />}
+        {(list) => <ThemeFields list={list} session={session} isNext={isNext} />}
       </QueryView>
     </StepFrame>
   );
 }
 
-function ThemeFields({ list, session }: { list: Subject[]; session: RehearsalSession }) {
+function ThemeFields({
+  list,
+  session,
+  isNext,
+}: {
+  list: Subject[];
+  session: RehearsalSession;
+  isNext: boolean;
+}) {
   const { state, update } = session;
   const known = list.find((item) => item.name === state.subject);
   // A subject saved in an older copy, or removed from the catalogue: the first one of the list takes its place.
@@ -60,7 +68,7 @@ function ThemeFields({ list, session }: { list: Subject[]; session: RehearsalSes
         ))}
       </SelectField>
       <div className="flex flex-wrap gap-2.5">
-        <Button variant="primary" onClick={draw2018} disabled={noTheme2018}>
+        <Button variant={isNext ? "primary" : "outline"} onClick={draw2018} disabled={noTheme2018}>
           Sortear tema de 2018
         </Button>
         <Button onClick={draw2026} disabled={current.syllabus2026.length === 0}>

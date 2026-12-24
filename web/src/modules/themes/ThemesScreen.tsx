@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchSubjects, subjectsKey } from "../../api/catalog";
 import type { Subject } from "../../api/models";
 import { Empty, QueryView } from "../../components/States";
-import { SelectField } from "../../components/ui";
+import { Button, SelectField } from "../../components/ui";
 import { themeReplacesWork } from "../../lib/handoff";
 import { loadState, saveState } from "../../lib/store";
 import { THEME_ASK, useHandover } from "../rehearsal";
@@ -28,7 +28,6 @@ export function ThemesScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      <span className="text-[0.74rem] font-bold tracking-[0.09em] text-muted uppercase">Banco de temas</span>
       <h1 className="text-[clamp(1.7rem,4.5vw,2.4rem)] font-extrabold tracking-tight">
         Temas por disciplina
       </h1>
@@ -37,9 +36,23 @@ export function ThemesScreen() {
         programa abaixo.
       </p>
       <QueryView query={query}>
-        {(subjects) => (
-          <SubjectView subjects={subjects} subject={subject} onChange={changeSubject} onRehearse={rehearse} />
-        )}
+        {(subjects) =>
+          subjects.length === 0 ? (
+            <Empty title="Nenhuma disciplina cadastrada.">
+              <p>As disciplinas ainda não chegaram do servidor. Tente de novo em alguns instantes.</p>
+              <Button className="mt-3" onClick={() => void query.refetch()}>
+                Tentar de novo
+              </Button>
+            </Empty>
+          ) : (
+            <SubjectView
+              subjects={subjects}
+              subject={subject}
+              onChange={changeSubject}
+              onRehearse={rehearse}
+            />
+          )
+        }
       </QueryView>
       {dialog}
     </div>
@@ -58,7 +71,7 @@ function SubjectView({
   onRehearse: (subject: string, label: string, theme: string) => void;
 }) {
   const current = subjects.find((item) => item.name === subject) ?? subjects[0];
-  if (!current) return <Empty title="Nenhuma disciplina cadastrada." />;
+  if (!current) return null;
   return (
     <>
       <SelectField label="Disciplina" value={current.name} onChange={(event) => onChange(event.target.value)}>

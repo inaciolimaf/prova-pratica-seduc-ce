@@ -68,7 +68,7 @@ export function PasswordChangeForm({ onDone, submitLabel }: { onDone: () => void
       />
       {change.isError && <FormAlert message={errorMessage(change.error)} />}
       <div>
-        <Button type="submit" variant="primary" loading={change.isPending}>
+        <Button type="submit" variant="primary" className="w-full sm:w-auto" loading={change.isPending}>
           {submitLabel}
         </Button>
       </div>

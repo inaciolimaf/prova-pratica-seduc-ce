@@ -36,9 +36,7 @@ export function DrillWorkspace({
             Parar agora
           </Button>
         ) : (
-          <Button variant="primary" onClick={s.start}>
-            {s.phase === "finished" ? "Começar de novo" : "Começar"}
-          </Button>
+          <Button onClick={s.start}>{s.phase === "finished" ? "Começar de novo" : "Começar"}</Button>
         )}
       </div>
       {!s.dictation.supported && (

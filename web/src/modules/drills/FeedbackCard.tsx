@@ -35,9 +35,7 @@ export function FeedbackCard({ feedback, onAgain }: { feedback: DrillFeedback; o
         {feedback.nextTry}
       </p>
       <div>
-        <Button variant="primary" onClick={onAgain}>
-          Tentar de novo
-        </Button>
+        <Button onClick={onAgain}>Tentar de novo</Button>
       </div>
     </section>
   );

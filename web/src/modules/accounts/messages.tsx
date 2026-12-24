@@ -1,4 +1,5 @@
 import { ApiError, errorMessage } from "../../api/client";
+import { Callout } from "../../components/ui";
 import { waitText } from "../../lib/session";
 
 /** What the sign-in screen tells the person for a failed sign-in, in words they can act on. */
@@ -16,8 +17,8 @@ export function loginErrorMessage(error: unknown): string {
 /** The shared red alert of a form, linked to the screen by `role="alert"`. */
 export function FormAlert({ message }: { message: string }) {
   return (
-    <p role="alert" className="rounded-lg border-l-4 border-red bg-red-soft p-3 text-ink">
-      {message}
-    </p>
+    <Callout tone="red" role="alert">
+      <p>{message}</p>
+    </Callout>
   );
 }

@@ -65,11 +65,13 @@ export function Generated<T>({
         </div>
       ) : (
         <>
-          <Empty title="Esta parte ainda não foi gerada.">
-            <p>{explanation}</p>
-          </Empty>
-          {mutation.isError && !pending && (
+          {/* After a failed generation the text is still not there: the error replaces the empty state, so the screen says one thing. */}
+          {mutation.isError && !pending ? (
             <ErrorView error={mutation.error} onRetry={() => mutation.mutate()} />
+          ) : (
+            <Empty title="Esta parte ainda não foi gerada.">
+              <p>{explanation}</p>
+            </Empty>
           )}
           <div>
             <Button variant="primary" loading={pending} onClick={() => mutation.mutate()}>

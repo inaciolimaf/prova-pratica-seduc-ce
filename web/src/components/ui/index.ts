@@ -1,8 +1,10 @@
 export { Button, buttonClass } from "./Button";
 export type { ButtonProps, ButtonVariant } from "./Button";
 export { Card, CARD_CLASS } from "./Card";
-export { Table, TD, TH, NUM } from "./Table";
+export { Table, TD, TD_WRAP, TH, NUM } from "./Table";
 export { CheckField, SelectField, TextAreaField, TextField } from "./Field";
+export { Callout } from "./Callout";
+export type { CalloutTone } from "./Callout";
 export { Note } from "./Note";
 export { ConfirmDialog } from "./ConfirmDialog";
 export type { ConfirmDialogProps } from "./ConfirmDialog";

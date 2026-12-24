@@ -10,6 +10,8 @@ import { usePlanReview } from "./usePlanReview";
 
 type PlanMode = "free" | "help";
 
+const SELECTED_MODE = "shadow-[inset_0_-3px_0_0_var(--ink)]";
+
 const FIELDS: { key: keyof PlanFields; label: string; hint?: string; rows: number }[] = [
   {
     key: "objectives",
@@ -35,15 +37,15 @@ export function PlanStep({ session }: { session: RehearsalSession }) {
     update((prev) => ({ plan: { ...prev.plan, [key]: value } }));
 
   return (
-    <StepFrame number={2} title="Plano de aula" aside="o formato oficial (modelo) da CEV/UECE">
+    <StepFrame number={2} title="Plano de aula">
       <div role="group" aria-label="Como preencher" className="flex flex-wrap gap-2">
         {(["free", "help"] as const).map((option) => (
           <Button
             key={option}
-            variant={mode === option ? "primary" : "outline"}
             aria-pressed={mode === option}
             onClick={() => setMode(option)}
-            className="min-h-9 px-3 py-1.5 text-[0.88rem]"
+            // The selected mode is marked by an ink rule under it, not by a fill: a fill means "press me".
+            className={`min-h-9 px-3 py-1.5 text-[0.88rem] ${mode === option ? SELECTED_MODE : ""}`}
           >
             {option === "free" ? "Escrever livremente" : "Montar com ajuda"}
           </Button>
@@ -57,16 +59,30 @@ export function PlanStep({ session }: { session: RehearsalSession }) {
           onDone={() => setMode("free")}
         />
       ) : (
-        FIELDS.map((field) => (
-          <TextAreaField
-            key={field.key}
-            label={field.label}
-            hint={field.hint}
-            rows={field.rows}
-            value={state.plan[field.key] ?? EMPTY_PLAN[field.key]}
-            onChange={(event) => setField(field.key, event.target.value)}
-          />
-        ))
+        // The five free-text fields sit in one disclosure. It starts open so that the fields are there to fill in.
+        <details open className="group rounded-lg border border-line p-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden">
+            Campos do plano (5 textos)
+            <span aria-hidden className="text-[0.86rem] font-normal text-muted group-open:hidden">
+              mostrar
+            </span>
+            <span aria-hidden className="text-[0.86rem] font-normal text-muted hidden group-open:inline">
+              recolher
+            </span>
+          </summary>
+          <div className="mt-3 flex flex-col gap-3.5">
+            {FIELDS.map((field) => (
+              <TextAreaField
+                key={field.key}
+                label={field.label}
+                hint={field.hint}
+                rows={field.rows}
+                value={state.plan[field.key] ?? EMPTY_PLAN[field.key]}
+                onChange={(event) => setField(field.key, event.target.value)}
+              />
+            ))}
+          </div>
+        </details>
       )}
       <div className="flex flex-wrap gap-2.5">
         <Button onClick={review.review} loading={review.loading} disabled={!hasTheme}>
@@ -110,7 +126,7 @@ function PlanOutput({
         {done ? "A banca terminou o parecer." : ""}
       </p>
       {error ? (
-        <div role="alert" className="rounded-lg border-l-4 border-red bg-red-soft p-3 text-ink">
+        <div role="alert" className="rounded-lg border border-red bg-red-soft p-3 text-ink">
           <p>{error}</p>
           <Button className="mt-3" onClick={onRetry}>
             Tentar de novo

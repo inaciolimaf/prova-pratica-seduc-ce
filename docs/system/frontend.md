@@ -24,7 +24,7 @@ this browser's `localStorage`, one copy per signed-in person. Spec: `specs/01-ar
 | `web/src/modules/topics/` | The topic page (`/temas/$subject/$kind/$index`): the study guide and the model lesson, generated on demand |
 | `web/src/modules/drills/` | "Treinos": one part of the lesson at a time, with the clock, dictation and the panel's feedback |
 | `web/src/api/` | The HTTP client, the typed calls and the generated types (`types.ts`); `training.ts` holds the training calls (study, model lesson, plan coach, references, drills); the types come from `models.ts`; `accounts.ts` holds the session and admin calls, typed by `accounts-types.ts` (local names for the generated schemas) |
-| `web/src/components/` | Shared pieces: `States.tsx` (loading, empty, error, `QueryView`), `ui/` (Button, Card, Table, fields, Note, `ConfirmDialog`) |
+| `web/src/components/` | Shared pieces: `States.tsx` (loading, empty, error, `QueryView`), `ui/` (Button, Card, Table, fields, `Callout` and `Note`, `ConfirmDialog`) |
 | `web/src/lib/` | Browser adapters and pure helpers: storage, store, handoff, topic keys, speech, voice, sound, download, scoring, formatting, fonts, screen; the accounts' pure rules and adapters: `web/src/lib/session.ts` (the safe `voltar`, the wait of a 429, which 401 sends to sign-in), `web/src/lib/password.ts` (the rule and the readable generator), `web/src/lib/clipboard.ts` (copy, with a fallback to select the text) |
 | `web/src/styles.css` | Design tokens (light and dark), fonts, the `dark` variant |
 | `web/tests/` | Vitest + Testing Library suites (see "Tests") |
@@ -47,7 +47,7 @@ this browser's `localStorage`, one copy per signed-in person. Spec: `specs/01-ar
 | `/conta` | `web/src/routes/account.tsx` | `modules/accounts` (`AccountScreen`) | Minha conta (no tab; in the user menu) |
 | `/admin/usuarios` | `web/src/routes/admin-users.tsx` | `modules/accounts` (`AdminUsersScreen`) | Usuários (no tab; in the user menu, admins only) |
 
-The header tabs are `TABS` in `shell/Shell.tsx` (six, in that order); the row wraps on a narrow screen. The router
+The header tabs are `TABS` in `shell/Shell.tsx` (six, in that order); below 640 px the row scrolls sideways, not the page. The router
 (`web/src/router.tsx`) lists the concrete URLs in `ROUTE_PATHS` for the browser tests; the topic screen has a sample
 URL (`/temas/Língua%20Portuguesa/t2018/0`) and no tab.
 
@@ -324,12 +324,13 @@ in both themes.
   coverage floors of 60% (lines, statements, functions, branches) over `src/`, excluding `web/src/api/types.ts`,
   `main.tsx` and `.d.ts` files.
 - **E2E (Playwright):** `web/e2e/`. `routes.spec.ts` checks that every route of the router answers, in both themes, and runs axe on it (serious and critical failures fail); `mobile.spec.ts`
-  checks that no screen scrolls sideways at 390 × 844, and that the header with the user menu fits; `flows/login.spec.ts` drives
+  checks that no screen scrolls sideways at 390 × 844, that the header with the user menu fits, and that the 2018 results table scrolls inside its own box; `flows/login.spec.ts` drives
   sign-in (a page asked without a session returns to it, a wrong password, sign-out, the forced change); `flows/plan.spec.ts` drives the plan flow; `flows/topic.spec.ts` opens a topic, generates its study guide, and checks that the marked tab's text is not its background, in light and dark (the API is
   mocked with `page.route`; the `not-generated` answer comes from `api-mock.ts`). The API is mocked
   per test with `page.route` (`e2e/api-mock.ts`), so the browser tests need no backend and no model. The
   Playwright config builds and serves the app on port 4173; `make e2e` also starts the real API on 8773 and
   waits for `/health`.
+- **Screenshots for the audit:** `make audit-shots` runs the Playwright project `audit` (`web/e2e/audit/capture.spec.ts`, not part of `make e2e`): every screen at 390, 768 and 1280 px, light and dark, into `web/audit-shots/` (git-ignored), with the same mocks (`e2e/api-mock.ts`).
 
 Guarantees with the test that checks each one:
 
@@ -414,6 +415,37 @@ settings or by the tests named. A rule without a guarantee is not written here.
 - **Formatting is Prettier's:** `printWidth` 110, double quotes, trailing commas `all`, LF line endings
   (`web/.prettierrc.json`); `make lint-web` runs `format:check`.
 - **The API types are generated, never edited:** `make types-check` fails when `types.ts` is out of date.
+- **Message boxes use `Callout`, with no bar down one side.** A notice, a warning or an error is a full 1 px
+  border in its tone, a tint and a leading icon (`Callout`; `Note`, `ErrorView` and `FormAlert` render it). The model
+  lesson's minute timeline is the only bar of this kind, because there the bar marks the minute.
+  `web/tests/components/ui-guards.test.ts`, "nenhum arquivo de src/ usa border-l-4, fora a linha do tempo da aula modelo".
+- **Table heads are sentence case, not tracked capitals.** `TH` in `web/src/components/ui/Table.tsx` is
+  `font-semibold` and has no `uppercase` or `tracking-`. `web/tests/components/ui-guards.test.ts`, "TH não usa uppercase
+  nem tracking".
+- **One solid primary per screen.** The study screen shows one solid action ("Gerar explicação") and the rehearsal
+  shows only the action of the step the candidate is on (`nextStep`). The admin form has one solid button ("Criar
+  usuário"; "Fechar cadastro" is outline). `web/tests/modules/topic-rehearsal-fixes.test.tsx`, "Uma ação sólida por
+  tela"; `web/tests/accounts/layout.test.tsx`, "um botão sólido por tela".
+- **A selected tab or mode is marked with the ink underline, not the primary fill.** The tab "Estudo", the mode
+  "Escrever livremente" and the drill chosen in `treinos` are never filled like a primary button.
+  `web/tests/modules/topic-rehearsal-fixes.test.tsx`, "a aba marcada não usa o preenchimento sólido do botão primário"
+  and "o modo escolhido aparece como marcado sem o preenchimento sólido".
+- **Themes: "Ensaiar" is the one primary per topic; "Estudar" and "Aula modelo" are quiet links under the topic.**
+  `web/tests/modules/themes.test.tsx`, "cada tema tem uma ação principal ('Ensaiar') e dois links discretos, sem botão
+  sólido extra".
+- **The users list is a table from 1024 px and cards below it.** Each card holds the name, the role, the status and the
+  actions. The e-mail breaks only after `@` and after each `.` (`<wbr>`), so an address never splits mid-word.
+  `web/tests/accounts/layout.test.tsx`, "abaixo de 1024 px cada pessoa é um cartão com as ações, sem tabela" and "o
+  e-mail tem pontos de quebra depois de @ e de cada ponto".
+- **Sign-in during the 429 wait keeps the button off and counts down.** The button stays disabled until `Retry-After`
+  has passed, and the text reads "Tente de novo em N s.". `web/tests/accounts/layout.test.tsx`, "o botão fica desligado
+  e a contagem aparece até a espera acabar".
+- **A failed evaluation shows the API's message in the error box, with "Tentar de novo".** The result step does not
+  show it as a bare line. `web/tests/modules/rehearsal-review.test.tsx`, "avaliar com falha do servidor mostra o erro em
+  destaque e 'Tentar de novo', que avalia de novo".
+- **The 2018 results table scrolls inside its own box at 390 px, never the page.** The wrapper of
+  `table[aria-label="Resultado de 2018 por disciplina"]` on `/` has no horizontal overflow.
+  `web/e2e/mobile.spec.ts`, "a tabela de resultados de 2018 cabe no seu bloco em 390 px".
 
 ## Points of attention
 

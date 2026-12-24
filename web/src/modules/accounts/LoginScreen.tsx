@@ -1,5 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ApiError } from "../../api/client";
 import { Button, Card, TextField } from "../../components/ui";
 import { CHANGE_PASSWORD_PATH, safeReturnPath } from "../../lib/session";
 import { FormAlert, loginErrorMessage } from "./messages";
@@ -12,6 +13,14 @@ export function LoginScreen({ voltar }: { voltar?: string }) {
   const login = useLogin();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  /** Seconds left before the server accepts another sign-in (after a 429). The button waits for them. */
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -22,9 +31,15 @@ export function LoginScreen({ voltar }: { voltar?: string }) {
           const target = account.mustChangePassword ? CHANGE_PASSWORD_PATH : (safeReturnPath(voltar) ?? "/");
           void router.history.push(target);
         },
+        onError: (error) => {
+          if (error instanceof ApiError && error.status === 429)
+            setWait(Math.max(1, Math.ceil(error.retryAfter ?? 60)));
+        },
       },
     );
   };
+
+  const missing = email === "" || password === "";
 
   return (
     <div className="mx-auto flex max-w-[440px] flex-col gap-5 pt-6">
@@ -54,9 +69,16 @@ export function LoginScreen({ voltar }: { voltar?: string }) {
             autoComplete="current-password"
           />
           {login.isError && <FormAlert message={loginErrorMessage(login.error)} />}
-          <Button type="submit" variant="primary" loading={login.isPending} disabled={!email || !password}>
-            Entrar
-          </Button>
+          <div className="grid gap-2">
+            <Button type="submit" variant="primary" loading={login.isPending} disabled={missing || wait > 0}>
+              Entrar
+            </Button>
+            {wait > 0 ? (
+              <p className="text-[0.9rem] text-muted">Tente de novo em {wait} s.</p>
+            ) : (
+              missing && <p className="text-[0.9rem] text-muted">Preencha o e-mail e a senha para entrar.</p>
+            )}
+          </div>
         </form>
       </Card>
     </div>

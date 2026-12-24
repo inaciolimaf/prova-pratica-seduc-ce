@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Empty } from "../../components/States";
-import { Card } from "../../components/ui";
+import { Card, buttonClass } from "../../components/ui";
 import { formatDateTime, formatNumber } from "../../lib/formatting";
 import { scoreTone, TARGET_SCORE } from "../../lib/scoring";
 import { loadState, type HistoryEntry } from "../../lib/store";
@@ -16,14 +17,18 @@ export function HistoryScreen() {
   const [entries] = useState<HistoryEntry[]>(() => loadState().history);
   return (
     <div className="flex flex-col gap-4">
-      <span className="text-[0.74rem] font-bold tracking-[0.09em] text-muted uppercase">Evolução</span>
       <h1 className="text-[clamp(1.7rem,4.5vw,2.4rem)] font-extrabold tracking-tight">Seus ensaios</h1>
       <p className="max-w-[65ch] text-[1.08rem] text-muted">
         Fica salvo só neste navegador. A meta é passar da mediana de 2018, {formatNumber(TARGET_SCORE, 1)} de
         25.
       </p>
       {entries.length === 0 ? (
-        <Empty title="Nenhum ensaio avaliado ainda.">Faça o primeiro no Simulado.</Empty>
+        <Empty title="Nenhum ensaio avaliado ainda.">
+          <p>Faça o primeiro ensaio no Simulado: você dá a aula e recebe a nota.</p>
+          <Link to="/simulado" className={buttonClass("primary", "mt-3")}>
+            Ir para o Simulado
+          </Link>
+        </Empty>
       ) : (
         <ul className="flex flex-col gap-2">
           {entries.map((entry, index) => (

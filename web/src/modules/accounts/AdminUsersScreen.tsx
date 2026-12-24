@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ErrorView, Loading } from "../../components/States";
+import { Empty, ErrorView, Loading, SkeletonRows } from "../../components/States";
 import { Button, Note } from "../../components/ui";
 import { useAccount, useAdminUsers } from "./hooks";
 import { NewUserForm } from "./NewUserForm";
@@ -35,7 +35,12 @@ export function AdminUsersScreen() {
           <h1 className="font-display text-[1.7rem] font-extrabold">Usuários</h1>
           <p className="mt-1 text-muted">Quem usa o ensaio. Cada pessoa entra com o próprio e-mail.</p>
         </div>
-        <Button variant="primary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
+        {/* One solid primary per screen: while the form is open, "Fechar cadastro" is the quiet one. */}
+        <Button
+          variant={adding ? "outline" : "primary"}
+          aria-expanded={adding}
+          onClick={() => setAdding((open) => !open)}
+        >
           {adding ? "Fechar cadastro" : "Novo usuário"}
         </Button>
       </div>
@@ -50,9 +55,14 @@ export function AdminUsersScreen() {
           }}
         />
       )}
-      {users.isPending && <Loading text="Carregando os usuários…" />}
+      {users.isPending && <SkeletonRows label="Carregando os usuários…" />}
       {users.isError && <ErrorView error={users.error} onRetry={() => void users.refetch()} />}
-      {users.data && <UsersTable users={users.data} me={me} onStatus={setStatus} />}
+      {users.data && users.data.length === 0 && (
+        <Empty title="Ainda não há ninguém cadastrado.">
+          Cadastre a primeira pessoa com o botão Novo usuário.
+        </Empty>
+      )}
+      {users.data && users.data.length > 0 && <UsersTable users={users.data} me={me} onStatus={setStatus} />}
     </div>
   );
 }
