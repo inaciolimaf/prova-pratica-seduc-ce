@@ -1,3 +1,4 @@
+import { Sheet } from "../../components/board";
 import { NUM, TD, TH, Table } from "../../components/ui";
 
 const PEDAGOGICAL = [
@@ -42,7 +43,7 @@ function Group({ title, rows }: { title: string; rows: readonly (readonly string
   return (
     <>
       <tr>
-        <td colSpan={4} className="px-3 py-2 text-[0.74rem] font-bold tracking-[0.09em] text-muted uppercase">
+        <td colSpan={4} className="guide-barema-group">
           {title}
         </td>
       </tr>
@@ -60,34 +61,44 @@ function Group({ title, rows }: { title: string; rows: readonly (readonly string
   );
 }
 
-/** The grading criteria of 2018 next to the estimate for 2026 (legacy "Como a mesma banca avaliou em 2018"). */
+/**
+ * The grading criteria of 2018 next to the estimate for 2026: the examiners' rubric, on a sheet. The table is fixed
+ * to the sheet's width (the copy wraps, the figures keep their columns); the wrapper still scrolls, never clips.
+ */
 export function BaremaSection() {
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="mt-9 text-[1.4rem] font-extrabold">Como a mesma banca avaliou em 2018</h2>
+    <Sheet title="Como a mesma banca avaliou em 2018" titleId="barema-2018" magnet="red">
       <p>
         Banca de três: <strong>um pedagogo</strong> (Avaliação Pedagógica, 30%) e{" "}
         <strong>dois professores da disciplina</strong> (Avaliação Específica, 70%). Nota = pedagógica + média
         das duas específicas. Em 2018 valia 25 pontos; em 2026 vale 40, e a proporção deve se manter.
       </p>
-      <Table label="Aspectos avaliados em 2018 e estimativa para 2026">
-        <thead>
-          <tr>
-            <th className={TH}>Aspecto</th>
-            <th className={TH}>O que o examinador marca</th>
-            <th className={`${TH} text-right`}>2018</th>
-            <th className={`${TH} text-right`}>2026*</th>
-          </tr>
-        </thead>
-        <tbody>
-          <Group title="Pedagógica · pedagogo" rows={PEDAGOGICAL} />
-          <Group title="Específica · dois professores da área" rows={SPECIFIC} />
-        </tbody>
-      </Table>
-      <p className="text-[0.86rem] text-muted">
+      <div className="guide-barema">
+        <Table label="Aspectos avaliados em 2018 e estimativa para 2026">
+          <colgroup>
+            <col className="guide-barema-letter" />
+            <col />
+            <col className="guide-barema-figure" />
+            <col className="guide-barema-figure" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th className={TH}>Aspecto</th>
+              <th className={TH}>O que o examinador marca</th>
+              <th className={`${TH} text-right`}>2018</th>
+              <th className={`${TH} text-right`}>2026*</th>
+            </tr>
+          </thead>
+          <tbody>
+            <Group title="Pedagógica, pedagogo" rows={PEDAGOGICAL} />
+            <Group title="Específica, dois professores da área" rows={SPECIFIC} />
+          </tbody>
+        </Table>
+      </div>
+      <p className="sheet-note">
         * Estimativa de 2026: mesmos critérios de 2018 escalados de 25 para 40 pontos. Os pesos por aspecto de
         2018 são a divisão igual dos 7,5 e 17,5 pontos entre os 5 aspectos de cada planilha.
       </p>
-    </section>
+    </Sheet>
   );
 }

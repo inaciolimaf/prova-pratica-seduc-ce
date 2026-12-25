@@ -1,65 +1,55 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Empty } from "../../components/States";
-import { Card, buttonClass } from "../../components/ui";
+import { Board, BoardBody, BoardHeader, Dominant, Ledge, Line } from "../../components/board";
+import { RollingNumber } from "../../components/motion";
+import { buttonClass } from "../../components/ui";
 import { formatDateTime, formatNumber } from "../../lib/formatting";
-import { scoreTone, TARGET_SCORE } from "../../lib/scoring";
+import { TARGET_SCORE } from "../../lib/scoring";
 import { loadState, type HistoryEntry } from "../../lib/store";
+import { HistoryRows } from "./HistoryRows";
 
-const TONE_CLASS = {
-  good: "text-green",
-  mid: "text-amber",
-  low: "text-red",
-} as const;
-
-/** "Histórico": the rehearsals evaluated in this browser, newest first. */
-export function HistoryScreen() {
-  const [entries] = useState<HistoryEntry[]>(() => loadState().history);
-  return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-[clamp(1.7rem,4.5vw,2.4rem)] font-extrabold tracking-tight">Seus ensaios</h1>
-      <p className="max-w-[65ch] text-[1.08rem] text-muted">
-        Fica salvo só neste navegador. A meta é passar da mediana de 2018, {formatNumber(TARGET_SCORE, 1)} de
-        25.
-      </p>
-      {entries.length === 0 ? (
-        <Empty title="Nenhum ensaio avaliado ainda.">
-          <p>Faça o primeiro ensaio no Simulado: você dá a aula e recebe a nota.</p>
-          <Link to="/simulado" className={buttonClass("primary", "mt-3")}>
-            Ir para o Simulado
-          </Link>
-        </Empty>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {entries.map((entry, index) => (
-            <li key={`${entry.when}-${index}`}>
-              <HistoryItem entry={entry} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+/** The best rehearsal of the list (the list is newest first, the best is any entry). */
+function bestOf(entries: HistoryEntry[]): HistoryEntry | undefined {
+  return entries.reduce<HistoryEntry | undefined>(
+    (best, entry) => (best === undefined || entry.score > best.score ? entry : best),
+    undefined,
   );
 }
 
-function HistoryItem({ entry }: { entry: HistoryEntry }) {
+/** "Histórico": the examiners' past score sheets, the rehearsals evaluated in this browser, newest first (spec 04 §7). */
+export function HistoryScreen() {
+  const [entries] = useState<HistoryEntry[]>(() => loadState().history);
+  const best = bestOf(entries);
   return (
-    <Card className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3.5">
-      <div className="min-w-0">
-        <time dateTime={entry.when} className="text-[0.86rem] text-muted">
-          {formatDateTime(entry.when)}
-        </time>
-        <p className="font-semibold break-words">
-          {entry.subject} · {entry.theme}
+    <Board>
+      <BoardHeader dateline="Prova prática SEDUC-CE 2026, seus ensaios" title="Seus ensaios" />
+      <BoardBody>
+        {best ? (
+          <Dominant
+            figure={<RollingNumber value={formatNumber(best.score, 2)} />}
+            meaning={`Melhor nota de ${entries.length} ${entries.length === 1 ? "ensaio" : "ensaios"}: ${best.theme}, ${best.subject}, em ${formatDateTime(best.when)}.`}
+          />
+        ) : (
+          <div className="history-empty">
+            <p className="font-display text-heading font-semibold">Nenhum ensaio avaliado ainda.</p>
+            <p className="text-muted">Faça o primeiro ensaio no Simulado: você dá a aula e recebe a nota.</p>
+            <Link to="/simulado" className={buttonClass("primary", "w-fit")}>
+              Ir para o Simulado
+            </Link>
+          </div>
+        )}
+        <p className="max-w-[65ch] text-body text-muted">
+          Fica salvo só neste navegador. A meta é passar da mediana de 2018, {formatNumber(TARGET_SCORE, 1)}{" "}
+          de 25.
         </p>
-        <p className="text-[0.86rem] text-muted">
-          Pedagógica {formatNumber(entry.pedagogical, 2)} · Específica {formatNumber(entry.specific, 2)}
-          {entry.focus && ` · Foco: ${entry.focus}`}
-        </p>
-      </div>
-      <b className={`font-mono text-[1.25rem] ${TONE_CLASS[scoreTone(entry.score)]}`}>
-        {formatNumber(entry.score, 2)}
-      </b>
-    </Card>
+        {entries.length > 0 && (
+          <>
+            <Line />
+            <HistoryRows entries={entries} />
+          </>
+        )}
+      </BoardBody>
+      <Ledge>Para um ensaio novo, vá ao Simulado. Os temas da prova estão na aba Temas.</Ledge>
+    </Board>
   );
 }

@@ -1,1 +1,74 @@
-/* The history area (spec 04 §7). Its composition classes go here, in @layer components. */
+/* The history area, "Histórico" (spec 04 §7). Its composition classes go here, in @layer components. */
+@layer components {
+  /* No rehearsal yet: why, and the one action that starts one. */
+  .history-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  /* One saved rehearsal: its facts on the left, the score (and an elimination) at the right. */
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .history-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+  }
+
+  .history-list > li:first-child {
+    border-top: 1px solid var(--line);
+  }
+
+  .history-row-date {
+    display: block;
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  .history-row-theme {
+    display: block;
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+
+  .history-row-facts {
+    margin-top: 2px;
+    font-size: var(--text-small);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .history-row-end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .history-row-score {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* An elimination: the examiners' word in red ink, with the alert icon beside it. */
+  .history-row-out {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--text-small);
+    color: var(--red);
+  }
+}

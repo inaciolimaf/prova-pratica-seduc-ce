@@ -1,1 +1,120 @@
-/* The guide area (spec 04 §7). Its composition classes go here, in @layer components. */
+/* The guide area, "Como funciona" (spec 04 §7). Its composition classes go here, in @layer components. */
+@layer components {
+  .guide-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .guide-sources {
+    font-size: var(--text-small);
+  }
+
+  /* Facts: the figure in the display face with tabular digits, its meaning beside it, a hairline between rows. */
+  .guide-facts {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+  }
+
+  .guide-facts-row {
+    display: grid;
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 0;
+  }
+
+  .guide-facts-figure {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--marker);
+  }
+
+  .guide-facts-label {
+    color: var(--muted);
+  }
+
+  /* The barema: the table keeps its columns inside the sheet; the copy wraps, the wrapper scrolls, nothing clips. */
+  .guide-barema table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .guide-barema-letter {
+    width: 3.5rem;
+  }
+
+  .guide-barema-figure {
+    width: 4.75rem;
+  }
+
+  .guide-barema-group {
+    padding: 10px 12px 6px;
+    font-size: var(--text-small);
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .sheet-note {
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  /* Statistics: the subject column stays in view while the figures scroll. */
+  .guide-stats-head,
+  .guide-stats-cell {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 6px;
+    text-align: left;
+    vertical-align: top;
+    font-size: var(--text-small);
+  }
+
+  .guide-stats-head {
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .guide-stats-name {
+    position: sticky;
+    left: 0;
+    z-index: var(--z-raised);
+    background: var(--board);
+    overflow-wrap: anywhere;
+  }
+
+  .guide-stats-figure {
+    text-align: right;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .guide-stats-bar {
+    display: block;
+    width: 4rem;
+    height: 6px;
+    margin: 6px 0 0 auto;
+    border-radius: 3px;
+    background: var(--line);
+  }
+
+  .guide-stats-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--marker);
+  }
+
+  /* The example board: one line per written value, the marker hand. */
+  .guide-example-line {
+    margin-bottom: 6px;
+  }
+}
