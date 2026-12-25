@@ -1,7 +1,8 @@
 # Frontend
 
 The web app is the whole product the candidate sees: six tabs (the starting path, how it works, themes, the
-rehearsal, the drills, the history), in pt-BR, with the look of the legacy page. Spec of the training
+rehearsal, the drills, the history), in pt-BR, each drawn as one whiteboard of the exam room (visual identity:
+`specs/04-visual-identity-the-whiteboard.md`, see "Visual identity" below). Spec of the training
 features: `specs/02-from-zero.md`. It is a Vite + React 19 + TypeScript strict single page
 app with Tailwind v4, TanStack Router (one lazy chunk per screen) and TanStack Query (only for the
 catalog). It has a login (accounts, `specs/03-accounts.md`) and no database: the candidate's drafts and history live in
@@ -14,8 +15,8 @@ this browser's `localStorage`, one copy per signed-in person. Spec: `specs/01-ar
 | `web/src/main.tsx` | Mounts the app: a `QueryClient` (30 s stale time, one retry), the router, the fonts and `styles.css` |
 | `web/src/router.tsx` | The route paths (`ROUTE_PATHS`), `createAppRouter` (also used by the tests) |
 | `web/src/routes/*.tsx` | One file per screen, exporting `Screen`; `root.tsx` is the layout (`Shell`) |
-| `web/src/modules/shell/` | Header, tabs, route error and not-found screens |
-| `web/src/modules/accounts/` | The accounts: sign-in, forced password change, "Minha conta", the admin's "Usuários", the route guard (`guard.ts`), the header's user menu |
+| `web/src/modules/shell/` | The room around the board: the desktop rail and the phone bar with its drawer (`Navigation.tsx`, `Drawer.tsx`), route error and not-found screens |
+| `web/src/modules/accounts/` | The accounts: sign-in, forced password change, "Minha conta", the admin's "Usuários", the route guard (`guard.ts`), the user menu at the foot of the rail |
 | `web/src/modules/guide/` | "Como funciona": the rules of the exam, the roteiro, the plan, the barema, the 2018 statistics |
 | `web/src/modules/themes/` | "Temas": subject picker, the 2018 themes and the 2026 syllabus, "Ensaiar" |
 | `web/src/modules/rehearsal/` | "Simulado": the five-step rehearsal and its hook |
@@ -24,9 +25,11 @@ this browser's `localStorage`, one copy per signed-in person. Spec: `specs/01-ar
 | `web/src/modules/topics/` | The topic page (`/temas/$subject/$kind/$index`): the study guide and the model lesson, generated on demand |
 | `web/src/modules/drills/` | "Treinos": one part of the lesson at a time, with the clock, dictation and the panel's feedback |
 | `web/src/api/` | The HTTP client, the typed calls and the generated types (`types.ts`); `training.ts` holds the training calls (study, model lesson, plan coach, references, drills); the types come from `models.ts`; `accounts.ts` holds the session and admin calls, typed by `accounts-types.ts` (local names for the generated schemas) |
-| `web/src/components/` | Shared pieces: `States.tsx` (loading, empty, error, `QueryView`), `ui/` (Button, Card, Table, fields, `Callout` and `Note`, `ConfirmDialog`) |
+| `web/src/components/` | Shared pieces: `board/` (the screen skeleton: `Board` and its primitives), `icons/` (the product's own icon set), `motion/` (the marker-and-eraser motion primitives), `States.tsx` (loading, empty, error, `QueryView`), `ui/` (Button, Table, fields, `Callout` and `Note`, `ConfirmDialog`, and `Card` for floating surfaces only) |
 | `web/src/lib/` | Browser adapters and pure helpers: storage, store, handoff, topic keys, speech, voice, sound, download, scoring, formatting, fonts, screen; the accounts' pure rules and adapters: `web/src/lib/session.ts` (the safe `voltar`, the wait of a 429, which 401 sends to sign-in), `web/src/lib/password.ts` (the rule and the readable generator), `web/src/lib/clipboard.ts` (copy, with a fallback to select the text) |
-| `web/src/styles.css` | Design tokens (light and dark), fonts, the `dark` variant |
+| `web/src/styles.css` | Design tokens (colours light and dark, type sizes, layers, motion), the base, the `dark` variant; imports `web/src/styles/` |
+| `web/src/styles/` | One stylesheet per area: `board.css` (the skeleton), `motion.css` (every keyframe), `shell.css`, and one per module |
+| `web/src/lib/motion.ts` | The motion tokens in milliseconds (`DURATION`) and `reducedMotion()` |
 | `web/tests/` | Vitest + Testing Library suites (see "Tests") |
 | `web/e2e/` | Playwright: flows, the routes smoke test, the 390 px check (see "Tests") |
 | `web/eslint.config.js`, `web/.prettierrc.json`, `web/tsconfig.json`, `web/vite.config.ts` | The lint, format, type and build settings |
@@ -47,15 +50,17 @@ this browser's `localStorage`, one copy per signed-in person. Spec: `specs/01-ar
 | `/conta` | `web/src/routes/account.tsx` | `modules/accounts` (`AccountScreen`) | Minha conta (no tab; in the user menu) |
 | `/admin/usuarios` | `web/src/routes/admin-users.tsx` | `modules/accounts` (`AdminUsersScreen`) | Usuários (no tab; in the user menu, admins only) |
 
-The header tabs are `TABS` in `shell/Shell.tsx` (six, in that order); below 640 px the row scrolls sideways, not the page. The router
+The navigation is `TABS` in `shell/Navigation.tsx` (six, in that order), grouped as Preparar, Praticar and Você. From
+1024 px it is a rail on the left with the person's `UserMenu` at its foot; below it a 52 px bar holds the wordmark and
+a menu button that opens the same groups in a native `<dialog>` drawer (`shell/Drawer.tsx`). The router
 (`web/src/router.tsx`) lists the concrete URLs in `ROUTE_PATHS` for the browser tests; the topic screen has a sample
 URL (`/temas/Língua%20Portuguesa/t2018/0`) and no tab.
 
 `web/src/routes/root.tsx` is the root route: it renders `Shell` and `NotFound` for unknown paths
 (`notFoundMode: "root"`). The router's `defaultErrorComponent` is `RouteError` (the product's error
 screen with "try again"), and `defaultPendingComponent` is `Loading`. `defaultPreload: "intent"` loads a
-screen's chunk when the link is hovered or focused. The tab titles come from `TABS` in `shell/Shell.tsx`;
-the header marks the active tab and moves the focus to the screen on each route change.
+screen's chunk when the link is hovered or focused. The screen titles come from `TABS`; the navigation marks the
+current screen in marker blue (`aria-current`) and `Shell` moves the focus to the screen on each route change.
 
 ## Modules
 
@@ -185,14 +190,15 @@ store's owner and adopts the old copy (see "localStorage schema").
   the buttons are disabled and the row says why (`selfLockReason`). "Novo usuário" (`NewUserForm`) takes name, e-mail,
   the initial password and the type. "Gerar senha" (`generatePassword`, readable: no 0, o, 1, l, i) fills a password to copy
   (`copyText`) and send; the person changes it at the first sign-in.
-- `UserMenu` (in the header): the name, with "Minha conta", "Usuários" (admins only) and "Sair" (the server ends the
+- `UserMenu` (at the foot of the rail and of the phone drawer, opening upwards): the name, with "Minha conta", "Usuários" (admins only) and "Sair" (the server ends the
   session, the cache is cleared, then `/entrar`). Escape closes it and gives the focus back to the name.
 - Rules of the forms as pure functions: `rules.ts` (`checkNewUser`, `isOwnRow`, `selfLockReason`) and
   `PasswordChangeForm.tsx` (`checkPasswordChange`).
 
 ### `shell`
-`Shell` (header, tabs, `<Outlet/>`), `Errors.tsx` (`RouteError`, `NotFound`). On `/entrar` and `/trocar-senha` the header
-shows the brand only (no tabs); with a person signed in it shows the `UserMenu`. The document titles of the account screens
+`Shell` (the rail, the phone bar, `<Outlet/>`), `Navigation.tsx` (`TABS`, `NavGroups`, `Wordmark`), `Drawer.tsx`
+(`NavDrawer`), `Errors.tsx` (`RouteError`, `NotFound`). On `/entrar` and `/trocar-senha` there is no navigation and the
+column narrows to 520 px; with a person signed in the rail shows the `UserMenu`. The document titles of the account screens
 are in `ACCOUNT_TITLES`. The document title comes from `titleFor`:
 the tab's title, or for a topic page "Subject · Tema 1 (2018) · app name". A route change waits until the router is
 idle (the screen is lazy), then moves the focus to the screen's `h1` (the main region when there is none).
@@ -297,21 +303,32 @@ The browser calls the API with relative paths (`/api/...`, `/health`). In develo
 
 ## Visual identity
 
-The look is the legacy one: dark by default, with a light variant. `styles.css` defines the tokens
-(`--bg`, `--board`, `--ink`, `--muted`, `--line`, `--marker`, `--red`, `--green`, `--amber`, `--focus`...) for both themes, selected by
-`prefers-color-scheme` or by `data-theme="dark"` on `:root`, and the Tailwind `dark` variant
-(`@custom-variant dark`). Typefaces, all from `@fontsource`:
+`specs/04-visual-identity-the-whiteboard.md` is the identity: **the whiteboard of the exam room**. Each screen is one
+`Board` (`web/src/components/board/`): `BoardHeader` (a dateline in marker, the screen's only `h1`, a row of `Written`
+facts), `BoardBody`, `Areas` (the board in two or three areas split by dashed marker lines), `Sheet` (a paper document
+held by a magnet: the barema, the plan, a generated guide), `Line`, `BoardSection`, `BoardRow`, `Dominant` (the one
+element the screen is about, underlined by a marker stroke), `DrawBall`, `WallClock`, and the `Ledge` (the marker tray
+at the foot, where instructions and secondary actions are written as a sentence). `Card` is only a floating surface.
 
-- Bricolage Grotesque (variable) for headings (`--font-display`);
-- Atkinson Hyperlegible (400, 700, italic) for text (`--font-body`);
-- Kalam (400, 700) for the drawn board (`--font-hand`);
-- JetBrains Mono (variable) for numbers (`--font-mono`).
+Meanings: blue marker (`--marker`) is what the candidate wrote or did; red (`--red`) is the examiners' correction;
+green (`--go`) is the one solid main action of a screen (`Button variant="primary"`); amber (`--time`) is the clock;
+links are underlined ink. Two layers of text: set type for what the app prints, Kalam (`--font-hand`) for what the
+candidate and the examiners write.
 
-Components use the tokens, never fixed colours. The tokens are the Tailwind classes of the
-`@theme inline` block: `bg-board`, `text-ink`, `text-muted`, `border-line`, `bg-marker`, `text-red`, `bg-green-soft`...
-Each token is declared once in `styles.css` as `light-dark(light, dark)`; `color-scheme` (the system, or `data-theme`)
-picks the value. `web/tests/styles/contrast.test.ts` checks the text pairs (4.5:1) and the control edges and focus (3:1)
-in both themes.
+Typefaces, all from `@fontsource`: Bricolage Grotesque (titles, figures, the clock), Atkinson Hyperlegible (interface and
+reading), Kalam (the handwritten layer). Sizes are the tokens `text-small`, `text-body`, `text-heading`, `text-title` and
+`text-figure`.
+
+Motion is marker and eraser (`web/src/components/motion/`): `MarkerStroke` (a tick, circle or underline drawn by a
+marker), `Wipe` (the eraser before new writing), `Snap` (a magnet sheet settling), `RollingNumber`. Every keyframe is in
+`web/src/styles/motion.css` or an area sheet and moves only `transform`, `opacity` or stroke dashes; durations are the
+`--motion-*` tokens, mirrored by `web/src/lib/motion.ts`; `prefers-reduced-motion` makes each an instant swap. Layers come
+from `--z-raised`, `--z-sticky`, `--z-drawer`, `--z-modal`, `--z-toast`. Icons are drawn in `web/src/components/icons/`
+(24 px grid, 1.75 px round stroke).
+
+Each colour token is declared once in `styles.css` as `light-dark(light, dark)`; `color-scheme` (the system, or
+`data-theme`) picks the value: a white board in daylight, a green slate in chalk after hours.
+`web/tests/styles/contrast.test.ts` checks the text pairs (4.5:1) and the control edges and focus (3:1) in both themes.
 
 ## Tests
 
@@ -324,7 +341,7 @@ in both themes.
   coverage floors of 60% (lines, statements, functions, branches) over `src/`, excluding `web/src/api/types.ts`,
   `main.tsx` and `.d.ts` files.
 - **E2E (Playwright):** `web/e2e/`. `routes.spec.ts` checks that every route of the router answers, in both themes, and runs axe on it (serious and critical failures fail); `mobile.spec.ts`
-  checks that no screen scrolls sideways at 390 × 844, that the header with the user menu fits, and that the 2018 results table scrolls inside its own box; `flows/login.spec.ts` drives
+  checks that no screen scrolls sideways at 390 × 844, that the phone bar is at most 56 px and its menu opens, and that the 2018 results table scrolls inside its own box; `flows/login.spec.ts` drives
   sign-in (a page asked without a session returns to it, a wrong password, sign-out, the forced change); `flows/plan.spec.ts` drives the plan flow; `flows/topic.spec.ts` opens a topic, generates its study guide, and checks that the marked tab's text is not its background, in light and dark (the API is
   mocked with `page.route`; the `not-generated` answer comes from `api-mock.ts`). The API is mocked
   per test with `page.route` (`e2e/api-mock.ts`), so the browser tests need no backend and no model. The
@@ -405,7 +422,8 @@ settings or by the tests named. A rule without a guarantee is not written here.
   - a fixed hex colour in a `.ts`/`.tsx` file is an error (use a token from `styles.css`, for example
     `text-ink`, `bg-board`, `bg-marker`, `text-red`);
   - `toLocaleString` outside `src/lib/formatting.ts` is an error (use `formatNumber` and the others);
-  - the `shadow-card` class outside `src/components/ui/Card.tsx` is an error (use `<Card>`);
+  - the `shadow-card` class outside `src/components/ui/Card.tsx` is an error;
+  - importing `Card` or `CARD_CLASS` in `routes/` or `modules/` is an error: a screen is one `Board` (spec 04 §2);
   - a `keydown` listener is an error: a shortcut is a real `<Button>` or link.
 - **A function has at most 100 lines (blank lines and comments not counted), a file at most 300**
   (`max-lines-per-function`, `max-lines`).
@@ -443,6 +461,17 @@ settings or by the tests named. A rule without a guarantee is not written here.
 - **A failed evaluation shows the API's message in the error box, with "Tentar de novo".** The result step does not
   show it as a bare line. `web/tests/modules/rehearsal-review.test.tsx`, "avaliar com falha do servidor mostra o erro em
   destaque e 'Tentar de novo', que avalia de novo".
+- **Each screen is one board, built from the identity's pieces.** `web/tests/skeleton.test.ts` (the frontend-standard
+  template): the identity spec has all its sections, `components/board/` holds `Board.tsx` and at least five primitives,
+  no screen imports `Card`, the icons and motion primitives exist with three or more `--motion-*` tokens, and every
+  module has a stylesheet with rules. Each whole-screen test calls `expectOneBoard()` (`web/tests/helpers/screen.tsx`).
+- **The craft floor.** `web/tests/craft-floor.test.ts`: no `transition-all` or layout transition, no `100vw`, `html` and
+  `body` clip, no side bar on a rounded box, no tracked capitals, no middle dot (the document title is the one listed
+  exception), fields at 16 px, every z-index from the layer scale, no `window.confirm`/`alert`, native selects, and the
+  browser surfaces themed. `web/tests/keyframes.test.ts`: only compositor properties animate, reduced motion is
+  honoured. `web/tests/focus-outline.test.ts`: focus outlines are solid, 2 px, in `--focus`, and never removed.
+- **The phone bar is at most 56 px and its menu opens the sections and the account.** `web/e2e/mobile.spec.ts`, "a barra
+  do celular tem até 56 px e o menu abre as seções e a conta".
 - **The 2018 results table scrolls inside its own box at 390 px, never the page.** The wrapper of
   `table[aria-label="Resultado de 2018 por disciplina"]` on `/` has no horizontal overflow.
   `web/e2e/mobile.spec.ts`, "a tabela de resultados de 2018 cabe no seu bloco em 390 px".

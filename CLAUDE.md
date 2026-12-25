@@ -68,7 +68,7 @@ migrations/       Alembic: env.py, versions/ (0001_accounts); alembic.ini at the
 docker/           api.Dockerfile, web.Dockerfile (Caddy), Caddyfile, entrypoint-api.sh (migrates on start)
 docs/system/      how the system works today, one file per domain
 docs/             glossary.md, deploy-coolify.md
-specs/            01-architecture.md, 02-from-zero.md, 03-accounts.md
+specs/            01-architecture.md, 02-from-zero.md, 03-accounts.md, 04-visual-identity-the-whiteboard.md
 tests/            unit/, integration/ (routes, accounts, the database fixtures), golden/ (prompt wording), factories.py, conftest.py
 tools/            function_size.py, docs_coverage.py, openapi.py
 web/              Vite + React + TS: src/routes (the four screens), src/modules (guide, themes,
@@ -156,8 +156,17 @@ standard: `~/.claude/skills/project-standard/references/lint-and-types.md`.
 
 **Frontend** (`web/eslint.config.js` enforces most of it; see `docs/system/frontend.md`, "Rules and guarantees"):
 - Modules are imported through their `index.ts`; `components/`, `lib/` and `api/` import no module.
+- **Each screen is one whiteboard** (`specs/04-visual-identity-the-whiteboard.md`): the route renders one `Board` from
+  `web/src/components/board/` (header, written values, areas, magnet sheets, lines, the ledge), never `Card` (only
+  floating surfaces; eslint and `web/tests/skeleton.test.ts` enforce it); one dominant element per screen; one solid green
+  action per screen; blue marker = what the candidate wrote, red = the examiners' correction. An area's CSS goes in
+  `web/src/styles/<area>.css`; motion only through `web/src/components/motion/` and `--motion-*` tokens; icons only from
+  `web/src/components/icons/`. The whole-screen test calls `expectOneBoard()`.
+- The craft floor is tested (`web/tests/craft-floor.test.ts`, `keyframes.test.ts`, `focus-outline.test.ts`, copied from
+  frontend-standard's `templates/tests/`): no tracked capitals, no middle dot between facts, no `transition-all`, z-index
+  only from the `--z-*` scale, fields at 16 px, no `window.confirm`.
 - Colours come from the tokens in `web/src/styles.css`, never fixed; numbers and dates through
-  `web/src/lib/formatting.ts`; the card through `<Card>`; keyboard shortcuts through `useShortcuts`.
+  `web/src/lib/formatting.ts`; keyboard shortcuts through `useShortcuts`.
 - Browser APIs (speech, speech synthesis, audio, storage, download) are used today only in the adapters of
   `web/src/lib/`, so the tests can replace them. No lint rule enforces it yet: keep it that way by hand.
 - `web/src/api/types.ts` is generated: change the backend, then `make web-types`. Never edit it by hand.
