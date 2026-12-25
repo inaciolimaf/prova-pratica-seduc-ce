@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../../src/components/ui";
 import { freshState, loadState, parseState, saveState } from "../../src/lib/store";
@@ -8,6 +8,14 @@ import { startRun } from "../../src/modules/rehearsal/transcript";
 import { fail, fakeApi } from "../helpers/api";
 import { EVALUATION, SUBJECTS } from "../helpers/data";
 import { renderScreen } from "../helpers/screen";
+
+/** Opens a closed step from its row button, as the candidate does ("Abrir", or "Ver" once it is done). */
+async function openStep(user: UserEvent, title: string) {
+  if (screen.queryByRole("button", { name: `Fechar: ${title}` })) return;
+  await user.click(
+    screen.getByRole("button", { name: (name) => name === `Abrir: ${title}` || name === `Ver: ${title}` }),
+  );
+}
 
 const { dictation, handlersRef } = vi.hoisted(() => {
   const dictation = { start: vi.fn(), stop: vi.fn(), isActive: vi.fn(() => false) };
@@ -38,15 +46,16 @@ describe("Simulado: disciplina guardada que não existe mais", () => {
     await waitFor(() => expect(loadState().subject).toBe(SUBJECTS[0]?.name));
     expect(loadState().themeLabel).toBe("");
     await user.click(screen.getByRole("button", { name: "Sortear tema de 2018" }));
-    expect(screen.getByText("Sorteado: Tema 1 (2018)")).toBeInTheDocument();
+    expect(screen.getByText("Tema 1 (2018)")).toBeInTheDocument();
   });
 
   it("editar o tema à mão apaga o rótulo do sorteio", async () => {
     const { user } = await renderScreen("/simulado");
     await user.click(screen.getByRole("button", { name: "Sortear tema de 2018" }));
-    expect(screen.getByText("Sorteado: Tema 1 (2018)")).toBeInTheDocument();
+    expect(screen.getByText("Tema 1 (2018)")).toBeInTheDocument();
+    await openStep(user, "Sorteio do tema");
     await user.type(screen.getByLabelText("Tema sorteado"), "!");
-    expect(screen.queryByText(/Sorteado:/)).not.toBeInTheDocument();
+    expect(screen.getByText("tema digitado")).toBeInTheDocument();
     expect(loadState().themeLabel).toBe("");
   });
 });
@@ -55,6 +64,7 @@ describe("Simulado: falhas e avisos", () => {
   it("copiar o pedido com falha do servidor mostra o erro e 'Tentar de novo'", async () => {
     const api = fakeApi({ "POST /api/panel/evaluation-prompt": fail(503, "Modelo fora do ar.") });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Resultado");
     vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     await user.click(screen.getByRole("button", { name: "Copiar texto para outra IA" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Modelo fora do ar.");
@@ -65,6 +75,7 @@ describe("Simulado: falhas e avisos", () => {
     const api = fakeApi({ "POST /api/panel/evaluation": fail(502, "A banca não conseguiu avaliar a aula.") });
     saveState({ ...freshState(), transcript: Array.from({ length: 130 }, () => "palavra").join(" ") });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Resultado");
     await user.click(screen.getByRole("button", { name: "Avaliar minha aula" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("A banca não conseguiu avaliar a aula.");
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
@@ -73,6 +84,7 @@ describe("Simulado: falhas e avisos", () => {
 
   it("a aba escondida para o microfone e avisa, com o texto da versão legada", async () => {
     const { user } = await renderScreen("/simulado");
+    await openStep(user, "A aula");
     await user.click(screen.getByRole("button", { name: "Entrar na sala e começar" }));
     dictation.stop.mockClear();
     const visibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
@@ -91,8 +103,9 @@ describe("Simulado: falhas e avisos", () => {
   });
 
   it("o relógio da aula não é anunciado a cada segundo", async () => {
-    await renderScreen("/simulado");
-    const clock = document.querySelector(".clock, .clock-hidden");
+    const { user } = await renderScreen("/simulado");
+    await openStep(user, "A aula");
+    const clock = document.querySelector(".wall-clock, .wall-clock-covered");
     expect(clock).not.toBeNull();
     expect(clock).not.toHaveAttribute("aria-live");
   });
@@ -103,6 +116,7 @@ describe("resultado guardado", () => {
     const api = fakeApi({ "POST /api/panel/evaluation": EVALUATION });
     saveState({ ...freshState(), transcript: Array.from({ length: 130 }, () => "palavra").join(" ") });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Resultado");
     await user.click(screen.getByRole("button", { name: "Avaliar minha aula" }));
     await screen.findByRole("region", { name: "Resultado da avaliação" });
     expect(loadState().lastEvaluation).toEqual(EVALUATION);

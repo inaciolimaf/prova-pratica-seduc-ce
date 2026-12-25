@@ -1,1 +1,298 @@
-/* The rehearsal area (spec 04 §7). Its composition classes go here, in @layer components. */
+/* The Simulado on the board (spec 04 §7): the drawn theme, the five steps one at a time, the sheets of the panel. */
+@layer components {
+  /* The dominant theme and the draw under it. */
+  .theme-dominant {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .step-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .step-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .step-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+  }
+
+  /* The steps: one row each; the open one shows its content under its row. */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    border-top: 1px solid var(--line);
+  }
+
+  .step:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .step-row {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 14px;
+    padding: 12px 0;
+  }
+
+  .step-mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .step-tick {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--marker);
+  }
+
+  .step-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .step-title {
+    font-size: var(--text-heading);
+    font-weight: 700;
+  }
+
+  .step-summary {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+
+  .step-body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 4px 0 24px;
+  }
+
+  @media (min-width: 640px) {
+    .step-body {
+      padding-left: calc(2.25rem + 14px);
+    }
+  }
+
+  /* The plan's mode: a word marked in marker, not a solid fill. */
+  .step-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+  }
+
+  .rehearsal-mode {
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 6px;
+    cursor: pointer;
+  }
+
+  .rehearsal-mode[aria-pressed="true"] {
+    color: var(--marker);
+    text-decoration-color: var(--marker);
+    text-decoration-thickness: 3px;
+  }
+
+  .rehearsal-mode:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* The panel's review: examiners' words, in the body face for legibility. */
+  .review-text {
+    font-size: var(--text-body);
+    line-height: 1.6;
+    white-space: pre-wrap;
+    color: var(--red);
+  }
+
+  /* The clock of the lesson in the small (questioning) form. */
+  .clock-small {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mic-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-small);
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .mic-badge[data-listening] {
+    color: var(--marker);
+  }
+
+  .manual-copy {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: var(--paper);
+    font: inherit;
+  }
+
+  /* The questions: one per part, separated by a dashed rule. */
+  .question {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1.5px dashed var(--line);
+    padding-top: 14px;
+  }
+
+  .question-who {
+    font-size: var(--text-small);
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  /* Messages that need action: red ink with its icon and its words. */
+  .error-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .error-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--red);
+    font-weight: 700;
+  }
+
+  .suggestion {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-top: 1.5px dashed var(--line);
+    padding-top: 14px;
+  }
+
+  /* The result: the examiners' score sheet. */
+  .score-figures {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 18px 36px;
+  }
+
+  .score-figure {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--text-figure);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score-unit {
+    display: block;
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  .measures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px 18px;
+  }
+
+  .measure {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+
+  .measure-value {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .measure-label {
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  .next-focus {
+    font-weight: 700;
+  }
+
+  .barema-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 4px 12px;
+    border-bottom: 1px solid var(--line);
+    padding: 8px 0;
+  }
+
+  .barema-aspect {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--marker);
+  }
+
+  .barema-points {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .barema-row[data-failed] .barema-points {
+    color: var(--red);
+  }
+
+  .barema-comment {
+    grid-column: 1 / -1;
+    font-size: var(--text-small);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+}

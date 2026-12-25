@@ -1,4 +1,3 @@
-import { Note } from "../../components/ui";
 import type { Evaluation } from "../../api/models";
 import type { LessonMetrics } from "./metrics";
 import { formatClock, LESSON_LIMIT_SEC } from "./timer";
@@ -25,11 +24,11 @@ export function MeasuresGrid({
     [String(metrics.fillerTotal), `vícios: ${fillers || "nenhum"}`],
   ];
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2">
+    <div className="measures">
       {items.map(([value, label]) => (
-        <div key={label} className="rounded-lg border border-line bg-bg p-2.5">
-          <b className="block font-mono text-[1.25rem]">{value}</b>
-          <span className="text-[0.8rem] text-muted">{label}</span>
+        <div key={label} className="measure">
+          <b className="measure-value">{value}</b>
+          <span className="measure-label">{label}</span>
         </div>
       ))}
     </div>
@@ -46,13 +45,13 @@ export function FeedbackLists({ evaluation }: { evaluation: Evaluation }) {
   return (
     <div className="flex flex-col gap-4">
       {evaluation.nextRehearsal && (
-        <Note tone="green">
+        <p className="next-focus">
           <strong>Foco do próximo ensaio:</strong> {evaluation.nextRehearsal}
-        </Note>
+        </p>
       )}
       {evaluation.improvements.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-[1.05rem] font-semibold">O que corrigir</h3>
+          <h3 className="text-heading font-bold">O que corrigir</h3>
           <ul className="flex flex-col gap-1.5 pl-5">
             {evaluation.improvements.slice(0, 6).map((item, index) => (
               <li key={`${index}-${item.problem}`}>
@@ -65,7 +64,7 @@ export function FeedbackLists({ evaluation }: { evaluation: Evaluation }) {
       )}
       {evaluation.strengths.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-[1.05rem] font-semibold">Pontos fortes</h3>
+          <h3 className="text-heading font-bold">Pontos fortes</h3>
           <ul className="flex flex-col gap-1.5 pl-5">
             {evaluation.strengths.slice(0, 5).map((item, index) => (
               <li key={`${index}-${item}`}>{item}</li>
@@ -76,14 +75,14 @@ export function FeedbackLists({ evaluation }: { evaluation: Evaluation }) {
       {sections.map(([title, text]) =>
         text ? (
           <div key={title} className="flex flex-col gap-1">
-            <h3 className="text-[1.05rem] font-semibold">{title}</h3>
+            <h3 className="text-heading font-bold">{title}</h3>
             <p>{text}</p>
           </div>
         ) : null,
       )}
-      <p className="text-[0.86rem] text-muted">
-        Estrutura — introdução: {evaluation.structure.introduction} · desenvolvimento:{" "}
-        {evaluation.structure.development} · conclusão: {evaluation.structure.conclusion}
+      <p className="text-small text-muted">
+        Estrutura (introdução: {evaluation.structure.introduction}; desenvolvimento:{" "}
+        {evaluation.structure.development}; conclusão: {evaluation.structure.conclusion})
       </p>
     </div>
   );

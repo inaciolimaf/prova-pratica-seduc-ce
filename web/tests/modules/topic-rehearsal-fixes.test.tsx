@@ -1,8 +1,17 @@
 import { screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { fail, fakeApi, notGenerated } from "../helpers/api";
 import { STUDY } from "../helpers/data";
 import { renderScreen } from "../helpers/screen";
+
+/** Opens a closed step from its row button, as the candidate does ("Abrir", or "Ver" once it is done). */
+async function openStep(user: UserEvent, title: string) {
+  if (screen.queryByRole("button", { name: `Fechar: ${title}` })) return;
+  await user.click(
+    screen.getByRole("button", { name: (name) => name === `Abrir: ${title}` || name === `Ver: ${title}` }),
+  );
+}
 
 const TOPIC = "/temas/L%C3%ADngua%20Portuguesa/t2018/0";
 
@@ -95,21 +104,20 @@ describe("Uma ação sólida por tela", () => {
   });
 });
 
-describe("Simulado: os campos de texto livre", () => {
-  it("ficam numa só disclosure e o que foi digitado continua lá ao recolher", async () => {
+describe("Simulado: o plano numa folha, e os passos", () => {
+  it("os campos do plano ficam numa folha, e o que foi digitado continua lá ao fechar e abrir o passo", async () => {
     const { user } = await renderScreen("/simulado");
-    const objectives = screen.getByLabelText("Objetivos");
-    const disclosure = objectives.closest("details");
-    expect(disclosure).not.toBeNull();
-    await user.type(objectives, "Identificar o gênero");
-    await user.click(screen.getByText("Campos do plano (5 textos)"));
-    expect(disclosure).not.toHaveAttribute("open");
-    await user.click(screen.getByText("Campos do plano (5 textos)"));
+    await openStep(user, "Plano de aula");
+    await user.type(screen.getByLabelText("Objetivos"), "Identificar o gênero");
+    await user.click(screen.getByRole("button", { name: "Fechar: Plano de aula" }));
+    expect(screen.queryByLabelText("Objetivos")).toBeNull();
+    await openStep(user, "Plano de aula");
     expect(screen.getByLabelText("Objetivos")).toHaveValue("Identificar o gênero");
   });
 
   it("o modo escolhido aparece como marcado sem o preenchimento sólido", async () => {
     const { user } = await renderScreen("/simulado");
+    await openStep(user, "Plano de aula");
     const help = screen.getByRole("button", { name: "Montar com ajuda" });
     await user.click(help);
     expect(help).toHaveAttribute("aria-pressed", "true");

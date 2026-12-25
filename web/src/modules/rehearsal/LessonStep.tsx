@@ -1,33 +1,16 @@
 import { Button, Callout, CheckField, TextAreaField } from "../../components/ui";
-import { clockLabel } from "./timer";
-import { StepFrame } from "./StepFrame";
+import { MicIcon, MicOffIcon } from "../../components/icons";
+import { LessonClock } from "./LessonClock";
 import type { RehearsalSession } from "./useRehearsalSession";
 
-/** Step 3: the 20-minute lesson, the clock (hidden by default), the dictation and the transcript. */
-export function LessonStep({ session, isNext }: { session: RehearsalSession; isNext: boolean }) {
+/** Step 3: the 20-minute lesson: the wall clock (covered when she asked not to see it), the dictation and the transcript. */
+export function LessonStep({ session, isOpen }: { session: RehearsalSession; isOpen: boolean }) {
   const { state, update, lesson, dictation, notice } = session;
-  const clock = clockLabel({
-    running: lesson.running,
-    showTimer: state.showTimer,
-    elapsedSec: lesson.elapsedSec,
-    durationSec: state.durationSec,
-  });
-  const micText = dictation.listening ? "ouvindo" : "microfone parado";
   const live = dictation.error ?? (dictation.interim || notice || "");
 
   return (
-    <StepFrame
-      number={3}
-      title="A aula · 20 minutos"
-      aside={
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8rem] font-bold ${dictation.listening ? "bg-red-soft text-red" : "bg-line text-ink"}`}
-        >
-          {micText}
-        </span>
-      }
-    >
-      <div className="flex flex-wrap gap-4">
+    <div className="step-stack">
+      <div className="step-options">
         <CheckField
           label="Mostrar o cronômetro"
           hint="(na prova não pode relógio)"
@@ -40,10 +23,14 @@ export function LessonStep({ session, isNext }: { session: RehearsalSession; isN
           onChange={(event) => update({ beep15: event.target.checked })}
         />
       </div>
-      <p className={clock.hidden ? "clock-hidden" : "clock"}>{clock.text}</p>
-      <div className="flex flex-wrap gap-2.5">
+      <LessonClock session={session} />
+      <span className="mic-badge" data-listening={dictation.listening ? "" : undefined}>
+        {dictation.listening ? <MicIcon className="size-4" /> : <MicOffIcon className="size-4" />}
+        {dictation.listening ? "ouvindo" : "microfone parado"}
+      </span>
+      <div className="step-actions">
         <Button
-          variant={isNext ? "primary" : "outline"}
+          variant={isOpen && !lesson.running ? "primary" : "outline"}
           onClick={session.startLesson}
           disabled={lesson.running}
         >
@@ -57,7 +44,7 @@ export function LessonStep({ session, isNext }: { session: RehearsalSession; isN
       <p
         role={dictation.error ? "alert" : "status"}
         aria-live={dictation.error ? undefined : "polite"}
-        className={`min-h-6 text-[0.95rem] italic ${dictation.error ? "text-red" : "text-muted"}`}
+        className={`min-h-6 italic ${dictation.error ? "text-red" : "text-muted"}`}
       >
         {live}
       </p>
@@ -74,6 +61,6 @@ export function LessonStep({ session, isNext }: { session: RehearsalSession; isN
         value={state.transcript}
         onChange={(event) => update({ transcript: event.target.value })}
       />
-    </StepFrame>
+    </div>
   );
 }

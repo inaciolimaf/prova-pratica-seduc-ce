@@ -1,9 +1,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { freshState, loadState, saveState } from "../../src/lib/store";
 import { fakeApi, streamed } from "../helpers/api";
 import { EVALUATION, REFERENCES } from "../helpers/data";
 import { renderScreen } from "../helpers/screen";
+
+/** Opens a closed step from its row button, as the candidate does ("Abrir", or "Ver" once it is done). */
+async function openStep(user: UserEvent, title: string) {
+  if (screen.queryByRole("button", { name: `Fechar: ${title}` })) return;
+  await user.click(
+    screen.getByRole("button", { name: (name) => name === `Abrir: ${title}` || name === `Ver: ${title}` }),
+  );
+}
 
 beforeEach(() => {
   vi.spyOn(Math, "random").mockReturnValue(0);
@@ -34,6 +43,7 @@ describe("Simulado: trocar o tema não deixa o resultado do outro", () => {
   it("trocar a disciplina limpa o tema digitado, e não só o rótulo", async () => {
     withWork();
     const { user } = await renderScreen("/simulado");
+    await openStep(user, "Sorteio do tema");
     await user.selectOptions(screen.getByLabelText("Disciplina"), "Língua Inglesa");
     expect(loadState()).toMatchObject({
       subject: "Língua Inglesa",
@@ -47,6 +57,7 @@ describe("Simulado: trocar o tema não deixa o resultado do outro", () => {
   it("digitar sobre um tema sorteado zera o resultado", async () => {
     withWork();
     const { user } = await renderScreen("/simulado");
+    await openStep(user, "Sorteio do tema");
     await user.type(screen.getByLabelText("Tema sorteado"), "x");
     expect(loadState()).toMatchObject({ theme: "Gêneros textuaisx", transcript: "", lastEvaluation: null });
   });
@@ -54,6 +65,7 @@ describe("Simulado: trocar o tema não deixa o resultado do outro", () => {
   it("editar um tema digitado mantém o resultado", async () => {
     saveState({ ...freshState(), theme: "Tema digitado", transcript: "fala", lastEvaluation: EVALUATION });
     const { user } = await renderScreen("/simulado");
+    await openStep(user, "Sorteio do tema");
     await user.type(screen.getByLabelText("Tema sorteado"), "!");
     expect(loadState()).toMatchObject({
       theme: "Tema digitado!",
@@ -67,11 +79,13 @@ describe("Montar com ajuda: a pergunta sobrevive à troca de modo", () => {
   it("voltar ao modo de ajuda abre na mesma pergunta", async () => {
     saveState({ ...freshState(), themeLabel: "Tema 1 (2018)", theme: "Gêneros textuais" });
     const { user } = await renderScreen("/simulado");
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     await user.click(screen.getByRole("button", { name: "Próximo" }));
     await user.click(screen.getByRole("button", { name: "Próximo" }));
     expect(screen.getByText("Passo 3 de 6: Conteúdo")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Escrever livremente" }));
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     expect(screen.getByText("Passo 3 de 6: Conteúdo")).toBeInTheDocument();
   });
@@ -79,6 +93,7 @@ describe("Montar com ajuda: a pergunta sobrevive à troca de modo", () => {
   it("'Próximo' move o foco para a pergunta nova", async () => {
     saveState({ ...freshState(), themeLabel: "Tema 1 (2018)", theme: "Gêneros textuais" });
     const { user } = await renderScreen("/simulado");
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     await user.click(screen.getByRole("button", { name: "Próximo" }));
     expect(screen.getByRole("heading", { name: "Objetivos" })).toHaveFocus();
@@ -88,6 +103,7 @@ describe("Montar com ajuda: a pergunta sobrevive à troca de modo", () => {
     saveState({ ...freshState(), themeLabel: "Tema 1 (2018)", theme: "Gêneros textuais" });
     const api = fakeApi({ "GET /api/subjects/*/references": REFERENCES });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     for (let step = 0; step < 5; step += 1) await user.click(screen.getByRole("button", { name: "Próximo" }));
     const add = await screen.findByRole("button", { name: `Adicionar: ${REFERENCES[0]?.citation}` });
@@ -115,7 +131,7 @@ describe("Revisão da banca: o fim do parecer é anunciado", () => {
 describe("Simulado: textos de leigo", () => {
   it("explica arguição e barema na primeira tela", async () => {
     await renderScreen("/simulado");
-    const intro = document.querySelector("main p");
+    const intro = document.querySelector(".ledge-text");
     expect(intro).toHaveTextContent("a arguição (as perguntas que a banca faz depois da aula)");
     expect(intro).toHaveTextContent("o barema (a tabela de critérios da CEV/UECE");
   });
@@ -124,6 +140,7 @@ describe("Simulado: textos de leigo", () => {
     saveState({ ...freshState(), themeLabel: "Tema 1 (2018)", theme: "Gêneros textuais" });
     const api = fakeApi({ "GET /api/subjects/*/references": REFERENCES });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     const example = () => screen.getByText(/^Exemplo:/).textContent ?? "";
     expect(example()).not.toMatch(/Biolog|Mendel|ervilh|Punnett/);

@@ -1,44 +1,34 @@
-import { ThemeStep } from "./ThemeStep";
-import { PlanStep } from "./PlanStep";
-import { LessonStep } from "./LessonStep";
-import { QuestionsStep } from "./QuestionsStep";
-import { ResultStep } from "./ResultStep";
+import { useQuery } from "@tanstack/react-query";
+import { fetchSubjects, subjectsKey } from "../../api/catalog";
+import { Board, BoardBody, BoardHeader, Ledge } from "../../components/board";
+import { Loading, QueryView } from "../../components/States";
+import { RehearsalBoard } from "./RehearsalBoard";
+import { RehearsalFacts } from "./RehearsalFacts";
 import { useRehearsalSession } from "./useRehearsalSession";
-import type { RehearsalState } from "../../lib/store";
 
-export type RehearsalStepId = "theme" | "lesson" | "questions" | "result";
+export { nextStep, type RehearsalStepId } from "./steps";
 
-/**
- * The step the candidate does next: the only one whose action is the solid primary of the screen. Steps run in
- * order (theme, lesson, questions, result), so at most one is next; null when all are done.
- */
-export function nextStep(state: RehearsalState): RehearsalStepId | null {
-  if (state.theme.trim() === "") return "theme";
-  if (state.durationSec === null) return "lesson";
-  if (state.questions.length === 0) return "questions";
-  if (state.lastEvaluation === null) return "result";
-  return null;
-}
-
-/** "Simulado": the lesson in five steps, from the draw of the theme to the evaluation. */
+/** "Simulado": the lesson in five steps, from the draw of the theme to the evaluation, written on one board. */
 export function RehearsalScreen() {
   const session = useRehearsalSession();
-  const next = nextStep(session.state);
+  const subjects = useQuery({ queryKey: subjectsKey, queryFn: fetchSubjects });
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-[clamp(1.7rem,4.5vw,2.4rem)] font-extrabold tracking-tight">
-        Dê a aula. A banca IA avalia.
-      </h1>
-      <p className="max-w-[65ch] text-[1.08rem] text-muted">
+    <Board>
+      <BoardHeader
+        dateline="Prova prática SEDUC-CE 2026, simulado"
+        title="Dê a aula. A banca IA avalia."
+        facts={<RehearsalFacts state={session.state} />}
+      />
+      <BoardBody>
+        <QueryView query={subjects} loading={<Loading text="Carregando disciplinas…" />}>
+          {(list) => <RehearsalBoard list={list} session={session} />}
+        </QueryView>
+      </BoardBody>
+      <Ledge>
         Fale como se estivesse na sala. A página transcreve sua fala, controla os 20 minutos, faz a arguição
         (as perguntas que a banca faz depois da aula) e dá a nota no barema (a tabela de critérios da
         CEV/UECE, em que cada critério vale pontos).
-      </p>
-      <ThemeStep session={session} isNext={next === "theme"} />
-      <PlanStep session={session} />
-      <LessonStep session={session} isNext={next === "lesson"} />
-      <QuestionsStep session={session} isNext={next === "questions"} />
-      <ResultStep session={session} isNext={next === "result"} />
-    </div>
+      </Ledge>
+    </Board>
   );
 }

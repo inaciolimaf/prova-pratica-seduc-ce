@@ -1,29 +1,32 @@
-import { Note } from "../../components/ui";
+import { RollingNumber } from "../../components/motion";
+import { AlertIcon } from "../../components/icons";
 import type { Evaluation } from "../../api/models";
 import { formatNumber } from "../../lib/formatting";
 import { TARGET_SCORE } from "../../lib/scoring";
 import type { EvaluationSummary } from "./evaluation";
 
-/** The score in the 2018 scale and the 2026 estimate, the breakdown, and the elimination alert. */
+/** The total in the 2018 scale and the 2026 estimate, the breakdown, and the elimination in red with its words. */
 export function ResultScore({ evaluation, summary }: { evaluation: Evaluation; summary: EvaluationSummary }) {
   const gap = TARGET_SCORE - summary.score;
   const reason = evaluation.offTopic ? "a aula saiu do tema sorteado." : "nota abaixo de 12,5.";
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-5">
+      <div className="score-figures">
         <div>
-          <div className="font-mono text-[3rem] leading-none font-bold">{formatNumber(summary.score, 2)}</div>
-          <div className="text-[0.95rem] text-muted">de 25 (escala 2018)</div>
+          <span className="score-figure">
+            <RollingNumber value={formatNumber(summary.score, 2)} />
+          </span>
+          <span className="score-unit">de 25 (escala 2018)</span>
         </div>
         <div>
-          <div className="font-mono text-[3rem] leading-none font-bold">
-            {formatNumber(summary.estimate2026, 1)}
-          </div>
-          <div className="text-[0.95rem] text-muted">de 40 (estimativa 2026)</div>
+          <span className="score-figure">
+            <RollingNumber value={formatNumber(summary.estimate2026, 1)} />
+          </span>
+          <span className="score-unit">de 40 (estimativa 2026)</span>
         </div>
-        <div className="text-[0.95rem] text-muted">
+        <div className="text-body text-muted">
           <div>
-            Pedagógica {formatNumber(summary.pedagogical, 2)}/7,5 · Específica{" "}
+            Pedagógica {formatNumber(summary.pedagogical, 2)}/7,5; Específica{" "}
             {formatNumber(summary.specific, 2)}/17,5
           </div>
           <div>
@@ -34,13 +37,16 @@ export function ResultScore({ evaluation, summary }: { evaluation: Evaluation; s
         </div>
       </div>
       {summary.eliminated ? (
-        <Note tone="red">
-          <strong>Risco de eliminação:</strong> {evaluation.eliminationAlert || reason}
-        </Note>
+        <p className="error-line">
+          <AlertIcon className="size-5 shrink-0" />
+          <span>
+            <strong>Risco de eliminação:</strong> {evaluation.eliminationAlert || reason}
+          </span>
+        </p>
       ) : (
-        evaluation.eliminationAlert && <Note>{evaluation.eliminationAlert}</Note>
+        evaluation.eliminationAlert && <p className="text-body">{evaluation.eliminationAlert}</p>
       )}
-      {evaluation.summary && <p className="max-w-[65ch] text-[1.05rem] text-muted">{evaluation.summary}</p>}
+      {evaluation.summary && <p className="max-w-[65ch] text-body text-muted">{evaluation.summary}</p>}
     </div>
   );
 }

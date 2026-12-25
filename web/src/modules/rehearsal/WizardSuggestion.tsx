@@ -4,6 +4,7 @@ import type { PlanStepId, PlanStepSuggestion } from "../../api/models";
 import { requestPlanStep } from "../../api/training";
 import type { LessonContext } from "../../api/models";
 import { Button } from "../../components/ui";
+import { AlertIcon } from "../../components/icons";
 
 /**
  * "Pedir sugestão" and its answer: the suggestion (used with "Usar sugestão"), the tips and up to three options.
@@ -27,8 +28,11 @@ export function SuggestionPanel({
 }) {
   if (mutation.isError) {
     return (
-      <div role="alert" className="rounded-lg border border-red bg-red-soft p-3 text-ink">
-        <p>{errorMessage(mutation.error)}</p>
+      <div role="alert" className="error-block">
+        <p className="error-line">
+          <AlertIcon className="size-5 shrink-0" />
+          {errorMessage(mutation.error)}
+        </p>
         <Button className="mt-3" onClick={onRetry}>
           Tentar de novo
         </Button>
@@ -38,7 +42,7 @@ export function SuggestionPanel({
   const answer = mutation.data;
   if (!answer) return null;
   return (
-    <div aria-live="polite" className="flex flex-col gap-3 rounded-lg border border-line bg-bg p-3.5">
+    <div aria-live="polite" className="suggestion">
       <p className="font-bold">Sugestão</p>
       <p className="whitespace-pre-line">{answer.suggestion}</p>
       <div>

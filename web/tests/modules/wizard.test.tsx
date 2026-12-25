@@ -1,8 +1,18 @@
 import { screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { fail, fakeApi } from "../helpers/api";
 import { REFERENCES, SUGGESTION } from "../helpers/data";
 import { renderScreen } from "../helpers/screen";
+
+/** Opens a closed step from its row button, as the candidate does ("Abrir", or "Ver" once it is done). */
+async function openStep(user: UserEvent, title: string) {
+  if (screen.queryByRole("button", { name: `Fechar: ${title}` })) return;
+  await user.click(
+    screen.getByRole("button", { name: (name) => name === `Abrir: ${title}` || name === `Ver: ${title}` }),
+  );
+}
+
 import { freshState, loadState, saveState } from "../../src/lib/store";
 
 const SUGGEST = "POST /api/coach/plan-step";
@@ -18,6 +28,7 @@ describe("Montar com ajuda", () => {
     withTheme();
     const api = fakeApi({ [SUGGEST]: SUGGESTION });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     expect(screen.getByText("Passo 1 de 6: Recorte")).toBeInTheDocument();
 
@@ -35,6 +46,7 @@ describe("Montar com ajuda", () => {
     withTheme();
     const api = fakeApi({ [SUGGEST]: SUGGESTION });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     await user.click(screen.getByRole("button", { name: "Próximo" }));
     expect(screen.getByText("Passo 2 de 6: Objetivos")).toBeInTheDocument();
@@ -55,6 +67,7 @@ describe("Montar com ajuda", () => {
     withTheme();
     const api = fakeApi({ [REFS]: REFERENCES });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     for (let step = 0; step < 5; step += 1) await user.click(screen.getByRole("button", { name: "Próximo" }));
     expect(screen.getByText("Passo 6 de 6: Indicações")).toBeInTheDocument();
@@ -75,6 +88,7 @@ describe("Montar com ajuda", () => {
       [SUGGEST]: fail(503, "A banca IA não está disponível agora. Tente de novo em instantes."),
     });
     const { user } = await renderScreen("/simulado", { api });
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     await user.click(screen.getByRole("button", { name: "Pedir sugestão" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("A banca IA não está disponível");
@@ -83,6 +97,7 @@ describe("Montar com ajuda", () => {
 
   it("sem tema, a sugestão fica desligada e o aviso diz o que fazer", async () => {
     const { user } = await renderScreen("/simulado");
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     expect(screen.getByRole("button", { name: "Pedir sugestão" })).toBeDisabled();
     expect(screen.getByText("Sorteie ou digite um tema primeiro.")).toBeInTheDocument();
@@ -91,6 +106,7 @@ describe("Montar com ajuda", () => {
   it("'Ver o plano completo' volta ao modo livre, com o mesmo texto", async () => {
     withTheme();
     const { user } = await renderScreen("/simulado", { api: fakeApi({ [REFS]: REFERENCES }) });
+    await openStep(user, "Plano de aula");
     await user.click(screen.getByRole("button", { name: "Montar com ajuda" }));
     await user.type(screen.getByLabelText("Sua resposta"), "Recorte escrito");
     for (let step = 0; step < 5; step += 1) await user.click(screen.getByRole("button", { name: "Próximo" }));

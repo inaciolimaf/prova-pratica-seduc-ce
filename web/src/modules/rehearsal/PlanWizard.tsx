@@ -49,10 +49,10 @@ export function PlanWizard({
 
   return (
     <div className="flex flex-col gap-3.5">
-      <p className="text-[0.9rem] text-muted">
+      <p className="text-small text-muted">
         Passo {index + 1} de {WIZARD_STEPS.length}: {step.title}
       </p>
-      <h3 ref={heading} tabIndex={-1} className="text-[1.05rem] font-bold focus:outline-none">
+      <h3 ref={heading} tabIndex={-1} className="text-heading font-bold">
         {step.label}
       </h3>
       <p>{step.explanation}</p>
