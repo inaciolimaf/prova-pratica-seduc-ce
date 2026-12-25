@@ -36,7 +36,11 @@ export function LessonStep({ session, isOpen }: { session: RehearsalSession; isO
         >
           {state.durationSec === null ? "Entrar na sala e começar" : "Começar de novo"}
         </Button>
-        <Button variant="danger" onClick={session.endLesson} disabled={!lesson.running}>
+        <Button
+          variant={lesson.running ? "danger" : "outline"}
+          onClick={session.endLesson}
+          disabled={!lesson.running}
+        >
           Encerrar aula
         </Button>
       </div>

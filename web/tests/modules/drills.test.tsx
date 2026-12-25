@@ -44,7 +44,7 @@ describe("Treinos", () => {
       transcript: THIRTY_WORDS,
     });
     expect(loadState().drillResults.intro).toMatchObject({ verdict: "quase", durationSec: 180 });
-    expect(screen.getByText(/Último resultado: Quase/)).toBeInTheDocument();
+    expect(screen.getByText(/último resultado: Quase/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(screen.queryByRole("heading", { name: /Retorno da banca IA/ })).not.toBeInTheDocument();

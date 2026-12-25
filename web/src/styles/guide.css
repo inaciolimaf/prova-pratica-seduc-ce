@@ -34,7 +34,7 @@
     font-size: var(--text-heading);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    color: var(--marker);
+    color: var(--ink);
   }
 
   .guide-facts-label {
@@ -110,7 +110,7 @@
     display: block;
     height: 100%;
     border-radius: 3px;
-    background: var(--marker);
+    background: var(--ink);
   }
 
   /* The example board: one line per written value, the marker hand. */

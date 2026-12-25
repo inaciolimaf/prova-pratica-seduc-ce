@@ -1,12 +1,20 @@
 import { useState } from "react";
 import type { DrillId } from "../../api/models";
-import { Board, BoardBody, BoardHeader, BoardSection, Ledge, Line, Written } from "../../components/board";
-import { Empty } from "../../components/States";
+import {
+  Board,
+  BoardBody,
+  BoardHeader,
+  BoardSection,
+  Dominant,
+  Ledge,
+  Line,
+  Written,
+} from "../../components/board";
 import { loadState, type DrillRecord } from "../../lib/store";
 import { DrillChoice } from "./DrillChoice";
 import { DrillWorkspace } from "./DrillWorkspace";
 import { TopicPicker } from "./TopicPicker";
-import { type DrillTopic } from "./drills";
+import { DRILLS, type DrillTopic } from "./drills";
 
 const topicFromStore = (): DrillTopic => {
   const saved = loadState();
@@ -39,9 +47,12 @@ export function DrillsScreen() {
         <TopicPicker topic={topic} onChange={setTopic} />
         <Line weight="strong" />
         {topic.text === "" ? (
-          <Empty title="Escolha um tema para treinar.">
-            <p>Para treinar, o tema define a banca e as perguntas. Sorteie um tema no passo 2.</p>
-          </Empty>
+          <Dominant
+            figure={DRILLS.find((item) => item.id === drill)?.label ?? ""}
+            meaning="Escolha um tema para treinar."
+          >
+            <p>O tema define a banca e as perguntas: sorteie um acima ou escolha um na página Temas.</p>
+          </Dominant>
         ) : (
           <DrillWorkspace
             key={`${drill}-${topic.subject}-${topic.text}`}

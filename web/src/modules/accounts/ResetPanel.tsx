@@ -66,7 +66,8 @@ export function ResetPanel({ user, onStatus, onDone, onCancel }: ResetProps) {
       {generated && password !== "" && <PasswordHandout password={password} />}
       {reset.isError && <FormAlert message={errorMessage(reset.error)} />}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="primary" loading={reset.isPending}>
+        {/* Outline: "Novo usuário" stays the screen's one solid action, even with this panel open. */}
+        <Button type="submit" variant="outline" loading={reset.isPending}>
           Salvar nova senha
         </Button>
         <Button variant="outline" onClick={onCancel}>

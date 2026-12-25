@@ -32,10 +32,10 @@ describe("treinos: regras puras", () => {
   });
 
   it("sem resultado, o treino diz que ainda não foi feito", () => {
-    expect(lastResultText(undefined)).toBe("Ainda não treinou.");
+    expect(lastResultText(undefined)).toBe("ainda não treinou.");
     expect(
       lastResultText({ when: "2026-12-23T17:05:00Z", verdict: "bom", nextTry: "x", durationSec: 90 }),
-    ).toMatch(/^Último resultado: Bom \(/);
+    ).toMatch(/^último resultado: Bom \(/);
   });
 
   it("o sorteio junta os temas de 2018 e os tópicos de 2026, com os rótulos", () => {

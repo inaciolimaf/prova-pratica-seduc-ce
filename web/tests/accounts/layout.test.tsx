@@ -17,16 +17,16 @@ function phoneWidth() {
   }));
 }
 
-describe("Usuários em tela estreita: cartões, não tabela", () => {
-  it("abaixo de 1024 px cada pessoa é um cartão com as ações, sem tabela", async () => {
+describe("Usuários em tela estreita: linhas, não tabela", () => {
+  it("abaixo de 1024 px cada pessoa é uma linha com as ações, sem tabela", async () => {
     phoneWidth();
     const { user } = await renderScreen("/admin/usuarios", { api: adminApi() });
     const list = await screen.findByRole("list", { name: "Usuários cadastrados" });
     expect(screen.queryByRole("table", { name: "Usuários cadastrados" })).toBeNull();
-    const card = within(list).getByRole("article", { name: "Maria Teste" });
-    expect(within(card).getByText("maria@example.com")).toBeInTheDocument();
-    await user.click(within(card).getByRole("button", { name: "Redefinir senha" }));
-    expect(within(card).getByLabelText(/Nova senha inicial para Maria Teste/)).toBeInTheDocument();
+    const row = within(list).getByRole("article", { name: "Maria Teste" });
+    expect(within(row).getByText("maria@example.com")).toBeInTheDocument();
+    await user.click(within(row).getByRole("button", { name: "Redefinir senha" }));
+    expect(within(row).getByLabelText(/Nova senha inicial para Maria Teste/)).toBeInTheDocument();
   });
 });
 

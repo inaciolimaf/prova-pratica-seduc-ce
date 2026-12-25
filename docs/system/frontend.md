@@ -68,12 +68,16 @@ Each module has an `index.ts` that exports its screen, and other code imports a 
 (see the import rule under "Rules and guarantees").
 
 ### `guide`
-`GuideScreen` composes `Intro.tsx` (the facts of the exam), `Practice.tsx` (rules, roteiro, tips, the plan
-section, sources), `Barema.tsx` (the rubric in the edital's words) and `Stats.tsx` (the 2018 statistics,
-read with `useQuery` from `/api/stats-2018`). Static copy, except the statistics.
+`GuideScreen` is one board: `Intro.tsx` writes the exam facts on the header (`ExamFacts`) and makes "20 minutos" the
+dominant figure (`IntroSection`, with "Ir para o Simulado" under it); `Facts.tsx` (the facts list), `Practice.tsx`
+(rules, roteiro, tips, the plan section), `Example.tsx` (the example board drawn in three `Areas`), `Barema.tsx` (the
+rubric in the edital's words, on a magnet sheet, with a fixed column layout so the 2026 column never clips),
+`Stats.tsx` (the 2018 statistics, read with `useQuery` from `/api/stats-2018`, figures in ink) and `Sources.tsx` (the
+sources as a plain list). Static copy, except the statistics.
 
 ### `themes`
-`ThemesScreen` keeps the chosen subject in `localStorage` (through `loadState`/`saveState`), reads the
+`ThemesScreen` (the pilot of spec 04: the subject written in marker as the dominant element, the 2018 themes marked with
+numbered draw balls) keeps the chosen subject in `localStorage` (through `loadState`/`saveState`), reads the
 subjects from `/api/subjects` with `useQuery`, and renders `ThemeList`: the ten 2018 themes (numbered) and
 the 2026 syllabus, each with "Estudar" and "Aula modelo" (links to the topic page, `?view=estudo` or `?view=aula`)
 and "Ensaiar". "Ensaiar" goes through `useHandover` (see `rehearsal`): it saves the subject, the theme label and the
@@ -84,7 +88,10 @@ or cut. AEE has no 2018 list: the screen says so.
 `StartScreen` (`/comecar`, the first tab): seven steps in order (`steps.ts`, `STARTING_STEPS`), each with a checkbox
 saved in `startingDone` (`setStepDone` keeps the order of the steps; `nextStep` names the next one). Every step
 links to its screen. Below the steps, the static mini-lessons of `lessons.ts` (the plan, the observable verbs, the
-board in three areas, voice and posture, the 20 minutes, how to answer the panel). No model call.
+board in three areas, voice and posture, the 20 minutes, how to answer the panel). No model call. The dominant element
+(`NextStepDominant.tsx`) is the next step's title in marker, "Passo N de 7" under it and its link as the one primary;
+with all done, "Caminho concluído" and "Ir para o Simulado". Each step is a `StepRow` (a marker tick is drawn when it
+is checked); each mini-lesson a `MiniLessonBlock`.
 
 ### `topics`
 `TopicScreen` (`/temas/$subject/$kind/$index`) reads the topic from the URL (`parseTopicKey` in `lib/topicKeys.ts`: a kind
@@ -98,26 +105,35 @@ Each tab is `Generated` (`Generated.tsx`), fed by `useGenerated` (`useGenerated.
 "not generated yet": the screen then offers "Gerar explicação" or "Gerar aula modelo". While the model works the
 button stays in place, busy ("Gerando…", `aria-disabled`, so a second click does nothing), and a status line says
 "A IA está preparando… leva até 1 minuto"; when the text arrives the status line says "Pronto. O texto está abaixo."
-and the focus goes to the text. A failure is the Portuguese `detail` with "Tentar de novo". The generation's mutation
+and the focus goes to the sheet's heading (`tabIndex={-1}`). A failure is the Portuguese `detail` with "Tentar de novo". The generation's mutation
 has a key per topic and `pending` comes from `useIsMutating`, so switching tab during a generation and coming back shows
-it still running, not the button again. A generated text goes into the query cache. `StudyView.tsx` shows the study guide (essentials, key concepts as a
+it still running, not the button again. A generated text goes into the query cache. The board (`TopicBody.tsx`) has the theme in marker as the dominant
+element, the two views as links (`TopicViews.tsx`, the current one marked in marker), and the view's panel
+(`TopicPanels.tsx`). `StudyView.tsx` shows, on a magnet sheet ("Explicação do tema", a 70-character reading column), the study guide (essentials, key concepts as a
 definition list, the everyday example, common mistakes, likely questions with the answer behind a `<details>`,
-references); `LessonView.tsx` shows the cut, the plan, the minute-by-minute script as a list with the phase, the
-board in three areas, and why it works. "Usar este plano no simulado" and "Ensaiar este tema" hand the theme over
+references); `LessonView.tsx` shows, on a blue-magnet sheet ("Aula modelo"), the cut, the plan, the minute-by-minute
+script as a list marked by its minutes, the board drawn in three `Areas`, and why it works. `Sections.tsx` holds `Part`
+(one titled part of a sheet). "Usar este plano no simulado" and "Ensaiar este tema" hand the theme over
 through `useHandover` (`rehearsal/useHandover.tsx`): `sendToRehearsal` (`lib/handoff.ts`) writes it and the screen
 goes to `/simulado`. When the rehearsal already holds written work that the handoff would replace, the product's
 `ConfirmDialog` asks first ("Trocar o plano" / "Manter o meu"; "Ensaiar sem o plano" / "Manter o meu plano"). There is
 no undo, so the dialog says so.
 
 ### `rehearsal`
-The simulado is a single screen with five steps, rendered in order by `RehearsalScreen`:
+The simulado is one board (`RehearsalScreen` → `RehearsalBoard`): the header writes the facts (`RehearsalFacts`:
+subject, theme, 20 and 5 minutes); the drawn theme is the dominant element (`ThemeDominant`, written in marker and wiped
+on a new draw); then five steps in a list (`StepList`, `StepRow`) with **one step open at a time** (`useOpenStep`; focus
+inside a step keeps it open). A closed step is one line: its number or a marker tick when done, its title and a
+handwritten summary (`stepStatuses` in `stepStatus.ts`). The default open step is `nextStep` (`steps.ts`): theme, then
+the plan until any plan field has text, then lesson, questions, result. The plan's view state and its review live in
+`usePlanPanel`, so closing the step loses nothing.
 
 1. `ThemeStep`: subject, draw of a 2018 theme or of a 2026 topic (`draw.ts`, which takes an injected
    `random` for the tests), or a typed theme; the candidate's cut (`recorte`). A new theme starts its own result: a
    draw, a new subject or typing over a drawn theme clears the evaluation, the questions, the transcript and the
    duration (`RESULT_RESET` in `lib/store.ts`). Editing a typed theme keeps them. A draw does not clear the plan or the
    cut; only a handoff from another page replaces them (and asks first).
-2. `PlanStep`: the five plan fields; "Revisar o plano com a banca" streams the panel's plan review (`usePlanReview`);
+2. `PlanStep`: the five plan fields on a magnet sheet (`PlanFieldsSheet`, fields from `planFields.ts`), the review on a red-magnet sheet (`PlanReview`); "Revisar o plano com a banca" streams the panel's plan review (`usePlanReview`);
    "Baixar plano (.doc, Verdana 9)" saves the plan as a `.doc` (`download.ts`). The panel's review has a status line
    ("A banca terminou o parecer.") that is always in the page: the text itself is not a live region. Two modes above the fields:
    "Escrever livremente" (the fields) and "Montar com ajuda" (`PlanWizard.tsx`): one question at a time (`WIZARD_STEPS`
@@ -128,13 +144,15 @@ The simulado is a single screen with five steps, rendered in order by `Rehearsal
    "Pedir sugestão" posts `/api/coach/plan-step` (`WizardSuggestion.tsx`) with what is written in the box as
    `notes`; "Usar sugestão" and "Usar esta" fill the field. The references question lists
    `GET /api/subjects/{subject}/references` (`WizardReferences.tsx`) and "Adicionar" appends a citation on its own line.
-3. `LessonStep`: the lesson with the 20-minute clock (`useLessonTimer`), the dictation (`useDictation`),
+3. `LessonStep`: the lesson with the wall clock (`LessonClock`; "relógio coberto" while hidden; amber after 15 minutes), the dictation (`useDictation`),
    the transcript field, the optional 15-minute beep, and the end of the lesson with its duration.
 4. `QuestionsStep`: after the lesson, the three panel questions (`/api/panel/questions`), read aloud with
-   `speak` (`voice.ts`), each with its own dictation target and a 5-minute countdown (`useCountdown`).
-5. `ResultStep`: the evaluation (`/api/panel/evaluation`), its score, the details (`ResultScore`,
+   `speak` (`voice.ts`), each with its own dictation target (`QuestionCard`, the question in the examiners' red) and a 5-minute countdown
+(`useCountdown`, shown by `Countdown`); asking goes through `useAskQuestions`.
+5. `ResultStep`: the evaluation (`/api/panel/evaluation`) on the score sheet (a magnet sheet; the total as a rolling
+number; an elimination in red with words), its score, the details (`ResultScore`,
    `ResultDetails`, `AspectList`, `ResultView`), the "Copiar pedido para outra IA" button
-   (`/api/panel/evaluation-prompt`), and the history entry (`historyEntry`).
+   (`/api/panel/evaluation-prompt`, through `useResultActions`), and the history entry (`historyEntry`).
 
 Shared state lives in `useRehearsalSession` (`useRehearsalSession.ts`): it holds the stored state, the
 lesson timer, the dictation and the questioning countdown, and every step reads and changes state through
@@ -146,15 +164,17 @@ before a replacement, and the `ConfirmDialog` they open). The intro explains "ar
 Files: `context.ts` (builds the request bodies: `lessonContext`, `questionsRequest`, `evaluationRequest`,
 and the transcript limits), `metrics.ts` (words, words per minute, fillers), `transcript.ts` (run
 separators and stamps), `timer.ts` (clock text and constants), `evaluation.ts` (the summary the screen
-shows and the history line), `draw.ts`, `StepFrame.tsx` (the common frame of each step). `index.ts` exports the dictation, the countdown, `draw`, `formatClock` and
+shows and the history line), `draw.ts`. `index.ts` exports the dictation, the countdown, `draw`, `formatClock` and
 `lessonContext` for the drills (the other modules import nothing from inside this one).
 
 ### `drills`
-`DrillsScreen` (`/treinos`): the four drills of `DRILLS` (`drills.ts`: intro 3 min, concept 5, closing 3, answer 2),
+`DrillsScreen` (`/treinos`), one board: the four drills of `DRILLS` as rows (`DrillChoice`; the chosen one underlined with
+"Escolhido") (`drills.ts`: intro 3 min, concept 5, closing 3, answer 2),
 the last result of each (kept in `drillResults`), and the topic: the saved rehearsal's theme as the default, or "Sortear
-um tema" (`drawableTopics`, the 2018 themes and the 2026 syllabus). The drill keeps its own topic: drawing here does
+um tema" (`TopicPicker`; `drawableTopics`, the 2018 themes and the 2026 syllabus). The dominant element is the chosen
+part (its name and goal); with no topic yet it asks for one. The drill keeps its own topic: drawing here does
 not write the rehearsal's subject, theme or result. `DrillWorkspace` (keyed by drill and topic, so a change starts
-clean) runs `useDrillSession`: the clock (`useCountdown`, a `role="timer"`), the dictation (`useDictation`, with the
+clean) runs `useDrillSession`: the clock (`DrillClock`: the wall clock, a `role="timer"`, with the dictation's state), the dictation (`useDictation`, with the
 typing fallback: the transcript is always editable and a notice says when the browser has no dictation), the end of
 the drill (by the clock: the microphone stops and the status says `TIME_OUT_NOTICE`, "Tempo esgotado. Na prova, a banca
 interromperia aqui."; by "Parar agora": the clock freezes where it was, no alarm, and the status says "Treino
@@ -163,11 +183,14 @@ encerrado"), the question of the "answer" drill (`POST /api/panel/drill-question
 "Receber retorno" is on only when the drill is not running, the dictation has stopped, the question (if any) is asked,
 and the answer has 25 words (`MIN_WORDS_FOR_FEEDBACK`, the server's 422 limit); otherwise a line under it says why. The
 saved duration is the one sent. The context carries the saved plan and cut only when the drill's theme is the saved one.
-`FeedbackCard.tsx` shows the verdict (Bom, Quase, Refazer), the strengths, the fixes with their ready sentence, the next
-try, and "Tentar de novo"; it is a `<section>` labelled by its title.
+`FeedbackCard.tsx` shows, on a magnet sheet, the verdict (Bom, Quase, Refazer, in the examiners' marker), the strengths,
+the fixes with their ready sentence, the next try, and "Tentar de novo" at its foot. `QuestionBox.tsx` writes the
+"answer" drill's question in red marker.
 
 ### `history`
-`HistoryScreen` lists `history` from the stored state, newest first. Each entry is a `HistoryEntry`
+`HistoryScreen` is one board: the best score is the dominant figure (a rolling number) with its theme and date; `HistoryRows`
+lists `history` from the stored state, newest first, one row per rehearsal (the theme in marker, the score at the
+right, "Eliminado" in red with an icon below 12.5). With no rehearsal it points to the Simulado. Each entry is a `HistoryEntry`
 (`when`, `subject`, `theme`, `score`, `pedagogical`, `specific`, `focus`). The list is capped at 50
 entries (`MAX_HISTORY`).
 
@@ -184,12 +207,12 @@ store's owner and adopts the old copy (see "localStorage schema").
   `voltar` when it is a path of this app (`safeReturnPath`), else `/`. The `voltar` of another site is refused.
 - `ChangePasswordScreen` and `AccountScreen` (`/conta`) share `PasswordChangeForm`: the current password, then the new one
   twice (at least 8 characters, `checkPasswordChange`). Success clears the forced change in the cache.
-- `AdminUsersScreen`: for an administrator only (anyone else reads "sem permissão" and no list is asked). `UsersTable`
-  shows name, e-mail, type, state and last sign-in; each row has "Redefinir senha" (a panel with the new initial password),
+- Each account screen is one board. `AdminUsersScreen`: for an administrator only (anyone else reads "sem permissão" and no list is asked). `UsersTable`
+  shows name, e-mail, type, state and last sign-in; each row's actions are `UserActions`: "Redefinir senha" (`ResetPanel`, with the new initial password; its submit is outline, so "Novo usuário" stays the one solid action),
   "Desativar"/"Reativar" and "Tornar administrador"/"Tornar usuário". The admin's own row cannot be deactivated or demoted:
   the buttons are disabled and the row says why (`selfLockReason`). "Novo usuário" (`NewUserForm`) takes name, e-mail,
   the initial password and the type. "Gerar senha" (`generatePassword`, readable: no 0, o, 1, l, i) fills a password to copy
-  (`copyText`) and send; the person changes it at the first sign-in.
+  (`copyText`, shown handwritten by `PasswordHandout`) and send; the form is a magnet sheet; the person changes it at the first sign-in.
 - `UserMenu` (at the foot of the rail and of the phone drawer, opening upwards): the name, with "Minha conta", "Usuários" (admins only) and "Sair" (the server ends the
   session, the cache is cleared, then `/entrar`). Escape closes it and gives the focus back to the name.
 - Rules of the forms as pure functions: `rules.ts` (`checkNewUser`, `isOwnRow`, `selfLockReason`) and
@@ -451,9 +474,9 @@ settings or by the tests named. A rule without a guarantee is not written here.
 - **Themes: "Ensaiar" is the one primary per topic; "Estudar" and "Aula modelo" are quiet links under the topic.**
   `web/tests/modules/themes.test.tsx`, "cada tema tem uma ação principal ('Ensaiar') e dois links discretos, sem botão
   sólido extra".
-- **The users list is a table from 1024 px and cards below it.** Each card holds the name, the role, the status and the
-  actions. The e-mail breaks only after `@` and after each `.` (`<wbr>`), so an address never splits mid-word.
-  `web/tests/accounts/layout.test.tsx`, "abaixo de 1024 px cada pessoa é um cartão com as ações, sem tabela" and "o
+- **The users list is a table from 1024 px and rows between lines below it.** Each row holds the name, the role, the
+  status and the actions. The e-mail breaks only after `@` and after each `.` (`<wbr>`), so an address never splits mid-word.
+  `web/tests/accounts/layout.test.tsx`, "abaixo de 1024 px cada pessoa é uma linha com as ações, sem tabela" and "o
   e-mail tem pontos de quebra depois de @ e de cada ponto".
 - **Sign-in during the 429 wait keeps the button off and counts down.** The button stays disabled until `Retry-After`
   has passed, and the text reads "Tente de novo em N s.". `web/tests/accounts/layout.test.tsx`, "o botão fica desligado

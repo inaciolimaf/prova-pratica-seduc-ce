@@ -7,7 +7,8 @@ test("sortear um tema e revisar o plano com a banca", async ({ page }) => {
   await page.goto("/simulado");
 
   await page.getByRole("button", { name: "Sortear tema de 2018" }).click();
-  await expect(page.getByText(/Sorteado: Tema \d \(2018\)/)).toBeVisible();
+  await expect(page.locator(".board-facts")).toContainText(/Tema \d+ \(2018\)/);
+  // After the draw the plan is the next step, so it is the one open.
 
   await page.getByLabel("Objetivos").fill("Identificar o gênero textual");
   await page.getByLabel("Avaliação").fill("Perguntas orais");

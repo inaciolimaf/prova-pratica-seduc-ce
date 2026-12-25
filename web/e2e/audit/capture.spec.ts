@@ -260,6 +260,19 @@ async function go(page: Page, path: string) {
   await page.waitForTimeout(250);
 }
 
+/** Opens a step of the Simulado (one is open at a time); an open step's button says "Fechar", so it is left alone. */
+async function openStep(page: Page, title: string) {
+  const opener = page.getByRole("button", { name: new RegExp(`^(Abrir|Ver): ${title}$`) });
+  if (await opener.count()) await opener.click();
+}
+
+/** The account menu: at the foot of the rail on the desktop, inside the menu drawer on the phone. */
+async function openAccountMenu(page: Page, name: string) {
+  const menu = page.getByRole("button", { name: "Abrir menu" });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("button", { name }).last().click();
+}
+
 /** The rehearsal with a drawn theme and a partly written plan. */
 async function planned(page: Page) {
   await go(page, "/simulado");
@@ -267,7 +280,8 @@ async function planned(page: Page) {
   await page.evaluate(() => window.localStorage.clear());
   await go(page, "/simulado");
   await page.getByRole("button", { name: "Sortear tema de 2018" }).click();
-  await expect(page.getByText(/Sorteado: Tema \d \(2018\)/)).toBeVisible();
+  await expect(page.locator(".board-facts")).toContainText(/Tema \d+ \(2018\)/);
+  await openStep(page, "Plano de aula");
   await page.getByLabel("Objetivos").fill("Identificar o gênero textual e os elementos da notícia");
   await page.getByLabel("Avaliação").fill("Perguntas orais");
 }
@@ -275,6 +289,7 @@ async function planned(page: Page) {
 /** The rehearsal after the lesson: the clock started, a transcript, and the lesson ended. */
 async function lessonEnded(page: Page) {
   await planned(page);
+  await openStep(page, "A aula");
   await page.getByRole("button", { name: "Entrar na sala e começar" }).click();
   await page.getByLabel("Transcrição da aula").fill(TRANSCRIPT);
   await page.getByRole("button", { name: "Encerrar aula" }).click();
@@ -321,6 +336,7 @@ const SURFACES: Surface[] = [
     account: ACCOUNTS.user,
     act: async (page) => {
       await planned(page);
+      await openStep(page, "A aula");
       await page.getByRole("button", { name: "Entrar na sala e começar" }).click();
     },
   },
@@ -329,6 +345,7 @@ const SURFACES: Surface[] = [
     account: ACCOUNTS.user,
     act: async (page) => {
       await lessonEnded(page);
+      await openStep(page, "Arguição da banca");
       await page.getByRole("button", { name: "Receber as perguntas" }).click();
       await expect(page.getByText("Como você definiria")).toBeVisible();
     },
@@ -338,6 +355,7 @@ const SURFACES: Surface[] = [
     account: ACCOUNTS.user,
     act: async (page) => {
       await lessonEnded(page);
+      await openStep(page, "Resultado");
       await page.getByRole("button", { name: "Avaliar minha aula" }).click();
       await expect(page.getByText("Aula segura, com estrutura clara")).toBeVisible();
     },
@@ -432,6 +450,7 @@ const SURFACES: Surface[] = [
       ),
     act: async (page) => {
       await lessonEnded(page);
+      await openStep(page, "Resultado");
       await page.getByRole("button", { name: "Avaliar minha aula" }).click();
       // The result step shows the API's detail in its live status line (not an alert box).
       await expect(page.getByText("A banca não conseguiu avaliar a aula. Tente de novo.")).toBeVisible();
@@ -567,7 +586,7 @@ const SURFACES: Surface[] = [
     account: ACCOUNTS.admin,
     act: async (page) => {
       await go(page, "/temas");
-      await page.getByRole("button", { name: ACCOUNTS.admin.name }).click();
+      await openAccountMenu(page, ACCOUNTS.admin.name);
       await expect(page.getByRole("link", { name: "Minha conta" })).toBeVisible();
     },
   },
@@ -588,7 +607,7 @@ for (const surface of SURFACES) {
     await surface.mocks?.(page);
     if (surface.seed) {
       await page.addInitScript((seed) => {
-        window.localStorage.setItem("ensaio-seduc-ce:1", JSON.stringify(seed));
+        window.localStorage.setItem("ensaio-seduc-ce", JSON.stringify(seed));
       }, HISTORY_SEED);
     }
     for (const theme of THEMES) {

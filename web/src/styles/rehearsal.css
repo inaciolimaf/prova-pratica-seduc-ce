@@ -272,7 +272,7 @@
   .barema-aspect {
     font-family: var(--font-display);
     font-weight: 800;
-    color: var(--marker);
+    color: var(--ink);
   }
 
   .barema-points {

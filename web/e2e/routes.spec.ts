@@ -46,7 +46,10 @@ test("as abas levam a cada rota", async ({ page }) => {
     ["Histórico", "/historico"],
     ["Como funciona", "/"],
   ] as const) {
-    await page.getByRole("link", { name: label }).click();
+    await page
+      .getByRole("navigation", { name: "Seções" })
+      .getByRole("link", { name: label, exact: true })
+      .click();
     await expect(page).toHaveURL(new RegExp(`${path === "/" ? "/$" : path}$`));
   }
 });
