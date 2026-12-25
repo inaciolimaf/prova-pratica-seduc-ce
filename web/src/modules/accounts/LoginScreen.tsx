@@ -1,7 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
-import { Button, Card, TextField } from "../../components/ui";
+import { Board, BoardBody, BoardHeader, Ledge } from "../../components/board";
+import { Button, TextField } from "../../components/ui";
 import { CHANGE_PASSWORD_PATH, safeReturnPath } from "../../lib/session";
 import { FormAlert, loginErrorMessage } from "./messages";
 import { PasswordField } from "./PasswordField";
@@ -42,15 +43,10 @@ export function LoginScreen({ voltar }: { voltar?: string }) {
   const missing = email === "" || password === "";
 
   return (
-    <div className="mx-auto flex max-w-[440px] flex-col gap-5 pt-6">
-      <div>
-        <h1 className="font-display text-[1.7rem] font-extrabold">Entrar</h1>
-        <p className="mt-1 text-muted">
-          Entre com seu e-mail e sua senha. Quem cria a conta é o administrador.
-        </p>
-      </div>
-      <Card>
-        <form onSubmit={submit} className="grid gap-4" noValidate>
+    <Board>
+      <BoardHeader dateline="Prova prática SEDUC-CE 2026" title="Entrar" />
+      <BoardBody>
+        <form onSubmit={submit} className="grid gap-5" noValidate>
           <TextField
             label="E-mail"
             type="email"
@@ -74,13 +70,14 @@ export function LoginScreen({ voltar }: { voltar?: string }) {
               Entrar
             </Button>
             {wait > 0 ? (
-              <p className="text-[0.9rem] text-muted">Tente de novo em {wait} s.</p>
+              <p className="text-small text-muted">Tente de novo em {wait} s.</p>
             ) : (
-              missing && <p className="text-[0.9rem] text-muted">Preencha o e-mail e a senha para entrar.</p>
+              missing && <p className="text-small text-muted">Preencha o e-mail e a senha para entrar.</p>
             )}
           </div>
         </form>
-      </Card>
-    </div>
+      </BoardBody>
+      <Ledge>Entre com seu e-mail e sua senha. Quem cria a conta é o administrador.</Ledge>
+    </Board>
   );
 }

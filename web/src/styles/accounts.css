@@ -93,3 +93,34 @@
     padding-top: 4px;
   }
 }
+
+/* Usuários: the staff room. The table keeps its rules and scrolls by itself, inside the board (no box of its own). */
+@layer components {
+  .users-table-wrap {
+    overflow-x: auto;
+  }
+
+  .users-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.94rem;
+  }
+
+  /* Below 1024 px a person is a row between two lines, not a rounded box. */
+  .users-people {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .users-person {
+    border-bottom: 1px solid var(--line);
+    padding: 16px 0;
+  }
+
+  .users-person:first-child {
+    border-top: 1px solid var(--line);
+  }
+}

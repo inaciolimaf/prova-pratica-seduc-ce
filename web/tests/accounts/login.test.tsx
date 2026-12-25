@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT, ADMIN_ACCOUNT } from "../helpers/data";
 import { fail, fakeApi } from "../helpers/api";
-import { renderScreen } from "../helpers/screen";
+import { expectOneBoard, renderScreen } from "../helpers/screen";
 
 const ACCEPTED = { email: "maria@example.com", password: "senha-certa-123" };
 
@@ -19,6 +19,7 @@ describe("tela de entrar", () => {
       "POST /api/auth/login": ACCOUNT,
     });
     const { user, router } = await renderScreen("/entrar?voltar=%2Ftemas", { api });
+    expectOneBoard();
     await fillAndSubmit(user);
     await waitFor(() => expect(router.state.location.pathname).toBe("/temas"));
     expect(api.calls("POST /api/auth/login")[0]?.body).toEqual(ACCEPTED);

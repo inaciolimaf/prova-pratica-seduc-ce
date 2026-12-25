@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/api/client";
 import { fakeApi } from "../helpers/api";
 import { ACCOUNT, ADMIN_ACCOUNT, ADMIN_USERS } from "../helpers/data";
-import { renderScreen } from "../helpers/screen";
+import { expectOneBoard, renderScreen } from "../helpers/screen";
 
 const adminApi = (extra: Parameters<typeof fakeApi>[0] = {}) =>
   fakeApi({ "GET /api/auth/me": ADMIN_ACCOUNT, "GET /api/admin/users": ADMIN_USERS, ...extra });
@@ -76,6 +76,7 @@ describe("Entrar durante a espera de 429", () => {
 
   it("sem e-mail e senha, a tela diz o que falta", async () => {
     await renderScreen("/entrar");
+    expectOneBoard();
     expect(screen.getByText("Preencha o e-mail e a senha para entrar.")).toBeInTheDocument();
   });
 });

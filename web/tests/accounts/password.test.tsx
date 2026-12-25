@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fail, fakeApi } from "../helpers/api";
 import { ACCOUNT } from "../helpers/data";
-import { renderScreen } from "../helpers/screen";
+import { expectOneBoard, renderScreen } from "../helpers/screen";
 
 const FORCED = { ...ACCOUNT, mustChangePassword: true };
 
@@ -22,6 +22,7 @@ describe("troca obrigatória da senha", () => {
     const { user } = await renderScreen("/trocar-senha", {
       api: fakeApi({ "GET /api/auth/me": FORCED }),
     });
+    expectOneBoard();
     await fillChange(user, "curta", "curta");
     // The hint and the error say the same rule: the error is the paragraph that the field links to.
     expect(await screen.findByText("Use pelo menos 8 caracteres.", { selector: "p" })).toBeInTheDocument();
@@ -64,7 +65,9 @@ describe("troca obrigatória da senha", () => {
 describe("minha conta", () => {
   it("mostra nome, e-mail e tipo de conta", async () => {
     await renderScreen("/conta");
-    const details = document.querySelector("dl") as HTMLElement;
+    expectOneBoard();
+    // The facts are written on the board (`Written`), not a definition list: the row of facts is the container.
+    const details = document.querySelector(".board-facts") as HTMLElement;
     expect(within(details).getByText("Maria Teste")).toBeInTheDocument();
     expect(within(details).getByText("maria@example.com")).toBeInTheDocument();
     expect(within(details).getByText("Usuário")).toBeInTheDocument();

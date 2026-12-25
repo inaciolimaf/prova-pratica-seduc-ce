@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { errorMessage } from "../../api/client";
-import { Button, Card, SelectField, TextField } from "../../components/ui";
+import { Sheet } from "../../components/board";
+import { Button, SelectField, TextField } from "../../components/ui";
 import { generatePassword } from "../../lib/password";
 import { useCreateUser } from "./hooks";
 import { ROLE_LABEL } from "./labels";
 import { FormAlert } from "./messages";
 import { PasswordField } from "./PasswordField";
+import { PasswordHandout } from "./PasswordHandout";
 import { checkNewUser, EMPTY_NEW_USER, type NewUserErrors, type NewUserValues } from "./rules";
 
 /**
@@ -16,6 +18,8 @@ export function NewUserForm({ onCreated }: { onCreated: (name: string) => void }
   const create = useCreateUser();
   const [values, setValues] = useState<NewUserValues>(EMPTY_NEW_USER);
   const [errors, setErrors] = useState<NewUserErrors>({});
+  /** The password was generated (not typed): it is shown on the sheet in the hand face, to pass on. */
+  const [generated, setGenerated] = useState(false);
 
   const set = <K extends keyof NewUserValues>(key: K, value: NewUserValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -32,6 +36,7 @@ export function NewUserForm({ onCreated }: { onCreated: (name: string) => void }
         onSuccess: () => {
           setValues(EMPTY_NEW_USER);
           setErrors({});
+          setGenerated(false);
           onCreated(name);
         },
       },
@@ -39,9 +44,8 @@ export function NewUserForm({ onCreated }: { onCreated: (name: string) => void }
   };
 
   return (
-    <Card>
+    <Sheet title="Novo usuário" titleId="novo-usuario" magnet="blue" snap>
       <form onSubmit={submit} className="grid gap-5" noValidate>
-        <h2 className="font-display text-[1.2rem] font-bold">Novo usuário</h2>
         <TextField
           label="Nome"
           name="name"
@@ -65,12 +69,19 @@ export function NewUserForm({ onCreated }: { onCreated: (name: string) => void }
           label="Senha inicial"
           hint="A pessoa troca esta senha no primeiro acesso. Digite ou gere uma senha e passe-a à pessoa por fora do sistema."
           value={values.password}
-          onChange={(value) => set("password", value)}
+          onChange={(value) => {
+            setGenerated(false);
+            set("password", value);
+          }}
           autoComplete="off"
           error={errors.password}
-          onGenerate={() => set("password", generatePassword())}
+          onGenerate={() => {
+            set("password", generatePassword());
+            setGenerated(true);
+          }}
           copyable
         />
+        {generated && values.password !== "" && <PasswordHandout password={values.password} />}
         <SelectField
           label="Tipo de conta"
           name="role"
@@ -87,6 +98,6 @@ export function NewUserForm({ onCreated }: { onCreated: (name: string) => void }
           </Button>
         </div>
       </form>
-    </Card>
+    </Sheet>
   );
 }

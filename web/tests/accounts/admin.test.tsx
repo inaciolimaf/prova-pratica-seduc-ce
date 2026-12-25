@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fakeApi, type Call } from "../helpers/api";
 import { ACCOUNT, ADMIN_ACCOUNT, ADMIN_USERS } from "../helpers/data";
-import { renderScreen } from "../helpers/screen";
+import { expectOneBoard, renderScreen } from "../helpers/screen";
 
 const adminApi = (extra: Parameters<typeof fakeApi>[0] = {}) =>
   fakeApi({
@@ -41,6 +41,7 @@ describe("Usuários: lista e cadastro", () => {
   it("mostra nome, e-mail, tipo, situação e último acesso de cada pessoa", async () => {
     await renderScreen("/admin/usuarios", { api: adminApi() });
     expect(await screen.findByRole("table", { name: "Usuários cadastrados" })).toBeInTheDocument();
+    expectOneBoard();
     expect(row(/Maria Teste/)).toHaveTextContent("maria@example.com");
     expect(row(/Maria Teste/)).toHaveTextContent("Nunca entrou");
     expect(row(/Ana Desligada/)).toHaveTextContent("Desativada");
