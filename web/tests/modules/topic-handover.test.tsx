@@ -53,14 +53,16 @@ describe("gerar sem perder a geração ao trocar de aba", () => {
     expect(await screen.findByRole("heading", { name: "O essencial" })).toBeInTheDocument();
   });
 
-  it("quando o texto chega, o foco vai para ele e a região de estado anuncia que ficou pronto", async () => {
+  it("quando o texto chega, ele vem numa folha e o foco vai para o título da folha; a região de estado anuncia", async () => {
     const held = deferred<typeof STUDY>();
     const api = fakeApi({ [STUDY_GET]: notGenerated(), [STUDY_POST]: () => held.promise });
     const { user } = await renderScreen(TOPIC, { api });
     await user.click(await screen.findByRole("button", { name: "Gerar explicação" }));
     await act(async () => held.resolve(STUDY));
-    const heading = await screen.findByRole("heading", { name: "O essencial" });
-    await waitFor(() => expect(heading.closest('[tabindex="-1"]')).toHaveFocus());
+    const heading = await screen.findByRole("heading", { name: "Explicação do tema" });
+    expect(heading.closest("[data-magnet]")).not.toBeNull();
+    expect(heading).toHaveAttribute("tabindex", "-1");
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByRole("status")).toHaveTextContent("Pronto. O texto está abaixo.");
   });
 });

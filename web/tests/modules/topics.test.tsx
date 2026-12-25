@@ -2,7 +2,7 @@ import { act, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fail, fakeApi, notGenerated } from "../helpers/api";
 import { LESSON, STUDY } from "../helpers/data";
-import { renderScreen } from "../helpers/screen";
+import { expectOneBoard, renderScreen } from "../helpers/screen";
 import { loadState } from "../../src/lib/store";
 
 /** A promise the test resolves itself, to look at the screen while the model works. */
@@ -28,6 +28,7 @@ describe("Estudar um tema", () => {
     expect(await screen.findByText(/A IA está preparando… leva até 1 minuto/)).toBeInTheDocument();
     await act(async () => held.resolve(STUDY));
     expect(await screen.findByRole("heading", { name: "O essencial" })).toBeInTheDocument();
+    expectOneBoard();
     expect(screen.getByText("Gênero textual")).toBeInTheDocument();
     expect(screen.getByText("Confundir gênero com tipo textual.")).toBeInTheDocument();
     expect(api.calls("POST /api/topics/*/*/*/study" as never)).toHaveLength(1);
@@ -95,6 +96,7 @@ describe("Aula modelo", () => {
     const { user } = await renderScreen(`${TOPIC}?view=aula`, { api });
     await user.click(await screen.findByRole("button", { name: "Gerar aula modelo" }));
     expect(await screen.findByRole("heading", { name: "Roteiro minuto a minuto" })).toBeInTheDocument();
+    expectOneBoard();
     expect(screen.getByText("Hoje vamos ler uma receita.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "O quadro no fim da aula" })).toBeInTheDocument();
 

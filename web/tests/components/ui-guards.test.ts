@@ -6,10 +6,10 @@ import { TH } from "../../src/components/ui/Table";
 const SRC = join(__dirname, "../../src");
 
 /**
- * The one place a bar down one side carries meaning instead of decoration: the minute marks of the model
- * lesson's timeline. Every message box uses `Callout` (identity.md, the tells table).
+ * No file may be listed here: the minute marks of the model lesson are the figures of their rows now (the topic page
+ * was redesigned onto the board). Every message box uses `Callout` (identity.md, the tells table).
  */
-const ALLOWED = new Set(["modules/topics/LessonView.tsx"]);
+const ALLOWED = new Set<string>();
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

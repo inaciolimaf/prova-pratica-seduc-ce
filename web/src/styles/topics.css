@@ -1,1 +1,156 @@
-/* The topics area (spec 04 §7). Its composition classes go here, in @layer components. */
+/* The topic page (spec 04 §7): the study guide and the model lesson, magnet sheets on the board. */
+@layer components {
+  .topic-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    min-height: 44px;
+    font-size: var(--text-small);
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 4px;
+  }
+
+  .topic-back:focus-visible,
+  .topic-view:focus-visible,
+  .topic-question summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* The two views: links, underlined in ink. The current one is marked in marker blue, never a fill. */
+  .topic-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+
+  .topic-view {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 6px;
+  }
+
+  .topic-view[aria-current="page"] {
+    color: var(--marker);
+    text-decoration-color: var(--marker);
+    text-decoration-thickness: 3px;
+  }
+
+  /* The reading column of a sheet: about 70 characters a line, body face. */
+  .topic-reading {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 70ch;
+    line-height: 1.6;
+  }
+
+  .topic-part {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .topic-part-title {
+    font-size: var(--text-heading);
+    font-weight: 700;
+  }
+
+  .topic-terms {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .topic-terms dt {
+    font-weight: 700;
+  }
+
+  .topic-terms dd {
+    margin: 2px 0 0;
+  }
+
+  /* A question with its answer behind it: a line per question, the answer opens under it. */
+  .topic-question {
+    border-bottom: 1px solid var(--line);
+    padding: 4px 0;
+  }
+
+  .topic-question summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .topic-question summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .topic-question p {
+    margin: 0 0 10px;
+  }
+
+  .topic-chevron {
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+
+  .topic-question[open] .topic-chevron {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .topic-chevron {
+      transition: none;
+    }
+  }
+
+  /* The minute-by-minute script: the minute is the mark of each step, no side stripe. */
+  .topic-script {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lesson-step {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 16px;
+  }
+
+  .lesson-minute {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .topic-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 70ch;
+  }
+}

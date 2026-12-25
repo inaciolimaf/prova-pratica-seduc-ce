@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-/** A titled block of a topic page: one heading and its text, set apart by a hairline rather than a card. */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+
+/** A part of a generated text: a heading in type and its text, set apart from the next part by a line. */
+export function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-5 first:border-t-0 first:pt-0">
-      <h2 className="text-[1.2rem] font-extrabold">{title}</h2>
+    <section className="topic-part">
+      <h3 className="topic-part-title">{title}</h3>
       {children}
     </section>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
-import { Empty, ErrorView, Loading } from "../../components/States";
+import { WriteIcon } from "../../components/icons";
+import { ErrorView, Loading } from "../../components/States";
 import { Button } from "../../components/ui";
 
 export const GENERATING_TEXT = "A IA está preparando… leva até 1 minuto";
@@ -18,9 +19,10 @@ interface GeneratedProps<T> {
 
 /**
  * The three cases of a generated text: read it from the cache (`query`), or, when nobody has generated it (a 404
- * `not-generated`, which the query answers with null), offer the button that generates it. While the model works
- * the button stays in place, busy, and a status line says so. When the text arrives the status line announces it
- * and the focus goes to the text. A failure is shown in Portuguese with a retry.
+ * `not-generated`, which the query answers with null), say what it will be and offer the one button that generates
+ * it. While the model works the button stays in place, busy, and a status line says so. When the text arrives it is
+ * put on its magnet sheet, the status line announces it and the focus goes to the sheet's heading (`h2[tabindex]`).
+ * A failure is shown in Portuguese with a retry, in place of the empty state.
  */
 export function Generated<T>({
   query,
@@ -44,7 +46,7 @@ export function Generated<T>({
     wasPending.current = false;
     if (data !== null) {
       setAnnounce(READY_TEXT);
-      resultRef.current?.focus();
+      resultRef.current?.querySelector<HTMLElement>("h2[tabindex='-1']")?.focus();
     } else {
       setAnnounce("");
     }
@@ -56,25 +58,25 @@ export function Generated<T>({
   const status = pending ? GENERATING_TEXT : announce;
   return (
     <div className="flex flex-col gap-3">
-      <p role="status" className="text-[0.92rem] text-muted">
+      <p role="status" className="text-small text-muted">
         {status}
       </p>
       {data !== null && !pending ? (
-        <div ref={resultRef} tabIndex={-1} className="flex flex-col gap-4 focus:outline-none">
-          {children(data)}
-        </div>
+        <div ref={resultRef}>{children(data)}</div>
       ) : (
         <>
           {/* After a failed generation the text is still not there: the error replaces the empty state, so the screen says one thing. */}
           {mutation.isError && !pending ? (
             <ErrorView error={mutation.error} onRetry={() => mutation.mutate()} />
           ) : (
-            <Empty title="Esta parte ainda não foi gerada.">
-              <p>{explanation}</p>
-            </Empty>
+            <div className="topic-empty">
+              <p className="font-display font-bold">Esta parte ainda não foi gerada.</p>
+              <p className="text-muted">{explanation}</p>
+            </div>
           )}
           <div>
             <Button variant="primary" loading={pending} onClick={() => mutation.mutate()}>
+              {!pending && <WriteIcon className="size-4" />}
               {pending ? "Gerando…" : buttonLabel}
             </Button>
           </div>
