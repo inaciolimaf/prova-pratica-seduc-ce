@@ -1,1 +1,87 @@
-/* The drills area (spec 04 §7). Its composition classes go here, in @layer components. */
+/* Treinos: one part of the lesson written in a corner of the board (spec 04 §7). */
+@layer components {
+  .drill-choice-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .drill-number {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .drill-choice {
+    min-height: 44px;
+    margin-left: -8px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .drill-choice[aria-pressed="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+
+  .drill-choice:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .drill-chosen {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-small);
+    font-weight: 700;
+    color: var(--marker);
+  }
+
+  .drill-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .drill-clock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+
+  .drill-mic {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-small);
+    font-weight: 700;
+  }
+
+  .drill-mic[data-listening] {
+    color: var(--marker);
+  }
+
+  .drill-question {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+}

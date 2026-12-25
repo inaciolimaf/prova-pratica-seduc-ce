@@ -1,14 +1,25 @@
 import type { DrillFeedback } from "../../api/models";
-import { Button, CARD_CLASS } from "../../components/ui";
+import { Handwritten, Sheet } from "../../components/board";
+import { Button } from "../../components/ui";
 import { VERDICT_LABEL } from "./drills";
 
-/** The panel's feedback on one drill: the verdict, what went well, the fixes with a ready sentence, the next try. */
+/** The panel's feedback on one drill, on a magnet sheet: the verdict in the panel's red marker, the rest in print. */
 export function FeedbackCard({ feedback, onAgain }: { feedback: DrillFeedback; onAgain: () => void }) {
   return (
-    <section className={`${CARD_CLASS} flex flex-col gap-3.5`} aria-labelledby="retorno-titulo">
-      <h3 id="retorno-titulo" className="text-[1.1rem] font-extrabold">
-        Retorno da banca IA: <span className="text-marker">{VERDICT_LABEL[feedback.verdict]}</span>
-      </h3>
+    <Sheet
+      snap
+      titleId="retorno-titulo"
+      title={
+        <>
+          Retorno da banca IA:{" "}
+          <Handwritten as="span" ink="panel">
+            {VERDICT_LABEL[feedback.verdict]}
+          </Handwritten>
+        </>
+      }
+      foot={<Button onClick={onAgain}>Tentar de novo</Button>}
+      className="flex flex-col gap-3.5"
+    >
       <div>
         <p className="font-bold">O que foi bem</p>
         <ul className="list-disc pl-6">
@@ -34,9 +45,6 @@ export function FeedbackCard({ feedback, onAgain }: { feedback: DrillFeedback; o
         <span className="font-bold">Na próxima tentativa: </span>
         {feedback.nextTry}
       </p>
-      <div>
-        <Button onClick={onAgain}>Tentar de novo</Button>
-      </div>
-    </section>
+    </Sheet>
   );
 }

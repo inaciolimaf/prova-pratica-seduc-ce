@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fail, fakeApi } from "../helpers/api";
 import { DRILL_FEEDBACK } from "../helpers/data";
-import { renderScreen } from "../helpers/screen";
+import { expectOneBoard, renderScreen } from "../helpers/screen";
 import { freshState, loadState, saveState } from "../../src/lib/store";
 
 const FEEDBACK = "POST /api/panel/drill-feedback";
@@ -24,6 +24,7 @@ describe("Treinos", () => {
     const api = fakeApi({ [FEEDBACK]: DRILL_FEEDBACK });
     const { user } = await renderScreen("/treinos", { api });
 
+    expectOneBoard();
     expect(screen.getByRole("timer", { name: "Tempo restante" })).toHaveTextContent("03:00");
     expect(screen.getByText(/Este navegador não tem ditado/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Começar" }));
@@ -31,7 +32,7 @@ describe("Treinos", () => {
 
     act(() => vi.advanceTimersByTime(180_000));
     expect(await screen.findByRole("status")).toHaveTextContent("Tempo esgotado");
-    expect(screen.getByText("00:00")).toBeInTheDocument();
+    expect(screen.getByRole("timer", { name: "Tempo restante" })).toHaveTextContent("00:00");
 
     await user.click(screen.getByRole("button", { name: "Receber retorno" }));
     expect(await screen.findByRole("heading", { name: /Retorno da banca IA: Quase/ })).toBeInTheDocument();
@@ -92,6 +93,16 @@ describe("Treinos", () => {
     expect(screen.getByText("Pare o treino antes de receber o retorno.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Parar agora" }));
     expect(screen.getByRole("button", { name: "Receber retorno" })).toBeEnabled();
+  });
+
+  it("o retorno aparece num papel do board, com o veredito em tinta da banca", async () => {
+    withTheme();
+    const { user } = await renderScreen("/treinos", { api: fakeApi({ [FEEDBACK]: DRILL_FEEDBACK }) });
+    fireEvent.change(screen.getByLabelText(/Sua fala/), { target: { value: THIRTY_WORDS } });
+    await user.click(screen.getByRole("button", { name: "Receber retorno" }));
+    const sheet = await screen.findByRole("region", { name: /Retorno da banca IA: Quase/ });
+    expect(sheet.closest("[data-board]")).not.toBeNull();
+    expect(sheet.querySelector('[data-ink="panel"]')).toHaveTextContent("Quase");
   });
 
   it("'Parar agora' congela o relógio: a duração é a falada, e não aparece 'tempo esgotado'", async () => {
@@ -166,6 +177,20 @@ describe("Treinos", () => {
     expect(screen.getByRole("button", { name: "Receber retorno" })).toBeDisabled();
   });
 
+  it("a parte escolhida é a dominante: o nome, o que ela serve, e a ação embaixo", async () => {
+    withTheme();
+    const { user } = await renderScreen("/treinos");
+    const conclusion = screen.getByRole("button", { name: "Conclusão" });
+    expect(conclusion).toHaveAttribute("aria-pressed", "false");
+    await user.click(conclusion);
+    expect(conclusion).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Escolhido")).toBeInTheDocument();
+    expect(
+      screen.getByText("Feche a aula: resuma o que foi aprendido e diga como você verificou."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Começar" })).toBeInTheDocument();
+  });
+
   it("sem tema escolhido, pede para sortear ou escolher na página Temas", async () => {
     await renderScreen("/treinos");
     expect(screen.getByText(/Nenhum tema escolhido ainda/)).toBeInTheDocument();
@@ -179,7 +204,7 @@ describe("Treinos", () => {
       [FEEDBACK]: { ...DRILL_FEEDBACK, verdict: "bom" },
     });
     const { user } = await renderScreen("/treinos", { api });
-    await user.click(screen.getByRole("button", { name: "Responder a banca · 2 min" }));
+    await user.click(screen.getByRole("button", { name: "Responder a banca" }));
     expect(screen.getByRole("button", { name: "Receber retorno" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Receber uma pergunta da banca" }));
     expect(await screen.findByText("Como você verifica a aprendizagem?")).toBeInTheDocument();
@@ -199,7 +224,7 @@ describe("Treinos", () => {
       [QUESTION]: fail(503, "A banca IA não está disponível agora. Tente de novo em instantes."),
     });
     const { user } = await renderScreen("/treinos", { api });
-    await user.click(screen.getByRole("button", { name: "Responder a banca · 2 min" }));
+    await user.click(screen.getByRole("button", { name: "Responder a banca" }));
     await user.click(screen.getByRole("button", { name: "Receber uma pergunta da banca" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("A banca IA não está disponível");
   });

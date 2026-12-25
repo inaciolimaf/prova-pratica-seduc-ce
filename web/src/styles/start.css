@@ -1,1 +1,96 @@
-/* The start area (spec 04 §7). Its composition classes go here, in @layer components. */
+/* Primeiros passos: a checklist written on the board (spec 04 §7). */
+@layer components {
+  .start-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .start-row {
+    display: grid;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+  }
+
+  .start-row:first-child {
+    border-top: 1px solid var(--line);
+  }
+
+  .start-check {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  .start-box {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--marker);
+  }
+
+  .start-box:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .start-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .start-row[data-done] .start-title {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+
+  .start-tick {
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--marker);
+  }
+
+  .start-facts {
+    margin: 0;
+    padding-left: 32px;
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  .start-link {
+    justify-self: start;
+    min-height: 36px;
+    margin-left: 32px;
+    display: inline-flex;
+    align-items: center;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .start-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .start-lesson {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .start-lesson-title {
+    font-size: var(--text-heading);
+    font-weight: 800;
+  }
+}

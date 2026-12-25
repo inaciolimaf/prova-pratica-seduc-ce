@@ -71,10 +71,10 @@ export function spokenSeconds(limitSec: number, remaining: number | null): numbe
   return remaining === null ? 0 : limitSec - remaining;
 }
 
-/** "Último: Bom · 22/12/2026, 14:05" for the picker; empty when the drill was never done. */
+/** "Último resultado: Bom (22/12/2026, 14:05)" for the picker; "Ainda não treinou." when never done. */
 export function lastResultText(record: DrillRecord | undefined): string {
   if (!record) return "Ainda não treinou.";
-  return `Último resultado: ${VERDICT_LABEL[record.verdict]} · ${formatDateTime(record.when)}`;
+  return `Último resultado: ${VERDICT_LABEL[record.verdict]} (${formatDateTime(record.when)})`;
 }
 
 /** The topics a draw can pick: the 2018 themes, then the 2026 syllabus, each with its label. */

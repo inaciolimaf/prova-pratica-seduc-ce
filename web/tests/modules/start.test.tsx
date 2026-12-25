@@ -2,11 +2,12 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { loadState, storeKeyFor } from "../../src/lib/store";
 import { ACCOUNT, version1Copy } from "../helpers/data";
-import { renderScreen } from "../helpers/screen";
+import { expectOneBoard, renderScreen } from "../helpers/screen";
 
 describe("Primeiros passos", () => {
   it("é a primeira aba do cabeçalho e lista os sete passos na ordem", async () => {
     await renderScreen("/comecar");
+    expectOneBoard();
     const nav = screen.getByRole("navigation", { name: "Seções" });
     expect(within(nav).getAllByRole("link")[0]).toHaveTextContent("Primeiros passos");
     expect(screen.getByRole("heading", { level: 1, name: "Primeiros passos" })).toBeInTheDocument();
@@ -33,6 +34,15 @@ describe("Primeiros passos", () => {
     await renderScreen("/comecar");
     expect(screen.getByRole("heading", { name: "O que é um plano de aula" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Como responder à banca" })).toBeInTheDocument();
+  });
+
+  it("o dominante é o próximo passo, e avança quando o passo é marcado", async () => {
+    const { user } = await renderScreen("/comecar");
+    expect(screen.getByText("Passo 1 de 7")).toBeInTheDocument();
+    expect(screen.getByText("Entenda a prova")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: /1\. Entenda a prova/ }));
+    expect(screen.getByText("Passo 2 de 7")).toBeInTheDocument();
+    expect(screen.getByText("Escolha sua disciplina e um tema")).toBeInTheDocument();
   });
 
   it("um passo leva à tela certa", async () => {
