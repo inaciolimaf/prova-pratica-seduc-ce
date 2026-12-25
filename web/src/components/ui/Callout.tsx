@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from "react";
+import { AlertIcon } from "../icons";
 
 export type CalloutTone = "amber" | "red" | "green";
 
@@ -30,18 +31,7 @@ export function Callout({
       className={`flex gap-3 rounded-lg border px-3.5 py-3 text-[0.95rem] text-ink ${BOX[tone]} ${className}`}
       {...rest}
     >
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        className={`mt-0.5 size-5 shrink-0 ${ICON[tone]}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-      >
-        <circle cx="12" cy="12" r="9.5" />
-        <path d="M12 7.5v5.5M12 16.5h.01" />
-      </svg>
+      <AlertIcon className={`mt-0.5 size-5 ${ICON[tone]}`} />
       <div className="min-w-0">{children}</div>
     </div>
   );

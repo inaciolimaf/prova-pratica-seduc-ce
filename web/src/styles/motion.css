@@ -1,0 +1,170 @@
+/*
+ * Marker and eraser (spec 04 §6): every motion here moves only transform, opacity or a stroke's dashes, and each
+ * one is an instant swap under `prefers-reduced-motion` (the block at the end).
+ */
+@layer components {
+  /* MarkerStroke: a marker drawing a tick, a circle or an underline. `pathLength="1"` on the path. */
+  .marker-stroke path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: marker-draw var(--motion-slow) var(--ease-out) both;
+  }
+
+  /* Wipe: the eraser passes and the new writing appears where the old was. */
+  .wipe-in {
+    animation: wipe-in var(--motion-base) var(--ease-out) both;
+  }
+
+  /* Snap: a magnet sheet put on the board. */
+  .snap-in {
+    transform-origin: 50% 0;
+    animation: snap-in var(--motion-slow) var(--ease-out) both;
+  }
+
+  /* RollingNumber: a digit rolls in from below when it changes. */
+  .roll-digit {
+    display: inline-block;
+    animation: roll-in var(--motion-fast) var(--ease-out) both;
+  }
+
+  /* A loading mark: three marker dots, the one motion that loops. */
+  .loading-dot {
+    animation: loading-dot 900ms ease-in-out infinite;
+  }
+
+  .loading-dot:nth-child(2) {
+    animation-delay: 150ms;
+  }
+
+  .loading-dot:nth-child(3) {
+    animation-delay: 300ms;
+  }
+
+  /* A skeleton row breathing while its data comes. */
+  .skeleton-breath {
+    animation: skeleton-breath 1.4s ease-in-out infinite;
+  }
+
+  /* The navigation drawer of the phone slides in from the left edge. */
+  .drawer-in {
+    animation: drawer-in var(--motion-base) var(--ease-out) both;
+  }
+
+  /* A draw ball drops into its place when it is drawn. */
+  .ball-drop {
+    animation: ball-drop var(--motion-slow) var(--ease-out) both;
+  }
+
+  .fade-in {
+    animation: fade-in var(--motion-base) var(--ease-out) both;
+  }
+}
+
+@keyframes marker-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wipe-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes snap-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) rotate(-1.2deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(1px) rotate(0.2deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes loading-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes skeleton-breath {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ball-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

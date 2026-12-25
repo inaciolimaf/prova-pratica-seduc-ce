@@ -88,6 +88,15 @@ function inModule(own) {
   const others = MODULES.filter((m) => m !== own).join("|");
   return { patterns: [{ regex: `^(\\.\\./)+(${others})/.+`, message: ONLY_THROUGH_INDEX }] };
 }
+// Spec 04 §2: each screen is one `Board`. `Card` and `CARD_CLASS` stay only for floating surfaces, which live in
+// `components/` (the confirmation dialog) or are listed below.
+const SKELETON = [
+  {
+    group: ["**/components/ui", "**/components/ui/index", "**/components/ui/Card"],
+    importNames: ["Card", "CARD_CLASS"],
+    message: "A screen is one `Board` (`src/components/board`), not cards (spec 04 §2).",
+  },
+];
 /** One `no-restricted-imports` per file: flat config keeps only the last one that matches. */
 const restricted = (...groups) => ["error", { patterns: groups.flatMap((g) => g.patterns ?? g) }];
 
@@ -125,14 +134,15 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
   },
-  { files: ["src/**/*.{ts,tsx}"], rules: { "no-restricted-imports": restricted(OUTSIDE_MODULES) } },
+  { files: ["src/**/*.{ts,tsx}"], rules: { "no-restricted-imports": restricted(OUTSIDE_MODULES, SKELETON) } },
   {
     files: ["src/components/**", "src/lib/**", "src/api/**"],
+    // The base may use `Card`: it is where floating surfaces are built.
     rules: { "no-restricted-imports": restricted(IN_BASE) },
   },
   ...MODULES.map((m) => ({
     files: [`src/modules/${m}/**`],
-    rules: { "no-restricted-imports": restricted(inModule(m)) },
+    rules: { "no-restricted-imports": restricted(inModule(m), SKELETON) },
   })),
   prettier,
 );

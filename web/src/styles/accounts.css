@@ -1,0 +1,95 @@
+/* The accounts area (spec 04 §7). Its composition classes go here, in @layer components. */
+
+@layer components {
+  /* The person at the foot of the rail: their name opens "Minha conta", "Usuários" and "Sair". */
+  .account-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .account-trigger:hover {
+      background: var(--board);
+    }
+  }
+
+  .account-trigger:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .account-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: var(--z-drawer);
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--board);
+  }
+
+  .account-menu[data-placement="down"] {
+    top: calc(100% + 6px);
+  }
+
+  .account-menu[data-placement="up"] {
+    bottom: calc(100% + 6px);
+  }
+
+  .account-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .account-menu-item:hover {
+      background: var(--marker-soft);
+    }
+  }
+
+  .account-menu-item:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .account-menu-item:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .account-menu-sep {
+    margin-top: 4px;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+  }
+}

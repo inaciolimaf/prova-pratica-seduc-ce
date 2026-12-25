@@ -44,3 +44,8 @@ export async function renderScreen(path: string, options: { api?: FakeApi } = {}
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   return { router, queryClient, api, user };
 }
+
+/** Each screen is one board (spec 04 §2): the whole-screen tests call this once the screen has loaded. */
+export function expectOneBoard() {
+  expect(document.querySelectorAll("[data-board]")).toHaveLength(1);
+}

@@ -1,0 +1,208 @@
+/*
+ * The room around the board (spec 04 §10, item 8): a rail on the desktop, a 52 px bar with a drawer on the phone.
+ */
+@layer components {
+  .shell {
+    min-height: 100dvh;
+  }
+
+  .shell-main {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 16px 12px 64px;
+  }
+
+  .shell-main:focus {
+    outline: none;
+  }
+
+  @media (min-width: 640px) {
+    .shell-main {
+      padding: 32px 28px 80px;
+    }
+  }
+
+  .shell[data-bare] .shell-main {
+    max-width: 520px;
+    padding-top: 10vh;
+  }
+
+  .wordmark {
+    display: inline-flex;
+    flex-direction: column;
+    color: var(--ink);
+    text-decoration: none;
+    line-height: 1.05;
+  }
+
+  .wordmark-name {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .wordmark-exam {
+    font-family: var(--font-hand);
+    font-size: 0.86rem;
+    color: var(--marker);
+  }
+
+  /* The phone's bar: the wordmark and the menu button, nothing else. */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--topbar);
+    padding: 0 6px 0 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  .topbar .wordmark {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .icon-button:hover {
+      background: var(--marker-soft);
+    }
+  }
+
+  .icon-button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .rail {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .shell:not([data-bare]) {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+    }
+
+    .topbar {
+      display: none;
+    }
+
+    .rail {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      height: 100dvh;
+      padding: 28px 18px 18px 22px;
+      border-right: 1px solid var(--line);
+      overflow-y: auto;
+    }
+
+    .shell-main {
+      padding: 40px 40px 96px;
+    }
+  }
+
+  .nav-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .nav-group-label {
+    margin: 0 0 4px 10px;
+    font-size: var(--text-small);
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+
+  .nav-link svg {
+    color: var(--muted);
+  }
+
+  @media (hover: hover) {
+    .nav-link:hover {
+      background: var(--board);
+    }
+  }
+
+  .nav-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .nav-link[aria-current="page"] {
+    background: var(--board);
+    color: var(--marker);
+  }
+
+  .nav-link[aria-current="page"] svg {
+    color: var(--marker);
+  }
+
+  .rail-foot {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+
+  /* The drawer of the phone: a native dialog at the left edge, the room dimmed behind it. */
+  .nav-drawer {
+    margin: 0;
+    width: min(86vw, 320px);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .nav-drawer::backdrop {
+    background: color-mix(in oklab, var(--ink) 40%, transparent);
+  }
+
+  .nav-drawer-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    height: 100%;
+    padding: 14px 14px 18px 18px;
+    overflow-y: auto;
+  }
+}

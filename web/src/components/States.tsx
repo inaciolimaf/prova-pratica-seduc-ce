@@ -18,12 +18,9 @@ export function SkeletonRows({
       <span className="sr-only">{label}</span>
       <div aria-hidden className="grid gap-3">
         {Array.from({ length: rows }, (_, index) => (
-          <div
-            key={index}
-            className="grid animate-pulse gap-2 rounded-lg border border-line p-3 motion-reduce:animate-none"
-          >
+          <div key={index} className="skeleton-breath grid gap-2 border-b border-line py-3">
             <div className="h-4 w-1/3 rounded bg-line" />
-            <div className="h-4 w-2/3 rounded bg-line" />
+            <div className="h-3.5 w-2/3 rounded bg-line" />
           </div>
         ))}
       </div>
@@ -32,14 +29,14 @@ export function SkeletonRows({
   );
 }
 
-/** Three dots pulsing in turn while a screen or a region loads. */
+/** Three marker dots in turn while a screen or a region loads: the one motion that loops. */
 export function Loading({ text = "Carregando…" }: { text?: string }) {
   return (
     <div role="status" className="flex items-center gap-3 py-6 text-muted">
       <span aria-hidden className="flex gap-1">
-        <span className="size-2 animate-pulse rounded-full bg-marker motion-reduce:animate-none" />
-        <span className="size-2 animate-pulse rounded-full bg-marker [animation-delay:150ms] motion-reduce:animate-none" />
-        <span className="size-2 animate-pulse rounded-full bg-marker [animation-delay:300ms] motion-reduce:animate-none" />
+        <span className="loading-dot size-2 rounded-full bg-marker" />
+        <span className="loading-dot size-2 rounded-full bg-marker" />
+        <span className="loading-dot size-2 rounded-full bg-marker" />
       </span>
       <span>{text}</span>
     </div>

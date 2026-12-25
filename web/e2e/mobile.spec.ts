@@ -13,10 +13,17 @@ for (const path of ROUTE_PATHS) {
   });
 }
 
-/** The header of a signed-in person fits 390 px too: the name, the menu and the tabs wrap, nothing scrolls. */
-test("o cabeçalho com o menu da conta cabe em 390 px", async ({ page }) => {
+/**
+ * On the phone the navigation is one 52 px bar (spec 04 §10, item 8): the menu opens the same groups and the account
+ * in a drawer, and nothing scrolls sideways.
+ */
+test("a barra do celular tem até 56 px e o menu abre as seções e a conta", async ({ page }) => {
   await mockApi(page, { account: ACCOUNTS.user });
   await page.goto("/temas");
+  const bar = await page.locator(".topbar").boundingBox();
+  expect(bar?.height ?? 999).toBeLessThanOrEqual(56);
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(page.getByRole("navigation", { name: "Seções" })).toBeVisible();
   await page.getByRole("button", { name: ACCOUNTS.user.name }).click();
   await expect(page.getByRole("link", { name: "Minha conta" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

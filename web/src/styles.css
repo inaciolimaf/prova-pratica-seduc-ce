@@ -1,33 +1,72 @@
 @import "tailwindcss";
+@import "./styles/motion.css";
+@import "./styles/board.css";
+@import "./styles/shell.css";
+@import "./styles/accounts.css";
+@import "./styles/drills.css";
+@import "./styles/guide.css";
+@import "./styles/history.css";
+@import "./styles/rehearsal.css";
+@import "./styles/start.css";
+@import "./styles/themes.css";
+@import "./styles/topics.css";
 
 /*
- * Tokens of the legacy look (`legacy/src/template.html`): a white board in daylight, a green slate board
- * after hours. Each token is declared once, with its light and dark values; components use the roles (`bg-board`,
- * `text-ink`, `bg-marker`...). The system decides; `data-theme` on <html> overrides it. The contrast of each pair
- * is tested in both themes (`tests/styles/contrast.test.ts`).
+ * The whiteboard of the exam room (specs/04-visual-identity-the-whiteboard.md): a white board in a pale room,
+ * written in markers; after hours a green slate written in chalk. Each token is declared once with its light and
+ * dark value; components use the roles. The contrast of each pair is tested in both themes
+ * (`tests/styles/contrast.test.ts`). An area's rules live in `src/styles/<area>.css`, imported at the end.
  */
 :root {
-  /* One declaration per token: `light-dark(light, dark)` follows `color-scheme`, which follows the system
-   * (`prefers-color-scheme`) unless `data-theme` on <html> says otherwise. */
+  /* `light-dark(light, dark)` follows `color-scheme`, which follows the system unless `data-theme` says otherwise. */
   color-scheme: light dark;
-  --bg: light-dark(#f6f7f4, #121815);
+  --bg: light-dark(#eef0ec, #101613);
   --board: light-dark(#ffffff, #1b2420);
+  --paper: light-dark(#fffdf7, #222d28);
+  --frame: light-dark(#c3c9c3, #3b4a42);
   --ink: light-dark(#1c2430, #e8efe9);
-  --muted: light-dark(#5b6573, #9fb0a6);
+  --muted: light-dark(#56606d, #a3b4aa);
   --line: light-dark(#dfe3df, #2d3a34);
   /* The boundary of a control (an input, an outline button): 3:1 on the board, WCAG 1.4.11. */
   --edge: light-dark(#6b7480, #7d8d84);
+  /* What the candidate wrote or did. */
   --marker: light-dark(#1f4fd1, #8fb3ff);
   --marker-soft: light-dark(#e6ecfb, #1f2c45);
   --on-marker: light-dark(#ffffff, #1b2420);
+  /* The examiners' correction. */
   --red: light-dark(#c62f2f, #ff8a80);
   --red-soft: light-dark(#fbe9e7, #3a2221);
   --on-red: light-dark(#ffffff, #1b2420);
+  /* The one main action of a screen. */
+  --go: light-dark(#1d7a46, #7fd6a2);
+  --go-soft: light-dark(#e4f3ea, #183324);
+  --on-go: light-dark(#ffffff, #12201a);
   --green: light-dark(#1d7a46, #7fd6a2);
   --green-soft: light-dark(#e4f3ea, #183324);
+  /* The clock: the 15-minute warning and a time limit. */
+  --time: light-dark(#8f5600, #f1b65c);
+  --time-soft: light-dark(#fbf0dc, #3a2d18);
   --amber: light-dark(#8f5600, #f1b65c);
   --amber-soft: light-dark(#fbf0dc, #3a2d18);
   --focus: light-dark(#1f4fd1, #8fb3ff);
+
+  /* The layer scale: no component writes a z-index number. */
+  --z-raised: 1;
+  --z-sticky: 10;
+  --z-drawer: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+
+  /* Motion: mirrored by `src/lib/motion.ts`. Arrivals ease out; exits take about two thirds of the entry. */
+  --motion-fast: 160ms;
+  --motion-base: 260ms;
+  --motion-slow: 420ms;
+  --motion-reward: 800ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+
+  /* The height of the phone's top bar, read by anything sticky below it. */
+  --topbar: 52px;
 }
 
 :root[data-theme="light"] {
@@ -43,6 +82,8 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-board: var(--board);
+  --color-paper: var(--paper);
+  --color-frame: var(--frame);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -53,15 +94,30 @@
   --color-red: var(--red);
   --color-red-soft: var(--red-soft);
   --color-on-red: var(--on-red);
+  --color-go: var(--go);
+  --color-go-soft: var(--go-soft);
+  --color-on-go: var(--on-go);
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
+  --color-time: var(--time);
+  --color-time-soft: var(--time-soft);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
   --color-focus: var(--focus);
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
   --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-hand: "Kalam", "Comic Sans MS", cursive;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  /* The five sizes of the product (spec 04 §4). */
+  --text-small: 0.84rem;
+  --text-small--line-height: 1.45;
+  --text-body: 1rem;
+  --text-body--line-height: 1.55;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.25;
+  --text-title: clamp(1.7rem, 4.5vw, 2.4rem);
+  --text-title--line-height: 1.1;
+  --text-figure: clamp(2.6rem, 10vw, 4.4rem);
+  --text-figure--line-height: 1;
 }
 
 html,
@@ -77,6 +133,9 @@ body {
   font-size: 1rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  caret-color: var(--marker);
+  accent-color: var(--marker);
+  scrollbar-color: var(--edge) var(--bg);
 }
 
 h1,
@@ -88,25 +147,28 @@ h3 {
   margin: 0;
 }
 
-p {
+p,
+li,
+dd {
   text-wrap: pretty;
 }
 
 /*
- * The link colour lives in a layer so that the utility classes of a link (`text-on-marker` on the primary tab, the
- * header's `text-muted`) win over it. Unlayered, this rule beat them: the "Estudo" tab rendered marker text on a
- * marker background (invisible in dark mode). `tests/styles/contrast.test.ts` guards the order.
+ * The link colour lives in a layer so that the utility classes of a link win over it. Links are ink, underlined:
+ * blue is the candidate's own writing (spec 04 §3), never "this is a link".
  */
 @layer base {
   a {
-    color: var(--marker);
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
-}
 
-/* Links inside running text are underlined, so they don't rely on colour alone (WCAG 1.4.1). */
-main :where(p, li, td) a {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  a:hover {
+    text-decoration-color: var(--ink);
+  }
 }
 
 ::selection {
@@ -119,7 +181,7 @@ main :where(p, li, td) a {
     position: absolute;
     left: 1rem;
     top: -4rem;
-    z-index: 50;
+    z-index: var(--z-toast);
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
     background: var(--board);
@@ -131,64 +193,7 @@ main :where(p, li, td) a {
     top: 0.75rem;
   }
 
-  .board {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    border: 2px solid var(--line);
-    border-radius: 6px;
-    background: var(--board);
-    padding: 16px;
-    font-family: var(--font-hand);
-    font-size: 1.02rem;
-    line-height: 1.35;
-  }
-
-  @media (min-width: 621px) {
-    .board {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
-    }
-  }
-
-  .board > div {
-    min-width: 0;
-    border-bottom: 1px dashed var(--line);
-    padding-bottom: 10px;
-  }
-
-  @media (min-width: 621px) {
-    .board > div {
-      border-right: 1px dashed var(--line);
-      border-bottom: 0;
-      padding: 0 12px 0 0;
-    }
-
-    .board > div:last-child {
-      border-right: 0;
-    }
-  }
-
-  .clock {
-    font-family: var(--font-mono);
-    font-size: clamp(2.6rem, 10vw, 4.2rem);
-    font-weight: 700;
+  .tabular {
     font-variant-numeric: tabular-nums;
-    line-height: 1;
-  }
-
-  .clock-hidden {
-    font-family: var(--font-body);
-    font-size: 1.2rem;
-    color: var(--muted);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 }

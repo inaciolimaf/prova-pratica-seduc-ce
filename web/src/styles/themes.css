@@ -1,0 +1,120 @@
+/* Temas: the draw (spec 04 §7). */
+@layer components {
+  .themes-subject-picker {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .themes-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Ball | the topic (the row's action) | — ; the links run on the second line under the topic. */
+  .themes-row {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: start;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 0 8px;
+  }
+
+  .themes-row:first-child {
+    border-top: 1px solid var(--line);
+  }
+
+  .themes-row-mark {
+    display: flex;
+    justify-content: center;
+    padding-top: 6px;
+  }
+
+  .themes-row-number {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .themes-row-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .themes-row-action:hover {
+      background: var(--marker-soft);
+    }
+
+    .themes-row-action:hover .themes-row-go {
+      color: var(--ink);
+    }
+  }
+
+  .themes-row-action:active {
+    background: var(--marker-soft);
+  }
+
+  .themes-row-action:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .themes-row-title {
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .themes-row-go {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-small);
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .themes-row-links {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    padding: 0 8px;
+  }
+
+  .themes-row-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  .themes-row-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}

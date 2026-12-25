@@ -59,6 +59,17 @@ const TEXT_PAIRS: [string, string][] = [
   ["ink", "green-soft"],
   ["ink", "marker-soft"],
   ["muted", "marker-soft"],
+  ["on-go", "go"],
+  ["go", "board"],
+  ["ink", "go-soft"],
+  ["time", "board"],
+  ["time", "time-soft"],
+  ["ink", "paper"],
+  ["muted", "paper"],
+  ["marker", "paper"],
+  ["red", "paper"],
+  ["red", "bg"],
+  ["ink", "time-soft"],
 ];
 
 const CONTROL_PAIRS: [string, string][] = [
@@ -98,17 +109,17 @@ describe("contraste dos pares de tokens", () => {
 
 describe("o texto do botão primário fica visível (o link não vence a cor do botão)", () => {
   it("a cor do link está numa camada do CSS, abaixo das classes de utilidade", () => {
-    expect(css).toMatch(/@layer base\s*\{\s*a\s*\{\s*color:\s*var\(--marker\)/);
+    expect(css).toMatch(/@layer base\s*\{\s*a\s*\{\s*color:\s*var\(--ink\)/);
   });
 
   it("cada variante do botão carrega o par texto e fundo que o teste mede", () => {
     const primary = buttonClass("primary");
-    expect(primary).toContain("text-on-marker");
-    expect(primary).toContain("bg-marker");
+    expect(primary).toContain("text-on-go");
+    expect(primary).toContain("bg-go");
     const danger = buttonClass("danger");
-    expect(danger).toContain("text-on-red");
-    expect(danger).toContain("bg-red");
-    expect(TEXT_PAIRS).toContainEqual(["on-marker", "marker"]);
-    expect(TEXT_PAIRS).toContainEqual(["on-red", "red"]);
+    expect(danger).toContain("text-red");
+    expect(danger).toContain("bg-board");
+    expect(TEXT_PAIRS).toContainEqual(["on-go", "go"]);
+    expect(TEXT_PAIRS).toContainEqual(["red", "board"]);
   });
 });
